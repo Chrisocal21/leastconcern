@@ -8,6 +8,8 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { attribute, dot, mix, normalWorld, positionWorld, texture, vec3 } from 'three/tsl';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { mulberry32 } from './rng';
 import type { Terrain } from './terrain';
@@ -67,12 +69,59 @@ function buildOliveGeometry(): THREE.BufferGeometry {
   return mergeGeometries([trunk, crown, crown2]);
 }
 
+/** Push each corner in or out by a repeatable amount. Corners that share a spot
+ *  move together, so the shape stays closed. */
+function roughen(geoIn: THREE.BufferGeometry, amount: number): THREE.BufferGeometry {
+  const geo = geoIn.index ? geoIn.toNonIndexed() : geoIn;
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const k = Math.sin(v.x * 12.9898 + v.y * 78.233 + v.z * 37.719) * 43758.5453;
+    const n = (k - Math.floor(k)) * 2 - 1;
+    v.multiplyScalar(1 + n * amount);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function buildRockGeometry(): THREE.BufferGeometry {
-  return colorize(new THREE.IcosahedronGeometry(1, 0).scale(1, 0.7, 1.15), new THREE.Color(0x8b8578));
+  const base = roughen(new THREE.IcosahedronGeometry(1, 1), 0.22).scale(1, 0.72, 1.15);
+  return colorize(base, new THREE.Color(0xb9b3a6));
+}
+
+/** Rock texture projected from three sides so it does not stretch on steep faces. */
+function buildRockMaterial(): MeshStandardNodeMaterial {
+  const t = new THREE.TextureLoader().load('/assets/textures/ground/rock.jpg');
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  const p = positionWorld.mul(0.35);
+  const n = normalWorld.abs();
+  const w = n.div(n.x.add(n.y).add(n.z));
+  const tri = texture(t, p.zy).rgb.mul(w.x)
+    .add(texture(t, p.xz).rgb.mul(w.y))
+    .add(texture(t, p.xy).rgb.mul(w.z));
+  const mat = new MeshStandardNodeMaterial({ roughness: 1, metalness: 0, flatShading: true });
+  // Drop the green of the photo: keep only its light and dark, then tint warm grey.
+  const grey = dot(tri, vec3(0.3, 0.59, 0.11)).mul(2.4);
+  const stone = vec3(grey).mul(vec3(1.08, 1.0, 0.9));
+  mat.colorNode = mix(stone, stone.mul(attribute('color', 'vec3')), 0.5);
+  return mat;
 }
 
 function buildBushGeometry(): THREE.BufferGeometry {
-  return colorize(new THREE.IcosahedronGeometry(0.75, 1).scale(1, 0.75, 1), new THREE.Color(0x4c7a3d));
+  const base = roughen(new THREE.IcosahedronGeometry(0.75, 1), 0.16).scale(1, 0.75, 1);
+  const geo = colorize(base, new THREE.Color(0x4c7a3d));
+  // Darker at the foot, lighter at the top, so bushes read as leafy mounds.
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const col = geo.attributes.color as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const k = 0.7 + 0.5 * THREE.MathUtils.clamp((pos.getY(i) + 0.5) / 1.0, 0, 1);
+    col.setXYZ(i, 0.07 * k, 0.17 * k, 0.04 * k);
+  }
+  return geo;
 }
 
 export class Vegetation {
@@ -136,7 +185,7 @@ export class Vegetation {
 
     const pineSlot = this.buildTiles(pineGeo, mat, pines.map((t) => t.pos), true);
     const oliveSlot = this.buildTiles(oliveGeo, mat, olives.map((t) => t.pos), true);
-    const rockSlot = this.buildTiles(rockGeo, mat, rocks, true);
+    const rockSlot = this.buildTiles(rockGeo, buildRockMaterial(), rocks, true);
     const bushSlot = this.buildTiles(bushGeo, mat, bushes, false);
 
     // IDs are assigned in deterministic placement order.
