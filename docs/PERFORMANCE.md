@@ -112,3 +112,15 @@ Same machine and window as the Phase 0 baseline (integrated AMD Radeon, WebGPU, 
 | Night | 131 | 63 | 273 | 230418 |
 
 Result: every spot is above 60 fps. Triangles dropped from about 355k to 170-255k. Beach and Base lost about 12 fps against the earlier run because draw calls went from about 200 to about 340 (more, smaller plant meshes). Forest 1% low of 43 needs a second look. Ticked as passing. If it gets tight later, try bigger tiles.
+
+## With real Quaternius trees, first try (Dec 22, 2026), laptop, 125%
+
+| Spot | fps | 1% low | Triangles |
+|---|---|---|---|
+| Beach | 85 | 45 | 368k |
+| Forest | 74 | 28 | 381k |
+| Peak | 132 | 67 | 198k |
+| Base | 87 | 45 | 392k |
+| Night | 99 | 45 | 296k |
+
+Settings then: 30 detailed trees per kind within 40 m. Average fps stayed above 60, but 1% lows fell to 28-45 and Forest dropped from 119 to 74. Cut to 10 per kind within 28 m. Retest with F9.

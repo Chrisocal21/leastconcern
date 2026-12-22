@@ -39,9 +39,9 @@ const TILE_SIZE = 80;
 const DRAW_DISTANCE = 430;
 const ISLAND_SCATTER_RADIUS = 270;
 /** Trees closer than this show the detailed model; farther ones show the simple tree. */
-const NEAR_DISTANCE = 40;
+const NEAR_DISTANCE = 28;
 /** Most detailed trees shown at once, per type (keeps the triangle count bounded). */
-const NEAR_MAX = 30;
+const NEAR_MAX = 10;
 
 function colorize(geoIn: THREE.BufferGeometry, color: THREE.Color): THREE.BufferGeometry {
   // mergeGeometries refuses to mix indexed (cylinder/cone) with non-indexed
