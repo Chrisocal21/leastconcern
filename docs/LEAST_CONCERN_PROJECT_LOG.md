@@ -115,3 +115,14 @@ The Forge has not run the game or any of the parts.
 - **Fix:** added `game/vite.config.ts` so only one copy of Three.js loads in dev. It was causing "builder.addContext is not a function" with node materials.
 - Baja ground textures were not used: desert look, and Unity license would force the repo private.
 - **Tick plant culling and Ground in the tracker once F9 numbers are fine.**
+
+## Dec 22, 2026, Session 3: world look, mod menu, HUD v2
+
+- **World (Phase 1 steps 3 to 8):** patchy ground (sand, dirt, grass), rebuilt rocks and bushes, real Quaternius trees for the nearest 10 per kind within 28 m (simple trees beyond), gradient sky dome, sun and moon glow, drifting clouds, more stars, sea floor under the island, foam and wet sand at the shore, and a waist-deep wading limit so players cannot walk out to sea.
+- **Speed:** laptop F9 after real trees: all five spots above 60 fps. The sky, clouds, sea floor and HUD changes are **not yet measured on the laptop**.
+- **Mod menu (backtick key):** god mode, fly, run 3x, set time, freeze clock, teleport, give items and kits, low-stats test. Dev only. Never saved. Code in `game/src/dev/`.
+- **HUD v2 (Phase 1C):** vitals panel (Food and Water labels, ghost damage segment, warning chips above the bars), icon hotbar with 23 hand-drawn line icons, one compact top bar with day and time plus a 90 degree compass cone, `[E]` key-chip prompts, bottom-right equipment panel, grouped pickups on the right, HUD size, opacity and reduced-motion settings, F4 speed readout. Small sprint FOV kick.
+- **Fixed:** stale death string in `en.json`, duplicate "Holding" toast.
+- **Docs added:** `docs/SOUNDTRACK_BRIEF.md` for ChatGPT.
+- **Not pushed.** The repo is public and `assets-library/` holds Unity-derived textures. Make it private first.
+- **Next:** Chris runs F9, then the crafting menu and recipe book (Phase 1C and 2), then building pieces.

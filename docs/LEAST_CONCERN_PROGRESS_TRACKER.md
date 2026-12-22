@@ -95,14 +95,14 @@ Added by Chris, Dec 21. The base island is the original author's. This makes it 
 - [ ] Reuse our own world work from Chris's other projects, as parts only
 - [ ] Same island still passes the speed limit
 
-## Phase 1C: HUD and menus: 0% (0/7)
+## Phase 1C: HUD and menus: 43% (3/7)
 
 Added by Chris, Dec 21. The current HUD and menus are the original's and need to be much better. Look only. No new systems.
 
 - [ ] Audit the current HUD and menus, with screenshots
-- [ ] Pick a look: type, colors, icons, spacing
-- [ ] Vitals (health, hunger, thirst, energy)
-- [ ] Hotbar, compass and prompts
+- [x] Pick a look: type, colors, icons, spacing
+- [x] Vitals (health, hunger, thirst, energy)
+- [x] Hotbar, compass and prompts
 - [ ] Title, pause and settings menus
 - [ ] Works at laptop size and on a big monitor
 - [ ] No fps loss
