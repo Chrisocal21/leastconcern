@@ -134,17 +134,18 @@ function buildRockMaterial(): MeshStandardNodeMaterial {
   return mat;
 }
 
+/** Bush: a cluster of small leafy lumps in different greens, so it reads as foliage and not a rock. */
 function buildBushGeometry(): THREE.BufferGeometry {
-  const base = roughen(new THREE.IcosahedronGeometry(0.75, 1), 0.16).scale(1, 0.75, 1);
-  const geo = colorize(base, new THREE.Color(0x4c7a3d));
-  // Darker at the foot, lighter at the top, so bushes read as leafy mounds.
-  const pos = geo.attributes.position as THREE.BufferAttribute;
-  const col = geo.attributes.color as THREE.BufferAttribute;
-  for (let i = 0; i < pos.count; i++) {
-    const k = 0.7 + 0.5 * THREE.MathUtils.clamp((pos.getY(i) + 0.5) / 1.0, 0, 1);
-    col.setXYZ(i, 0.07 * k, 0.17 * k, 0.04 * k);
-  }
-  return geo;
+  const lump = (r: number, x: number, y: number, z: number, c: number) =>
+    shade(colorize(roughen(new THREE.IcosahedronGeometry(r, 0).scale(1, 0.8, 1).translate(x, y, z), 0.3), new THREE.Color(c)), 0.45, 0.95);
+  return mergeGeometries([
+    lump(0.5, 0, 0.4, 0, 0x4f8a35),
+    lump(0.42, 0.45, 0.3, 0.2, 0x5d9a3a),
+    lump(0.4, -0.42, 0.3, 0.15, 0x447c30),
+    lump(0.38, 0.1, 0.3, -0.45, 0x6aa63f),
+    lump(0.34, -0.1, 0.62, 0.15, 0x79b246),
+    lump(0.3, 0.3, 0.25, -0.3, 0x3f7a2e),
+  ]);
 }
 
 export class Vegetation {
