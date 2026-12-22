@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { attribute, mix, positionWorld, texture, vec2, vec3, clamp } from 'three/tsl';
+import { attribute, mix, positionWorld, texture, vec2, vec3, clamp, float, sin, abs, time } from 'three/tsl';
 import { SimplexNoise2D } from './noise';
 import { mulberry32 } from './rng';
 
@@ -60,7 +60,13 @@ function buildGroundMaterial(): MeshStandardNodeMaterial {
   const y = positionWorld.y;
   const depth = clamp(y.negate().div(7.0), 0, 1);
   const seabed = mix(vec3(0.42, 0.58, 0.55), vec3(0.04, 0.13, 0.2), depth);
-  mat.colorNode = mix(land, seabed, clamp(y.negate().mul(1.2).add(0.2), 0, 1));
+  const lit = mix(land, seabed, clamp(y.negate().mul(1.2).add(0.2), 0, 1));
+  // Wet sand just above the waterline, and a soft foam line that drifts with the waves.
+  const wet = clamp(y.negate().add(0.9).div(0.9), 0, 1).mul(0.35);
+  const wetted = lit.mul(float(1).sub(wet));
+  const wobble = sin(positionWorld.x.mul(0.35).add(time.mul(0.8))).mul(0.12).add(sin(positionWorld.z.mul(0.3).sub(time.mul(0.6))).mul(0.1));
+  const foam = clamp(float(1).sub(abs(y.sub(wobble).sub(0.05)).mul(3.5)), 0, 1).mul(0.55);
+  mat.colorNode = mix(wetted, vec3(0.92, 0.96, 0.98), foam);
   return mat;
 }
 

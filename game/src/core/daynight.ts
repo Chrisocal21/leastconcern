@@ -6,6 +6,8 @@
  * timeOfDay mapping: 0 = 06:00, 0.25 = noon, 0.5 = 18:00, 0.75 = midnight.
  */
 import * as THREE from 'three';
+import { MeshBasicNodeMaterial } from 'three/webgpu';
+import { clamp, mix, normalize, positionLocal, pow, uniform } from 'three/tsl';
 import type { ActionBus } from './actions';
 import type { System } from './loop';
 import { mulberry32 } from '../world/rng';
@@ -29,6 +31,10 @@ export class DayNightCycle implements System {
   private starsMat: THREE.PointsMaterial;
   private sunDisc: THREE.Mesh;
   private moonDisc: THREE.Mesh;
+  private skyDome: THREE.Mesh;
+  private horizonU = uniform(new THREE.Color());
+  private zenithU = uniform(new THREE.Color());
+  private zenithTint = new THREE.Color(0.62, 0.8, 1.0);
   private skyColor = new THREE.Color();
   private fogColor = new THREE.Color();
 
@@ -72,6 +78,15 @@ export class DayNightCycle implements System {
     this.sunDisc.frustumCulled = false;
     this.moonDisc.frustumCulled = false;
     scene.add(this.sunDisc, this.moonDisc);
+
+    // Sky dome: pale at the horizon (matches the fog), deeper blue overhead.
+    const domeMat = new MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
+    const up = clamp(normalize(positionLocal).y, 0, 1);
+    domeMat.colorNode = mix(this.horizonU, this.zenithU, pow(up, 0.55));
+    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(700, 24, 12), domeMat);
+    this.skyDome.frustumCulled = false;
+    this.skyDome.renderOrder = -1000;
+    scene.add(this.skyDome);
 
     scene.background = this.skyColor;
     scene.fog = new THREE.Fog(this.fogColor, 60, 420);
@@ -118,6 +133,9 @@ export class DayNightCycle implements System {
     this.fogColor.copy(FOG_NIGHT).lerp(FOG_DAY, daylight).lerp(SKY_DUSK, duskBand * 0.5);
     const fog = this.scene.fog as THREE.Fog;
     fog.color.copy(this.fogColor);
+    this.horizonU.value.copy(this.fogColor);
+    this.zenithU.value.copy(this.skyColor).multiply(this.zenithTint);
+    this.skyDome.position.copy(playerPos);
 
     this.starsMat.opacity = Math.max(0, night - 0.25) / 0.75;
     this.stars.visible = this.starsMat.opacity > 0.01;
