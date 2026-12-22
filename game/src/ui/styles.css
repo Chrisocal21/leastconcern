@@ -1457,3 +1457,13 @@
 #nav-caret svg { width: 10px; height: 6px; }
 .nt-label { font-size: 12px; font-weight: 600; color: #F2F1EA; }
 .nt-tick { background: rgba(232, 231, 224, 0.85); }
+
+/* chips float above the panel: no reserved blank space, bars never move */
+#vitals { position: absolute; }
+#v-conditions {
+  position: absolute;
+  left: 14px;
+  bottom: 100%;
+  margin-bottom: 6px;
+  min-height: 0;
+}
