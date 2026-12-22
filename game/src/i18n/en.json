@@ -29,17 +29,20 @@
     "click": "click"
   },
 
+  "hud": { "level": "Level" },
+
   "compass": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"],
 
   "stats": {
     "health": "Health",
-    "hunger": "Hunger",
-    "thirst": "Thirst",
+    "hunger": "Food",
+    "thirst": "Water",
     "energy": "Energy"
   },
 
   "chips": {
     "regen": "Recovering",
+    "injured": "Low health",
     "hungry": "Hungry",
     "thirsty": "Thirsty",
     "tired": "Exhausted",
@@ -161,6 +164,9 @@
     "resolutionLow": "Low (faster)",
     "resolutionNormal": "Normal",
     "volume": "Volume",
+    "hudScale": "HUD size",
+    "hudOpacity": "HUD opacity",
+    "reducedMotion": "Reduce HUD motion",
     "language": "Language",
     "languageAuto": "Automatic (browser)",
     "close": "Close"

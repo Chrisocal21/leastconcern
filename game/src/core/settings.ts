@@ -15,6 +15,12 @@ export interface Settings {
   pixelRatio: number;
   /** Master audio volume (0–1). */
   volume: number;
+  /** HUD size multiplier (0.8-1.4). */
+  hudScale: number;
+  /** HUD opacity (0.4-1). */
+  hudOpacity: number;
+  /** Turn off HUD transitions and pulses. */
+  reducedMotion: boolean;
   /** UI language; 'auto' follows the browser. */
   language: LocalePreference;
 }
@@ -25,6 +31,9 @@ export const DEFAULT_SETTINGS: Settings = {
   shadows: true,
   pixelRatio: 1,
   volume: 0.8,
+  hudScale: 1,
+  hudOpacity: 1,
+  reducedMotion: false,
   language: 'auto',
 };
 

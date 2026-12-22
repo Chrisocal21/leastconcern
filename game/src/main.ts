@@ -154,6 +154,12 @@ async function main(): Promise<void> {
     dayNight.shadowsEnabled = s.shadows;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2) * s.pixelRatio);
     audio.setVolume(s.volume);
+    const hudRoot = document.getElementById('hud');
+    if (hudRoot) {
+      hudRoot.style.setProperty('--hud-scale', String(s.hudScale));
+      hudRoot.style.setProperty('--hud-opacity', String(s.hudOpacity));
+      hudRoot.classList.toggle('reduce-motion', s.reducedMotion);
+    }
   };
   const menus = new Menus(settings, applySettings);
   const benchmark = new Benchmark(
@@ -417,6 +423,7 @@ async function main(): Promise<void> {
       );
 
       if (input.consumeKey('F3')) physicsDebug.toggle();
+      if (input.consumeKey('F4')) hud.toggleDevStats();
       if (input.consumeKey('Backquote') && (input.pointerLocked || modMenu.isOpen)) {
         modMenu.toggle();
         if (!modMenu.isOpen) input.requestPointerLock();

@@ -110,6 +110,17 @@ export class Menus {
               <option value="1" ${settings.pixelRatio === 1 ? 'selected' : ''}>${STRINGS.menu.resolutionNormal}</option>
             </select>
           </label>
+          <label>${STRINGS.menu.hudScale}
+            <input id="set-hudscale" type="range" min="0.8" max="1.4" step="0.05" value="${settings.hudScale}">
+            <span id="set-hudscale-v"></span>
+          </label>
+          <label>${STRINGS.menu.hudOpacity}
+            <input id="set-hudop" type="range" min="0.4" max="1" step="0.05" value="${settings.hudOpacity}">
+            <span id="set-hudop-v"></span>
+          </label>
+          <label>${STRINGS.menu.reducedMotion}
+            <input id="set-motion" type="checkbox" ${settings.reducedMotion ? 'checked' : ''}>
+          </label>
           <label>${STRINGS.menu.volume}
             <input id="set-vol" type="range" min="0" max="1" step="0.05" value="${settings.volume}">
             <span id="set-vol-v"></span>
@@ -182,6 +193,11 @@ export class Menus {
     const fovV = this.settingsEl.querySelector('#set-fov-v') as HTMLElement;
     const shadows = this.settingsEl.querySelector('#set-shadows') as HTMLInputElement;
     const res = this.settingsEl.querySelector('#set-res') as HTMLSelectElement;
+    const hudScale = this.settingsEl.querySelector('#set-hudscale') as HTMLInputElement;
+    const hudScaleV = this.settingsEl.querySelector('#set-hudscale-v') as HTMLElement;
+    const hudOp = this.settingsEl.querySelector('#set-hudop') as HTMLInputElement;
+    const hudOpV = this.settingsEl.querySelector('#set-hudop-v') as HTMLElement;
+    const motion = this.settingsEl.querySelector('#set-motion') as HTMLInputElement;
     const vol = this.settingsEl.querySelector('#set-vol') as HTMLInputElement;
     const volV = this.settingsEl.querySelector('#set-vol-v') as HTMLElement;
 
@@ -189,6 +205,8 @@ export class Menus {
       sensV.textContent = `${Math.round(this.settings.sensitivity * 100)}%`;
       fovV.textContent = `${this.settings.fov}°`;
       volV.textContent = `${Math.round(this.settings.volume * 100)}%`;
+      hudScaleV.textContent = `${Math.round(this.settings.hudScale * 100)}%`;
+      hudOpV.textContent = `${Math.round(this.settings.hudOpacity * 100)}%`;
     };
     const commit = () => {
       saveSettings(this.settings);
@@ -212,6 +230,18 @@ export class Menus {
     });
     shadows.addEventListener('change', () => {
       this.settings.shadows = shadows.checked;
+      commit();
+    });
+    hudScale.addEventListener('input', () => {
+      this.settings.hudScale = Number(hudScale.value);
+      commit();
+    });
+    hudOp.addEventListener('input', () => {
+      this.settings.hudOpacity = Number(hudOp.value);
+      commit();
+    });
+    motion.addEventListener('change', () => {
+      this.settings.reducedMotion = motion.checked;
       commit();
     });
     vol.addEventListener('input', () => {

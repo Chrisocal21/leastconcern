@@ -20,9 +20,18 @@ import { canAfford, countItem, RECIPES } from '../survival/crafting';
 import { ITEM_DEFS, armorDamageFactor } from '../survival/items';
 import { AUTOSAVE_SLOT, listSaves } from '../save/persistence';
 import { STRINGS, localeTag, onLocaleChange } from '../i18n';
+import { icon } from './icons';
 
 const STAT_KEYS = ['health', 'hunger', 'thirst', 'energy'] as const;
-const CHIP_KEYS = ['regen', 'hungry', 'thirsty', 'tired', 'night', 'fire', 'armor'] as const;
+const CHIP_KEYS = ['regen', 'injured', 'hungry', 'thirsty', 'tired', 'fire', 'armor'] as const;
+/** Chip icon names (see icons.ts). */
+const CHIP_ICONS: Record<string, string> = {
+  regen: 'health', injured: 'warn', hungry: 'food', thirsty: 'water', tired: 'energy', fire: 'fire', armor: 'shield',
+};
+const STAT_ICONS: Record<string, string> = { health: 'health', hunger: 'food', thirst: 'water', energy: 'energy' };
+/** At or below this a stat is LOW, and at or below CRIT it is critical. */
+const LOW = 25;
+const CRIT = 10;
 type ChipKey = (typeof CHIP_KEYS)[number];
 
 export class Hud {
@@ -39,7 +48,18 @@ export class Hud {
   private hudEl: HTMLElement;
   // Cached in bind() so the per-frame HUD update never re-walks the DOM.
   private devStats!: HTMLElement;
-  private clock!: HTMLElement;
+  private navText!: HTMLElement;
+  private navIcon!: HTMLElement;
+  private navCaret!: HTMLElement;
+  private itemName!: HTMLElement;
+  private itemNameTimer = 0;
+  private lastNav = '';
+  private lastHeading = -1;
+  private lastHotItems: Array<string | null> = [];
+  private lastEquipped: string | null = null;
+  private lastVal: Record<string, number> = {};
+  private statRows = new Map<string, { row: HTMLElement; lag: HTMLElement; val: HTMLElement }>();
+  private devVisible = false;
   private pauseMenu!: HTMLElement;
   private buildMenu!: HTMLElement;
   private helpMenu!: HTMLElement;
@@ -54,7 +74,7 @@ export class Hud {
   private statFills = new Map<string, HTMLElement>();
   private chips = new Map<ChipKey, HTMLElement>();
   private hotbarSlots: HTMLElement[] = [];
-  private hotbarNames: HTMLElement[] = [];
+  private hotbarIcons: HTMLElement[] = [];
   private hotbarCounts: HTMLElement[] = [];
   private compassLabels: HTMLElement[] = [];
   private buildRows: { el: HTMLElement; type: string }[] = [];
@@ -95,41 +115,40 @@ export class Hud {
   private template(): string {
     return `
       <div id="crosshair"></div>
-      <div id="dev-stats"></div>
-      <div id="clock"></div>
-      <div id="compass"><div class="c-caret">▾</div>${STRINGS.compass
-        .map((label, i) => `<span class="c-label" data-deg="${i * 45}">${label}</span>`)
-        .join('')}</div>
-      <div id="status-chips">
-        <span class="chip chip-good" data-chip="regen" title="${STRINGS.chips.regen}">✚</span>
-        <span class="chip" data-chip="hungry" title="${STRINGS.chips.hungry}">🍖</span>
-        <span class="chip" data-chip="thirsty" title="${STRINGS.chips.thirsty}">💧</span>
-        <span class="chip" data-chip="tired" title="${STRINGS.chips.tired}">⚡</span>
-        <span class="chip" data-chip="night" title="${STRINGS.chips.night}">🌙</span>
-        <span class="chip chip-good" data-chip="fire" title="${STRINGS.chips.fire}">🔥</span>
-        <span class="chip chip-good" data-chip="armor" title="${STRINGS.chips.armor}">🛡</span>
-      </div>
-      <div id="level-badge">
-        <span id="level-num">1</span>
-        <div id="xp-mini"><div id="xp-mini-fill"></div></div>
+      <div id="dev-stats" class="hidden"></div>
+      <div id="nav">
+        <div id="nav-info"><span id="nav-icon"></span><span id="nav-text"></span></div>
+        <div id="nav-caret"></div>
+        <div id="nav-tape">${Array.from({ length: 24 }, (_, i) => i * 15)
+          .map((deg) => deg % 45 === 0
+            ? `<span class="nt-label" data-deg="${deg}">${STRINGS.compass[deg / 45]}</span>`
+            : `<span class="nt-tick" data-deg="${deg}"></span>`)
+          .join('')}</div>
       </div>
       <div id="prompt"></div>
       <div id="toast"></div>
       <div id="sleep-fade"></div>
       <div id="damage-vignette"></div>
       <div id="pickup-feed"></div>
-      <div id="stats-bars">
+      <div id="vitals">
+        <div id="v-conditions">
+          ${CHIP_KEYS.map((k) => `<span class="v-chip" data-chip="${k}">${icon(CHIP_ICONS[k])}<span>${STRINGS.chips[k]}</span></span>`).join('')}
+        </div>
+        <div id="v-level"><span class="v-level-text">${STRINGS.hud.level} <b id="level-num">1</b></span><div id="xp-mini"><div id="xp-mini-fill"></div></div></div>
         ${STAT_KEYS.map(
           (key) => `
-          <div class="stat-row">
-            <span class="stat-label">${STRINGS.stats[key]}</span>
-            <div class="stat-bar"><div class="stat-fill stat-${key}" data-stat="${key}"></div></div>
+          <div class="v-row v-${key}" data-row="${key}">
+            ${icon(STAT_ICONS[key], 'ic v-icon')}
+            <span class="v-label">${STRINGS.stats[key]}</span>
+            <div class="v-bar"><div class="v-lag"></div><div class="v-fill" data-stat="${key}"></div></div>
+            <span class="v-val"></span>
           </div>`,
         ).join('')}
       </div>
+      <div id="item-name"></div>
       <div id="hotbar">
         ${Array.from({ length: HOTBAR_SLOTS }, (_, i) => `
-          <div class="hotbar-slot"><span class="slot-key">${i + 1}</span><span class="slot-name"></span><span class="slot-count"></span></div>`).join('')}
+          <div class="hotbar-slot"><span class="slot-key">${i + 1}</span><span class="slot-icon"></span><span class="slot-count"></span></div>`).join('')}
       </div>
       <div id="build-menu" class="hidden">
         <h2>${STRINGS.build.title}</h2>
@@ -211,7 +230,16 @@ export class Hud {
   private bind(): void {
     const hud = this.hudEl;
     this.devStats = hud.querySelector('#dev-stats')!;
-    this.clock = hud.querySelector('#clock')!;
+    this.navText = hud.querySelector('#nav-text')!;
+    this.navIcon = hud.querySelector('#nav-icon')!;
+    this.itemName = hud.querySelector('#item-name')!;
+    this.navCaret = hud.querySelector('#nav-caret')!;
+    this.navCaret.innerHTML = '<svg viewBox="0 0 12 8" width="12" height="8"><path d="M1 1l5 5 5-5z" fill="currentColor"/></svg>';
+    this.lastNav = '';
+    this.lastHeading = -1;
+    this.lastHotItems = [];
+    this.lastEquipped = null;
+    this.lastVal = {};
     this.pauseMenu = hud.querySelector('#pause-menu')!;
     this.buildMenu = hud.querySelector('#build-menu')!;
     this.helpMenu = hud.querySelector('#help-menu')!;
@@ -225,22 +253,28 @@ export class Hud {
     this.xpFill = hud.querySelector('#xp-mini-fill')!;
 
     this.statFills.clear();
-    for (const el of hud.querySelectorAll<HTMLElement>('.stat-fill')) {
+    this.statRows.clear();
+    for (const el of hud.querySelectorAll<HTMLElement>('.v-fill')) {
+      const row = el.closest<HTMLElement>('.v-row')!;
       this.statFills.set(el.dataset.stat!, el);
+      this.statRows.set(el.dataset.stat!, {
+        row, lag: row.querySelector<HTMLElement>('.v-lag')!, val: row.querySelector<HTMLElement>('.v-val')!,
+      });
     }
     this.chips.clear();
-    for (const el of hud.querySelectorAll<HTMLElement>('.chip')) {
+    for (const el of hud.querySelectorAll<HTMLElement>('.v-chip')) {
       this.chips.set(el.dataset.chip as ChipKey, el);
     }
     this.hotbarSlots = [...hud.querySelectorAll<HTMLElement>('.hotbar-slot')];
-    this.hotbarNames = this.hotbarSlots.map((s) => s.querySelector<HTMLElement>('.slot-name')!);
+    this.hotbarIcons = this.hotbarSlots.map((s) => s.querySelector<HTMLElement>('.slot-icon')!);
     this.hotbarCounts = this.hotbarSlots.map((s) => s.querySelector<HTMLElement>('.slot-count')!);
-    this.compassLabels = [...hud.querySelectorAll<HTMLElement>('#compass .c-label')];
+    this.compassLabels = [...hud.querySelectorAll<HTMLElement>('#nav-tape [data-deg]')];
     this.buildRows = [...hud.querySelectorAll<HTMLElement>('.build-row')].map((el) => ({
       el,
       type: el.dataset.type!,
     }));
     this.devStats.textContent = `— fps · ${this.backend}`;
+    this.devStats.classList.toggle('hidden', !this.devVisible);
 
     hud.querySelector('#resume-btn')!.addEventListener('click', () => this.onResume?.());
     hud.querySelector('#pause-settings-btn')!.addEventListener('click', () => this.onOpenSettings?.());
@@ -287,6 +321,12 @@ export class Hud {
   showToast(text: string): void {
     this.toast.textContent = text;
     this.toastTimer = 4;
+  }
+
+  /** F4: show or hide the speed readout (fps, draw calls, triangles). */
+  toggleDevStats(): void {
+    this.devVisible = !this.devVisible;
+    this.devStats.classList.toggle('hidden', !this.devVisible);
   }
 
   /** H toggles the recipes/materials help overlay. */
@@ -352,7 +392,7 @@ export class Hud {
   ): void {
     this.frames++;
     this.fpsTimer += renderDt;
-    if (this.fpsTimer >= 0.5) {
+    if (this.devVisible && this.fpsTimer >= 0.5) {
       const fps = Math.round(this.frames / this.fpsTimer);
       const ms = ((this.fpsTimer / this.frames) * 1000).toFixed(1);
       this.frames = 0;
@@ -365,16 +405,25 @@ export class Hud {
     }
     const night = isNight(state);
     this.damageVignette.classList.toggle('low', state.survival.health < 20);
-    this.clock.textContent = `${night ? '🌙' : '☀️'} ${STRINGS.day} ${state.day} — ${clockText}`;
+    const navKey = `${night ? 'n' : 'd'}|${state.day}|${clockText}`;
+    if (navKey !== this.lastNav) {
+      this.lastNav = navKey;
+      this.navIcon.innerHTML = icon(night ? 'moon' : 'sun');
+      this.navText.textContent = `${STRINGS.day} ${state.day} · ${clockText}`;
+    }
     this.renderCompass(state.player.yaw);
     this.renderChips(state, night, nearFire);
     this.renderLevel(state);
 
     for (const key of STAT_KEYS) {
-      const el = this.statFills.get(key)!;
-      const value = state.survival[key];
-      el.style.width = `${value}%`;
-      el.classList.toggle('stat-low', value < 20);
+      const value = Math.round(state.survival[key]);
+      if (value === this.lastVal[key]) continue; // only touch the DOM when the number changed
+      this.lastVal[key] = value;
+      const r = this.statRows.get(key)!;
+      this.statFills.get(key)!.style.width = `${value}%`;
+      r.lag.style.width = `${value}%`;
+      r.val.textContent = key === 'health' ? `${value}/100` : `${value}%`;
+      r.row.dataset.state = value <= CRIT ? 'crit' : value <= LOW ? 'low' : '';
     }
 
     const hotbar = getHotbarStacks(state);
@@ -384,8 +433,26 @@ export class Hud {
       slotEl.classList.toggle('filled', !!slot);
       slotEl.classList.toggle('consumable', !!slot && !!ITEM_DEFS[slot.itemId].consumable);
       slotEl.classList.toggle('equipped', !!slot && slot.itemId === state.player.equippedWeapon);
-      this.hotbarNames[i].textContent = slot ? STRINGS.items[slot.itemId] : '';
-      this.hotbarCounts[i].textContent = slot ? `×${slot.count}` : '';
+      const id = slot ? slot.itemId : null;
+      if (id !== this.lastHotItems[i]) {
+        this.lastHotItems[i] = id;
+        this.hotbarIcons[i].innerHTML = id ? icon(id) : '';
+      }
+      this.hotbarCounts[i].textContent = slot && slot.count > 1 ? String(slot.count) : '';
+    }
+    // Show the equipped item's name briefly when it changes.
+    const eq = state.player.equippedWeapon;
+    if (eq !== this.lastEquipped) {
+      this.lastEquipped = eq;
+      if (eq) {
+        this.itemName.textContent = STRINGS.items[eq];
+        this.itemName.classList.add('show');
+        this.itemNameTimer = 1.6;
+      }
+    }
+    if (this.itemNameTimer > 0) {
+      this.itemNameTimer -= renderDt;
+      if (this.itemNameTimer <= 0) this.itemName.classList.remove('show');
     }
 
     const promptText = this.promptText(target, canSleep, placement, state);
@@ -404,17 +471,20 @@ export class Hud {
   /** Sliding cardinal tape driven by the player's heading. */
   private renderCompass(yaw: number): void {
     const heading = (((-yaw * 180) / Math.PI) % 360 + 360) % 360;
-    const pxPerDeg = 1.5;
+    // Skip the work unless the heading moved by at least a quarter of a degree.
+    if (Math.abs(heading - this.lastHeading) < 0.25) return;
+    this.lastHeading = heading;
+    const pxPerDeg = 2;
     for (const el of this.compassLabels) {
       const deg = Number(el.dataset.deg);
       const rel = ((deg - heading + 540) % 360) - 180; // -180..180
       el.style.transform = `translateX(${rel * pxPerDeg}px)`;
-      el.style.opacity = Math.abs(rel) > 75 ? '0' : String(1 - Math.abs(rel) / 90);
+      el.style.opacity = Math.abs(rel) > 80 ? '0' : String(1 - Math.abs(rel) / 95);
     }
   }
 
   /** Status/buff chips: light up only when relevant. */
-  private renderChips(state: GameState, night: boolean, nearFire: boolean): void {
+  private renderChips(state: GameState, _night: boolean, nearFire: boolean): void {
     const s = state.survival;
     const set = (key: ChipKey, on: boolean, critical = false) => {
       const el = this.chips.get(key)!;
@@ -422,10 +492,10 @@ export class Hud {
       el.classList.toggle('critical', on && critical);
     };
     set('regen', s.hunger > 60 && s.thirst > 60 && s.health < 100);
+    set('injured', s.health < LOW, s.health < CRIT);
     set('hungry', s.hunger < 20, s.hunger <= 0);
     set('thirsty', s.thirst < 20, s.thirst <= 0);
     set('tired', s.energy < 10, s.energy <= 2);
-    set('night', night);
     set('fire', nearFire);
     set('armor', armorDamageFactor(state.inventory) < 1);
   }
