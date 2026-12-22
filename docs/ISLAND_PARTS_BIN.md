@@ -106,3 +106,20 @@ If Chris loves Regrowth, he can ask its author to add a license. That is one sho
 | Shooter enemy AI | [Mugen87/dive](https://github.com/Mugen87/dive), [Mugen87/yuka](https://github.com/Mugen87/yuka) | MIT |
 | Story and dialogue | [y-lohse/inkjs](https://github.com/y-lohse/inkjs) | MIT |
 | Towns, ragdolls | `threejs-city`, `threejs-ragdoll` in threejs-worldgen | Apache 2.0 |
+
+## Chris's own parts (from his other repos)
+
+Added Dec 21. These are things Chris made. Take pieces only, never a whole game. Nothing comes in before its phase, and every piece goes through glTF-Transform and the speed check first.
+
+| Source | What may come across | Phase |
+|---|---|---|
+| projectbaja | **Ideas and plain JS, not React.** Baja is React + react-three-fiber on Three.js 0.170, so `.jsx` files cannot drop in. Candidates to read first, in `viewer/bug_viewer/src`: `worlds/ChunkedInstances.jsx`, `worlds/drawDistance.js`, `worlds/FarStandIn.jsx` (cheap plants, Phase 1 step 2); `worlds/skyLook.js` and `DayNightSky.jsx` (sky, Phase 1); `worlds/dirtRoad.js`, `ruts.js`, `dust.js` (trails and dug-in dirt roads); `worlds/groundBlocks.js`, `groundCover.js`, `groundDetail.js` (ground blending); `worlds/birds.js`, `weather.js`. Desert look does not carry over. Later: truck and vehicle parts. | 1, 1B, 8 |
+| zombiesiege | Small props, plants and city pieces if they fit. Not the game, enemies or weapons. | 1, 1B |
+| salvageroad | Vehicle and container models | 8 |
+| probablyfinestudios | Small props | 1 |
+
+Inventory of what exists is in the Dec 21 asset scan. Files are not copied yet.
+
+## Staged copies
+
+A parked copy of the best candidates is in `assets-library/` (about 195 MB, 317 files, not loaded by the game). See its README for license warnings.

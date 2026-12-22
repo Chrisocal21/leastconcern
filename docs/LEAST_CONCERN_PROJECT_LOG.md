@@ -41,3 +41,50 @@ The Forge has not run the game or any of the parts.
 
 1. Chris decides solo first or co-op from the start
 2. Open VS Code and do Phase 0
+
+## Session 2: Dec 21, 2026
+
+**Status:** Phase 0 started. Not finished: no speed test or baseline yet.
+
+### What changed
+
+- Layout: `game/` is the Island Survival code (commit 70ea884, git history removed). `site/` is the landing page. Docs, `CLAUDE.md` and `CREDITS.md` are at the root.
+- Game: LICENSE kept, `wrangler.jsonc` and the deploy script removed, title changed to Least Concern, runs on port 3000. Original `CLAUDE.md`, `PLAN.md` and `LORE.md` moved to `docs/original`.
+- Landing page: made generic with no art. The first AI hero image was too clean and did not look like the game, so it is parked in `docs/art-reference`. Real screenshots from the game will replace it.
+- Landing runs on port 3001 so it does not clash with the game.
+
+### Not done
+
+- The game is not yet checked in a browser. Saves still use the `island-survival:` storage keys.
+- `Dockerfile` and `.dockerignore` from the original are still there. Remove if unused.
+- Speed test and `docs/PERFORMANCE.md`.
+
+### Next
+
+1. Chris plays the game on port 3000
+2. Speed test, then baseline on both machines
+
+### Added later in session 2
+
+- Chris does not want whole repos pulled in. Zombie Siege, Salvage Road and the others are parts sources only.
+- New work added to the plan: Phase 1B (make the island ours) and Phase 1C (HUD and menus). Order is an open question. Later phase numbers did not change.
+
+### Phase 0 closed, Dec 22, 2026
+
+- Speed test built (F9, `game/src/dev/benchmark.ts`). Baseline saved in `PERFORMANCE.md` for both machines. Both pass.
+- Finding: the whole island (about 355k triangles) is drawn every frame in every spot. Plant culling is the first Phase 1 task.
+- Finding: 1% lows dip to 40 to 60 fps on both machines. Cause not found yet. Laptop Night run (100%) to be repeated.
+- `assets-library/` staged (parked, not loaded). Keep the GitHub repo private until its licenses are settled.
+- Next: Phase 1, step 1 (upgrade Three.js to 0.186.x alone), then plant culling.
+
+## Dec 22, 2026, Session 2 (later): look, fixes, Phase 1 step 1
+
+- **Title screen and HUD restyled** to the cold dusk look (Chris picked option C). New intro, subtitle ("Nobody is coming.") and death text, from approved story only.
+- **Bug fixed: New game reloaded the old save.** The exit-save wrote the old game back as the active save. Added a skip flag in main.ts.
+- **Safety net:** a player found under the terrain is put back on the surface (controller.ts).
+- **Harvest sounds** replaced with a soft click placeholder. Swing whoosh is off.
+- **Faster E:** 0.1 s wait for harvest and pickup, with a 0.35 s press buffer. Combat unchanged.
+- **Bottom-left HUD** tidied so it no longer overlaps the hotbar.
+- **Phase 1 step 1 done:** Three.js 0.186.1 pinned. No speed change (see PERFORMANCE.md).
+- **Wishes recorded in open questions:** bed spawn point, Sons of the Forest style building.
+- **Next:** plant culling (only draw plants near the player).

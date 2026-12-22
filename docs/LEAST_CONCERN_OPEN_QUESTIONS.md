@@ -6,6 +6,9 @@
 
 1. **Solo first, or co-op from the start?** Forge says solo first. The base game is single-player, and co-op means rebuilding how saves, enemies and building work. Needed before Phase 2.
 
+2. **Where do Phase 1B (our island) and 1C (HUD) go?** Forge lean: after Phase 1 world assets, since the look of the world sets the look of the HUD. Chris can move 1C earlier if the HUD is the thing bothering him most.
+3. **Which parts from Chris's other repos are wanted?** Project Baja world features and anything done on Zombie Siege, Salvage Road and the others. Parts only, never whole games. Chris to point at them.
+
 ## Can wait
 
 | Question | Forge's lean | Needed by |
@@ -48,3 +51,10 @@
 | What does the title mean? | The islanders are the least concern of a much bigger disaster | Dec 21, 2026 |
 | Why not steal a raider boat? | The player never sees one | Dec 21, 2026 |
 | What is the ending? | No hard ending. The resort becomes a real home and the first news arrives. | Dec 21, 2026 |
+
+## Added Dec 22, 2026 (Chris's wishes, not approved to build yet)
+
+| Question | Status | Needed by |
+|---|---|---|
+| Bed as spawn point: once the player has set up, they can place a bed and respawn there instead of the beach. | Wish, from Chris | Phase 2 or later (check the build phase) |
+| Building style: Sons of the Forest style (place a blueprint, add logs, it builds up piece by piece). Keep this in mind when choosing the Phase 1 building pieces and the later build system. | Wish, from Chris | Before Phase 1 step 9 (building pieces) |

@@ -1,14 +1,16 @@
 # Least Concern: Progress Tracker
 
-**Updated:** Dec 21, 2026
-**Game build:** 0% (0/75). Planning is counted separately.
-**Now:** ready for Phase 0
+**Updated:** Dec 22, 2026
+**Game build:** 10% (9/88). Planning is counted separately.
+**Now:** Phase 0 done Dec 22, 2026. Ready for Phase 1.
 
 | Phase | Done | Percent |
 |---|---|---|
 | Planning | 10/11 | 91% |
-| Phase 0: Drop the world into ours | 0/9 | 0% |
+| Phase 0: Drop the world into ours | 9/9 | 100% |
 | Phase 1: World assets | 0/11 | 0% |
+| Phase 1B: Make the island ours (added Dec 21) | 0/6 | 0% |
+| Phase 1C: HUD and menus (added Dec 21) | 0/7 | 0% |
 | Phase 2: Inventory | 0/10 | 0% |
 | Phase 3: Harvesting | 0/6 | 0% |
 | Phase 4: Crafting | 0/7 | 0% |
@@ -42,28 +44,28 @@ Percent is finished tasks divided by all tasks. Tick a box only when it works in
 - [x] Story file
 - [x] Feature map, tracker, questions, log and guide
 
-## Phase 0: Drop the world into ours: 0% (0/9)
+## Phase 0: Drop the world into ours: 100% (9/9)
 
-### Our own copy: 0%
+### Our own copy: 100%
 
-- [ ] New repo with the original code
-- [ ] License kept and credits started
-- [ ] Original author's hosting files removed
-- [ ] Title changed to Least Concern
-- [ ] Runs on port 3000
+- [x] New repo with the original code
+- [x] License kept and credits started
+- [x] Original author's hosting files removed
+- [x] Title changed to Least Concern
+- [x] Runs on port 3000
 
-### Speed baseline: 0%
+### Speed baseline: 100%
 
-- [ ] Speed test with 5 fixed spots
-- [ ] Measured on the gaming PC
-- [ ] Measured on the laptop
-- [ ] Results saved
+- [x] Speed test with 5 fixed spots
+- [x] Measured on the gaming PC
+- [x] Measured on the laptop
+- [x] Results saved
 
 ## Phase 1: World assets: 0% (0/11)
 
 ### Groundwork: 0%
 
-- [ ] Three.js upgraded and pinned
+- [x] Three.js upgraded and pinned
 - [ ] Plants split into tiles and only drawn when seen
 
 ### New look: 0%
@@ -80,6 +82,29 @@ Percent is finished tasks divided by all tasks. Tick a box only when it works in
 ### Settings: 0%
 
 - [ ] Low, medium and high graphics
+
+## Phase 1B: Make the island ours: 0% (0/6)
+
+Added by Chris, Dec 21. The base island is the original author's. This makes it ours. Placement of the resort is Phase 6, not here.
+
+- [ ] Walk the island and list what to keep, change or drop
+- [ ] Reshape terrain and coast so it is not the original map
+- [ ] Landmarks: a few memorable places that are ours
+- [ ] Trails and a sense of place (beach, forest, lake, highlands)
+- [ ] Reuse our own world work from Chris's other projects, as parts only
+- [ ] Same island still passes the speed limit
+
+## Phase 1C: HUD and menus: 0% (0/7)
+
+Added by Chris, Dec 21. The current HUD and menus are the original's and need to be much better. Look only. No new systems.
+
+- [ ] Audit the current HUD and menus, with screenshots
+- [ ] Pick a look: type, colors, icons, spacing
+- [ ] Vitals (health, hunger, thirst, energy)
+- [ ] Hotbar, compass and prompts
+- [ ] Title, pause and settings menus
+- [ ] Works at laptop size and on a big monitor
+- [ ] No fps loss
 
 ## Phase 2: Inventory: 0% (0/10)
 

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Title screen options</title>
+<style>
+body{margin:0;display:grid;grid-template-columns:repeat(3,1fr);height:100vh;font-family:system-ui}
+.p{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;position:relative}
+.p small{position:absolute;top:10px;left:12px;opacity:.6;font:12px system-ui}
+h1{margin:0;text-align:center}
+.s{margin:0}
+.b{display:flex;flex-direction:column;gap:6px;margin-top:18px;min-width:210px}
+.b span{padding:9px 14px}
+/* A: stencil, bleached sun + rust */
+.a{background:radial-gradient(circle at 50% 40%,#3a3a34,#171713);color:#ece8dc}
+.a h1{font:900 56px Impact,"Arial Narrow",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ece8dc}
+.a h1 i{font-style:normal;color:#d9622b}
+.a .s{font:13px "Courier New",monospace;letter-spacing:.3em;text-transform:uppercase;color:#d9622b}
+.a .b span{font:700 15px Impact,sans-serif;letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid #55554c}
+/* B: dark forest green, khaki, typewriter */
+.b2{background:radial-gradient(circle at 50% 40%,#26322a,#0c120e);color:#cfd3b8}
+.b2 h1{font:700 44px "Courier New",monospace;letter-spacing:.12em;color:#cfd3b8}
+.b2 .s{font:13px "Courier New",monospace;letter-spacing:.2em;color:#9aa57a}
+.b2 .b span{font:15px "Courier New",monospace;letter-spacing:.1em;border:1px solid #3d4a3e}
+/* C: cold dusk, thin sans, ember */
+.c{background:linear-gradient(#1a2430,#0b0f14);color:#dfe6ee}
+.c h1{font:200 56px "Segoe UI",system-ui,sans-serif;letter-spacing:.4em;color:#dfe6ee}
+.c .s{font:300 14px "Segoe UI",system-ui,sans-serif;letter-spacing:.3em;color:#e0894a}
+.c .b span{font:300 16px "Segoe UI",system-ui,sans-serif;letter-spacing:.2em;text-align:center}
+</style></head><body>
+<div class="p a"><small>A: Stencil + rust</small><h1>Least <i>Concern</i></h1><p class="s">Nobody is coming.</p><div class="b"><span>Continue</span><span>New game</span><span>Settings</span></div></div>
+<div class="p b2"><small>B: Typewriter + forest green</small><h1>LEAST CONCERN</h1><p class="s">Nobody is coming.</p><div class="b"><span>Continue</span><span>New game</span><span>Settings</span></div></div>
+<div class="p c"><small>C: Thin + cold dusk + ember</small><h1>LEAST CONCERN</h1><p class="s">NOBODY IS COMING.</p><div class="b"><span>Continue</span><span>New game</span><span>Settings</span></div></div>
+</body></html>

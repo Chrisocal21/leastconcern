@@ -21,6 +21,8 @@ First-person movement, one 600 m island, day and night, hunger, thirst, energy, 
 |---|---|---|
 | 0 | Our own copy | The game is ours, and we know how fast it runs |
 | 1 | World look | Real ground, rocks, plants, trees, water and light |
+| 1B | Our island | The island is shaped and dressed to be ours, not the original map |
+| 1C | HUD and menus | A clear, good-looking screen that does not get in the way |
 | 2 | Inventory | Real slots, stacks, splitting, tool wear, armor slots |
 | 3 | Harvesting | Every swing counts, the right tool matters, the forest grows back |
 | 4 | Crafting | By hand on the cloth, and at benches back home |
