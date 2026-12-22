@@ -1532,3 +1532,38 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
+
+/* ---- Recipe book (opened with R over the tarp) ---- */
+#recipe-book {
+  position: fixed; right: 28px; top: 50%; transform: translateY(-50%);
+  width: 420px; max-height: 78vh; display: flex; flex-direction: column;
+  background: rgba(23, 27, 24, 0.94); color: #E8E7E0;
+  border: 1px solid rgba(201, 175, 130, 0.35); border-radius: 6px;
+  padding: 16px 18px; z-index: 40; font-weight: 300; font-family: system-ui, -apple-system, sans-serif;
+}
+#recipe-book.hidden { display: none; }
+#recipe-book .rb-top { display: flex; justify-content: space-between; align-items: baseline;
+  border-bottom: 1px solid rgba(232, 231, 224, 0.15); padding-bottom: 8px; margin-bottom: 10px; }
+#recipe-book h2 { margin: 0; font-size: 15px; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 400; color: #C9AF82; }
+#recipe-book .rb-count { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.6; }
+#recipe-book .rb-body { display: flex; gap: 14px; min-height: 0; flex: 1; }
+#recipe-book .rb-list { width: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+#recipe-book .rb-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; text-align: left;
+  background: transparent; border: 1px solid transparent; border-radius: 4px; color: #E8E7E0; cursor: pointer;
+  font: inherit; font-size: 12px; letter-spacing: 0.04em; }
+#recipe-book .rb-item:hover { background: rgba(232, 231, 224, 0.07); }
+#recipe-book .rb-item.sel { border-color: #C9AF82; background: rgba(201, 175, 130, 0.1); }
+#recipe-book .ic { width: 18px; height: 18px; flex: none; }
+#recipe-book .rb-page { flex: 1; min-width: 0; overflow-y: auto; }
+#recipe-book .rb-head { display: flex; align-items: center; gap: 10px; }
+#recipe-book .rb-big { width: 34px; height: 34px; color: #C9AF82; }
+#recipe-book h3 { margin: 0; font-size: 17px; font-weight: 400; letter-spacing: 0.06em; }
+#recipe-book h4 { margin: 14px 0 6px; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.55; font-weight: 400; }
+#recipe-book .rb-text { margin: 10px 0 0; font-size: 13px; line-height: 1.5; opacity: 0.85; }
+#recipe-book .rb-mat { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; }
+#recipe-book .rb-mname { flex: 1; }
+#recipe-book .rb-mcount { font-variant-numeric: tabular-nums; color: #B6C6A0; }
+#recipe-book .rb-mat.short .rb-mcount { color: #E4AA48; }
+#recipe-book .rb-foot { margin-top: 14px; font-size: 11px; letter-spacing: 0.08em; opacity: 0.5; }
+#recipe-book .rb-empty { font-size: 13px; line-height: 1.5; opacity: 0.65; padding: 6px 2px; }
+#recipe-book .rb-hint { margin-top: 10px; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.45; }

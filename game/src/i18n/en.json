@@ -15,6 +15,7 @@
     ["E / click", "Gather / strike"],
     ["Right click", "Shield (block)"],
     ["Tab", "Backpack (inventory & crafting)"],
+    ["K", "Recipe book (backpack open)"],
     ["1-8", "Use / place / equip from the hotbar"],
     ["R", "Sleep (at night, near a fire)"],
     ["B", "Notebook: structures & recipes"],
@@ -265,10 +266,38 @@
     "chestNotEmpty": "Empty the storage chest first."
   },
 
+  "knowledge": {
+    "title": "Recipe book",
+    "discovered": "discovered",
+    "empty": "Nothing here yet. Lay items on the tarp and try combinations. What works is written down here.",
+    "needs": "Materials",
+    "learnedBy": "Learned by crafting",
+    "madeTimes": "Made",
+    "pickEntry": "Pick a page",
+    "toast": "Learned: {name}",
+    "recipes_pointer": "Recipes are learned by doing. Open the backpack (Tab), lay items on the tarp and try combinations. What works is written in the recipe book (K).",
+    "close": "K or Esc — close the book",
+    "open": "K — recipe book",
+    "recipes": {
+      "rope": "Twist plant fiber together until it holds. Strong enough to lash things.",
+      "axe_stone": "A stone lashed to a stick with rope. Fells trees faster than bare hands.",
+      "campfire_kit": "Sticks stacked over a ring of stones. Place it, then light it.",
+      "container": "A hollowed log bound with rope. Carries water.",
+      "club_wood": "A heavy log wrapped with fiber for grip. Slow, hard to ignore.",
+      "bow_wood": "Two bent sticks and rope pulled tight. Needs arrows.",
+      "arrows": "A stick with a stone point and fiber fletching. Makes three.",
+      "bandage": "Fiber and hide wrapped tight. Slowly mends injuries.",
+      "hide_vest": "Hides laced together with rope. Takes some of every hit.",
+      "hide_helmet": "Hide shaped to the head and tied. Light, takes some of every hit.",
+      "knife_stone": "A sharp stone edge set in a stick. Cuts hide and meat.",
+      "torch": "Fiber wrapped round a stick. Burns for light.",
+      "shield_wood": "Logs bound together and covered in hide. Hold right-click to block."
+    }
+  },
   "backpack": {
     "craft": "Craft:",
     "clickToReturn": "click: put back",
-    "closeHint": "Tab — close backpack",
+    "closeHint": "Tab — close backpack · K — recipe book",
     "dropHint": "right-click: drop 1 · Shift+right-click: all"
   }
 }

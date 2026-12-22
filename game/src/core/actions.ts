@@ -301,6 +301,9 @@ export function applyAction(state: GameState, action: Action): void {
         applyAction(state, { type: 'REMOVE_ITEM', itemId: ing.itemId, count: ing.count });
       }
       applyAction(state, { type: 'ADD_ITEM', itemId: recipe.result.itemId, count: recipe.result.count });
+      // Learned by doing: the first success writes it into the recipe book.
+      const known = (state.knowledge[recipe.id] ??= { uses: 0 });
+      known.uses += 1;
       break;
     }
 

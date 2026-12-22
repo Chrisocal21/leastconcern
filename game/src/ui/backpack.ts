@@ -11,7 +11,8 @@
  *   - click a pile        → one unit glides into the crafting circle
  *   - click a center item → it glides back to its pile
  *   - exact recipe match  → a gear appears; clicking it crafts
- *   - partial match       → ghost silhouettes hint the missing ingredients
+ *   - anything else       → nothing happens (a silent combo game; the recipe
+ *                           book only records what worked)
  *
  * The cloth is a VIEW of GameState.inventory: placing items in the center
  * changes nothing in the state — only CRAFT mutates it (action bus).
@@ -22,7 +23,7 @@ import type { Input } from '../core/input';
 import type { Terrain } from '../world/terrain';
 import type { PlayerController } from '../player/controller';
 import type { ItemId } from '../survival/items';
-import { matchRecipe, findHint, type Recipe } from '../survival/crafting';
+import { matchRecipe, type Recipe } from '../survival/crafting';
 import { buildItemUnit, pilePlacement } from './itemMeshes';
 import { STRINGS } from '../i18n';
 import { disposeObject3D } from '../core/three-utils';
@@ -443,22 +444,8 @@ export class BackpackView {
     this.matched = matchRecipe(ids);
     this.gear.visible = this.matched !== null;
 
+    // Silent combo game: no ghost hints for partial matches.
     this.disposeAndClear(this.ghostGroup);
-    if (!this.matched) {
-      const hint = findHint(ids);
-      if (hint) {
-        hint.missing.slice(0, MAX_CENTER_ITEMS - ids.length).forEach((itemId, j) => {
-          const ghost = buildItemUnit(itemId);
-          ghost.traverse((n) => {
-            if (n instanceof THREE.Mesh) n.material = this.ghostMat;
-          });
-          const i = ids.length + j;
-          const a = (i / MAX_CENTER_ITEMS) * Math.PI * 2 - Math.PI / 2;
-          ghost.position.set(Math.cos(a) * CENTER_RADIUS, 0.02, Math.sin(a) * CENTER_RADIUS);
-          this.ghostGroup.add(ghost);
-        });
-      }
-    }
   }
 
   private buildCloth(): THREE.Group {

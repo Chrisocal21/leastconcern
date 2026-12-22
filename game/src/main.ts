@@ -33,12 +33,13 @@ import { AnimalSystem } from './enemies/animals';
 import { HollowSystem } from './enemies/hollows';
 import { CaveMouths } from './world/caves';
 import { BackpackView } from './ui/backpack';
+import { RecipeBook } from './ui/recipebook';
 import { ChestPanel } from './ui/chestPanel';
 import { Hud } from './ui/hud';
 import { Menus } from './ui/menus';
 import { loadSettings, type Settings } from './core/settings';
 import { STRINGS, resolveLocale, setLocale } from './i18n';
-import { hasItem } from './survival/crafting';
+import { hasItem, RECIPES } from './survival/crafting';
 import { BLOCK_ENERGY_COST } from './survival/items';
 import { AudioSystem } from './core/audio';
 import {
@@ -77,6 +78,7 @@ async function main(): Promise<void> {
   const state = loaded?.state ?? createInitialState(DEFAULT_SEED);
   const isFresh = !loaded;
   const bus = new ActionBus(state);
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__bus = bus;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 1600);
@@ -139,6 +141,7 @@ async function main(): Promise<void> {
   const hud = new Hud(document.body, backend);
   const physicsDebug = new PhysicsDebugRenderer(scene, physicsWorld);
   const backpack = new BackpackView(terrain, player, input, bus);
+  const recipeBook = new RecipeBook(bus);
   const chestPanel = new ChestPanel(bus);
   chestPanel.onClose = () => {
     input.requestPointerLock();
@@ -240,7 +243,16 @@ async function main(): Promise<void> {
       case 'ADD_ITEM': audio.play('pickup', 0.7); break;
       case 'TAKE_ITEM':
       case 'STORE_ITEM': audio.play('pickup', 0.4); break;
-      case 'CRAFT': audio.play('craft_done'); break;
+      case 'CRAFT': {
+        audio.play('craft_done');
+        const rid = action.recipeId;
+        if (s.knowledge[rid]?.uses === 1) {
+          const made = RECIPES.find((r) => r.id === rid)?.result.itemId;
+          if (made) hud.showToast(STRINGS.knowledge.toast.replace('{name}', STRINGS.items[made]));
+        }
+        recipeBook.refresh();
+        break;
+      }
       case 'BUILD': audio.play('build_place'); break;
       case 'PLACE_OBJECT':
         audio.play(action.objectType === 'campfire' ? 'fire_light' : 'build_place');
@@ -458,7 +470,10 @@ async function main(): Promise<void> {
         backpack.toggle(camera);
         audio.play(backpack.isOpen ? 'backpack_open' : 'backpack_close', 0.7);
       }
+      if (backpack.isOpen && input.consumeKey('KeyK')) recipeBook.toggle();
+      if (!backpack.isOpen && recipeBook.isOpen) recipeBook.close();
       if (backpack.isOpen && input.consumeKey('Escape')) {
+        recipeBook.close();
         backpack.close(true);
         audio.play('backpack_close', 0.7);
       }

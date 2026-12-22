@@ -94,6 +94,8 @@ export interface GameState {
   world: WorldState;
   lore: LoreState;
   progress: ProgressState;
+  /** Knowledge the player has learned (recipe ids etc). Present = known. */
+  knowledge: Record<string, { uses: number }>;
 }
 
 /** Total bag capacity (materials & everything — shown on the Σακίδιο cloth). */
@@ -124,6 +126,7 @@ export function createInitialState(seed: number): GameState {
     },
     lore: { collectedFindings: [] },
     progress: { xp: 0, level: 1, counters: { day: 1 }, completedQuests: [] },
+    knowledge: {},
   };
 }
 

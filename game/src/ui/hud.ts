@@ -16,7 +16,7 @@ import { getHotbarStacks } from '../survival/crafting';
 import type { InteractionTarget } from '../player/interaction';
 import type { PlacementHudInfo } from '../building/placement';
 import { BUILD_DEFS, buildDefFor } from '../building/pieces';
-import { canAfford, countItem, RECIPES } from '../survival/crafting';
+import { canAfford, countItem } from '../survival/crafting';
 import { ITEM_DEFS, armorDamageFactor, WEAPON_DAMAGE, BARE_HANDS_DAMAGE } from '../survival/items';
 import { AUTOSAVE_SLOT, listSaves } from '../save/persistence';
 import { STRINGS, localeTag, onLocaleChange } from '../i18n';
@@ -178,15 +178,7 @@ export class Hud {
           </div>
           <div class="nb-page">
             <h3>${STRINGS.build.recipesPage}</h3>
-            <div class="nb-recipes">
-              ${RECIPES.map(
-                (r) => `
-                <div class="nb-recipe-row">
-                  <span class="b-name">${STRINGS.items[r.result.itemId]}${r.result.count > 1 ? ` ×${r.result.count}` : ''}</span>
-                  <span class="b-cost">${r.ingredients.map((i) => `${i.count}× ${STRINGS.items[i.itemId]}`).join(' + ')}</span>
-                </div>`,
-              ).join('')}
-            </div>
+            <div class="nb-recipes"><div class="menu-hint">${STRINGS.knowledge.recipes_pointer}</div></div>
             <div class="menu-hint">${STRINGS.build.recipesHint}</div>
           </div>
         </div>
@@ -195,13 +187,7 @@ export class Hud {
       <div id="help-menu" class="hidden">
         <h2>${STRINGS.help.title}</h2>
         <h3>${STRINGS.help.recipes}</h3>
-        <div class="help-grid">
-          ${RECIPES.map(
-            (r) => `
-            <span>${STRINGS.items[r.result.itemId]}</span>
-            <span>${r.ingredients.map((i) => `${i.count}× ${STRINGS.items[i.itemId]}`).join(' + ')}</span>`,
-          ).join('')}
-        </div>
+        <div class="help-lines"><div>${STRINGS.knowledge.recipes_pointer}</div></div>
         <h3>${STRINGS.help.building}</h3>
         <div class="help-grid">
           ${BUILD_DEFS.map(
