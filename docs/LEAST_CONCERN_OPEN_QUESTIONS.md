@@ -58,3 +58,15 @@
 |---|---|---|
 | Bed as spawn point: once the player has set up, they can place a bed and respawn there instead of the beach. | Wish, from Chris | Phase 2 or later (check the build phase) |
 | Building style: Sons of the Forest style (place a blueprint, add logs, it builds up piece by piece). Keep this in mind when choosing the Phase 1 building pieces and the later build system. | Wish, from Chris | Before Phase 1 step 9 (building pieces) |
+| Where do the club, bow, knife and torch models come from? | Answered Dec 22: Quaternius (CC0) for knife, torch, bow. Club is code-made. | Done |
+| The club is still code-made. Make a real one in Meshy (check Meshy's terms for his plan)? | Open | Any time |
+| The Quaternius knife is a combat-knife shape (serrated), recolored stone gray. Keep it or find a flint knife? | Open | Any time |
+| The Quaternius bow is a fancy recurve, not a rough survival bow. Keep it? | Open | Any time |
+| Arrow and shield are still code-made boxes. Replace them too? | Open | Any time |
+| The Kenney axe head is dark steel, but the item is a "stone axe". Recolor it gray stone, rename it, or keep it? | Open | Any time |
+
+## Map wishes from Chris (Dec 22, 2026), wishes only, not approved to build
+- Trails carved into the island (paths between places).
+- A small dock on the coast.
+- A small airstrip.
+Open: where each goes, and whether the dock and airstrip fit the approved story. Ask before building. Trails could be done in the ground shader (a path texture) without new models.

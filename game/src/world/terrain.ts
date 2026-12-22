@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { attribute, mix, positionWorld, texture, vec2 } from 'three/tsl';
+import { attribute, mix, positionWorld, texture, vec2, vec3 } from 'three/tsl';
 import { SimplexNoise2D } from './noise';
 import { mulberry32 } from './rng';
 
@@ -46,7 +46,7 @@ function buildGroundMaterial(): MeshStandardNodeMaterial {
   // needs no UVs.
   const uv = positionWorld.xz.mul(vec2(0.16, 0.16));
   const w = attribute('splat', 'vec4');
-  const blend = texture(sand, uv).rgb.mul(w.x)
+  const blend = texture(sand, uv).rgb.mul(vec3(1.7, 1.55, 1.3)).mul(w.x)
     .add(texture(grass, uv).rgb.mul(w.y))
     .add(texture(dirt, uv).rgb.mul(w.z))
     .add(texture(rock, uv).rgb.mul(w.w));
@@ -131,8 +131,11 @@ export class Terrain {
       const slope = this.slopeAt(x, z);
       // Sand near the waterline, grass inland, rock on slopes and peaks.
       tint.copy(COLOR_SAND);
-      const grassMix = smoothstep(1.6, 3.2, h);
-      const dryMix = smoothstep(0.3, 0.75, this.detailNoise.noise(x * 0.01, z * 0.01));
+      // Patchy: noise pushes the sand/grass line up and down so sand reaches inland
+      // in places and grass reaches down to the beach in others.
+      const patch = this.detailNoise.noise(x * 0.028 + 41, z * 0.028 - 17) * 2.2;
+      const grassMix = smoothstep(1.7 + patch, 2.9 + patch, h);
+      const dryMix = smoothstep(0.05, 0.45, this.detailNoise.noise(x * 0.022, z * 0.022));
       const grass = COLOR_GRASS.clone().lerp(COLOR_DRY_GRASS, dryMix);
       tint.lerp(grass, grassMix);
       const rockMix = Math.max(smoothstep(0.55, 0.9, slope), smoothstep(24, 34, h));
