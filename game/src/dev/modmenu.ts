@@ -106,6 +106,8 @@ export class ModMenu {
     this.toggleSwitch(p, 'god', 'God mode', () => cheats.god, (v) => (cheats.god = v));
     this.toggleSwitch(p, 'fly', 'Fly (Space up, C down)', () => cheats.fly, (v) => (cheats.fly = v));
     this.toggleSwitch(p, 'run3', 'Run 3x faster', () => cheats.speed === 3, (v) => (cheats.speed = v ? 3 : 1));
+    this.button(p, 'Low stats (test warnings)', () =>
+      this.bus.dispatch({ type: 'MODIFY_STATS', health: -80, hunger: -85, thirst: -92, energy: -92 }));
     this.button(p, 'Fill all stats', () =>
       this.bus.dispatch({ type: 'MODIFY_STATS', health: 100, hunger: 100, thirst: 100, energy: 100 }));
 
