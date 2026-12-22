@@ -1,0 +1,6 @@
+Ground textures from Poly Haven (polyhaven.com), license CC0 (public domain).
+sand.jpg  = coast_sand_01
+grass.jpg = leafy_grass
+dirt.jpg  = forrest_ground_01
+rock.jpg  = rocky_terrain_02
+All 1K diffuse maps, unmodified.

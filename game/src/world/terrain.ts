@@ -7,6 +7,8 @@
  */
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { attribute, mix, positionWorld, texture, vec2 } from 'three/tsl';
 import { SimplexNoise2D } from './noise';
 import { mulberry32 } from './rng';
 
@@ -23,6 +25,37 @@ const COLOR_ROCK = new THREE.Color(0x8d8579);
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
+}
+
+/** Real ground textures (Poly Haven, CC0), blended per vertex by height and slope. */
+function buildGroundMaterial(): MeshStandardNodeMaterial {
+  const loader = new THREE.TextureLoader();
+  const load = (name: string) => {
+    const t = loader.load(`/assets/textures/ground/${name}.jpg`);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  };
+  const sand = load('sand');
+  const grass = load('grass');
+  const dirt = load('dirt');
+  const rock = load('rock');
+
+  // World-space coordinates: a texture repeats every ~6 m, and the ground mesh
+  // needs no UVs.
+  const uv = positionWorld.xz.mul(vec2(0.16, 0.16));
+  const w = attribute('splat', 'vec4');
+  const blend = texture(sand, uv).rgb.mul(w.x)
+    .add(texture(grass, uv).rgb.mul(w.y))
+    .add(texture(dirt, uv).rgb.mul(w.z))
+    .add(texture(rock, uv).rgb.mul(w.w));
+  // The old vertex color still carries the large soft patches of color.
+  const macro = attribute('color', 'vec3').mul(2.0);
+
+  const mat = new MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
+  mat.colorNode = mix(blend, blend.mul(macro), 0.55);
+  return mat;
 }
 
 export class Terrain {
@@ -86,6 +119,7 @@ export class Terrain {
 
     const pos = geo.attributes.position as THREE.BufferAttribute;
     const colors = new Float32Array(pos.count * 3);
+    const splat = new Float32Array(pos.count * 4); // sand, grass, dry grass, rock
     const tint = new THREE.Color();
 
     for (let i = 0; i < pos.count; i++) {
@@ -104,15 +138,26 @@ export class Terrain {
       const rockMix = Math.max(smoothstep(0.55, 0.9, slope), smoothstep(24, 34, h));
       tint.lerp(COLOR_ROCK, rockMix);
 
+      // Texture weights follow the same rules as the tint above.
+      const wRock = rockMix;
+      const wSand = (1 - grassMix) * (1 - rockMix);
+      const wGrass = grassMix * (1 - dryMix) * (1 - rockMix);
+      const wDry = grassMix * dryMix * (1 - rockMix);
+      splat[i * 4] = wSand;
+      splat[i * 4 + 1] = wGrass;
+      splat[i * 4 + 2] = wDry;
+      splat[i * 4 + 3] = wRock;
+
       colors[i * 3] = tint.r;
       colors[i * 3 + 1] = tint.g;
       colors[i * 3 + 2] = tint.b;
     }
 
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('splat', new THREE.BufferAttribute(splat, 4));
     geo.computeVertexNormals();
 
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+    const mat = buildGroundMaterial();
     const mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;
     mesh.name = 'terrain';

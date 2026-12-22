@@ -88,3 +88,30 @@ The Forge has not run the game or any of the parts.
 - **Phase 1 step 1 done:** Three.js 0.186.1 pinned. No speed change (see PERFORMANCE.md).
 - **Wishes recorded in open questions:** bed spawn point, Sons of the Forest style building.
 - **Next:** plant culling (only draw plants near the player).
+
+## Dec 22, 2026, Session 2 (later): first real tool model
+
+- **Stone axe swapped** for Kenney's Survival Kit axe (CC0, free). Files in `game/public/assets/models/kenney-survival/`. Credited in `CREDITS.md` and `game/public/assets/CREDITS.md`.
+- **How it works:** `preloadItemModels()` loads it once at startup (itemMeshes.ts). If loading fails, the old box axe comes back. The held axe has its own pose in viewmodel.ts. The backpack lays it flat.
+- **Checked:** held axe in real Chrome, 142 fps, no errors. Not checked by eye: the axe on the backpack cloth (needs mouse lock).
+- **Not swapped:** club, bow, knife, torch. The Kenney pack has none of these.
+- **Next:** Chris checks the axe in his browser. Then pick a source for the other four tools.
+
+## Dec 22, 2026, Session 2 (later still): the other tools
+
+- **Knife, torch and bow swapped** for Quaternius models (CC0, free, from poly.pizza). Files in `game/public/assets/models/quaternius/`. Credited in both credits files.
+- **Club:** no free plain wooden club exists, so it is a better code-made club (tapered log, knots, fiber wraps). Before this the club was invisible in the hand.
+- **How it works:** each model has a spec in itemMeshes.ts (length, grip point, recolor to our palette, flame for the torch). Each item has its own hand pose in viewmodel.ts.
+- **Fixed:** model colors failed to apply in the dev server because of the "multiple Three.js" warning. Now uses `isMesh` checks instead of `instanceof`.
+- **Fixed:** the torch's own light turned the held torch white. The held torch now uses unlit colors.
+- **Checked:** all five items in the hand in real Chrome, 116 to 136 fps, no errors. All five on the backpack cloth in a test page.
+- **Not swapped:** arrow, shield. Still code-made.
+- **Next:** Chris checks the tools in his browser. Then back to plant culling.
+
+## Dec 22, 2026, Session 2 (later): plant culling and ground (waiting on laptop F9)
+
+- **Plant culling (Phase 1 step 2):** trees, rocks and bushes split into 80 m tiles in `vegetation.ts`. Tiles outside the view are skipped by Three.js, and tiles past 430 m (solid fog) are hidden. In the test browser: 356k to 261k triangles in one view, 213 to 365 draw calls. **Not yet measured on the laptop.**
+- **Ground textures (step 3, first pass):** sand, grass, forest dirt and rock from Poly Haven (CC0), blended per vertex by height and slope with a node material in `terrain.ts`. Files in `game/public/assets/textures/ground/`. Credited in `CREDITS.md`. **Not yet measured on the laptop.**
+- **Fix:** added `game/vite.config.ts` so only one copy of Three.js loads in dev. It was causing "builder.addContext is not a function" with node materials.
+- Baja ground textures were not used: desert look, and Unity license would force the repo private.
+- **Tick plant culling and Ground in the tracker once F9 numbers are fine.**
