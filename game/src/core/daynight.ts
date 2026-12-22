@@ -53,7 +53,7 @@ export class DayNightCycle implements System {
     this.moon = new THREE.DirectionalLight(0x8fa8d0, 0.0);
     scene.add(this.moon, this.moon.target);
 
-    this.hemi = new THREE.HemisphereLight(0xbcd8f0, 0x3d5a3a, 0.6);
+    this.hemi = new THREE.HemisphereLight(0xbcd8f0, 0x6f7f62, 0.6);
     scene.add(this.hemi);
 
     this.stars = this.buildStars(seed);
@@ -112,7 +112,7 @@ export class DayNightCycle implements System {
     this.moon.target.position.copy(playerPos);
     this.moon.intensity = 0.35 * night * Math.max(0, moonDir.y);
 
-    this.hemi.intensity = 0.15 + 0.5 * daylight;
+    this.hemi.intensity = 0.15 + 0.75 * daylight;
 
     this.skyColor.copy(SKY_NIGHT).lerp(SKY_DAY, daylight).lerp(SKY_DUSK, duskBand * 0.7);
     this.fogColor.copy(FOG_NIGHT).lerp(FOG_DAY, daylight).lerp(SKY_DUSK, duskBand * 0.5);
