@@ -84,6 +84,44 @@ const SPARE_ANCHORS: Array<[number, number]> = [
   [1.0, 0.72], [-1.05, -0.72], [1.05, -0.72], [-1.05, 0.72], [1.05, 0.72],
 ];
 
+/**
+ * Woven canvas look, drawn once: khaki weave, darker worn edges, a stitched
+ * border. Procedural, so no image file and no license to track.
+ */
+function makeCanvasTexture(): THREE.CanvasTexture {
+  const W = 512, H = 384;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#8d7d5c';
+  g.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 3) {
+    g.fillStyle = y % 6 === 0 ? 'rgba(40,30,15,0.10)' : 'rgba(255,240,200,0.05)';
+    g.fillRect(0, y, W, 1);
+  }
+  for (let x = 0; x < W; x += 3) {
+    g.fillStyle = x % 6 === 0 ? 'rgba(40,30,15,0.10)' : 'rgba(255,240,200,0.05)';
+    g.fillRect(x, 0, 1, H);
+  }
+  for (let i = 0; i < 2200; i++) {
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(30,22,10,0.10)' : 'rgba(255,245,210,0.08)';
+    g.fillRect(Math.random() * W, Math.random() * H, 2, 1);
+  }
+  const edge = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.62);
+  edge.addColorStop(0, 'rgba(0,0,0,0)');
+  edge.addColorStop(1, 'rgba(25,18,8,0.55)');
+  g.fillStyle = edge;
+  g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(226,205,160,0.7)';
+  g.lineWidth = 2;
+  g.setLineDash([9, 6]);
+  g.strokeRect(16, 16, W - 32, H - 32);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 const easeOut = (k: number) => 1 - (1 - k) ** 3;
 
 export class BackpackView {
@@ -461,7 +499,7 @@ export class BackpackView {
     geo.computeVertexNormals();
     const base = new THREE.Mesh(
       geo,
-      new THREE.MeshStandardMaterial({ color: 0x7a5a3a, roughness: 1, side: THREE.DoubleSide }),
+      new THREE.MeshStandardMaterial({ map: makeCanvasTexture(), roughness: 1, side: THREE.DoubleSide }),
     );
     base.receiveShadow = true;
     cloth.add(base);
