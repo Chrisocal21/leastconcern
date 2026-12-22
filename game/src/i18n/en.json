@@ -21,7 +21,9 @@
     ["H", "Help: recipes & materials"],
     ["J", "Objectives & progress (XP)"],
     ["Esc", "Cancel / close — pauses only when nothing else is open"],
-    ["F3", "Physics debug (dev)"]
+    ["F3", "Physics debug (dev)"],
+    ["F4", "Speed readout (dev)"],
+    ["` (backtick)", "Mod menu (dev)"]
   ],
   "day": "Day",
 
@@ -29,7 +31,7 @@
     "click": "click"
   },
 
-  "hud": { "level": "Level" },
+  "hud": { "level": "Level", "damage": "Damage", "light": "Light" },
 
   "compass": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"],
 
@@ -268,7 +270,5 @@
     "clickToReturn": "click: put back",
     "closeHint": "Tab — close backpack",
     "dropHint": "right-click: drop 1 · Shift+right-click: all"
-  },
-
-  "death": "You blacked out... You wake on the beach."
+  }
 }

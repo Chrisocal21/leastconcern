@@ -17,7 +17,7 @@ import type { InteractionTarget } from '../player/interaction';
 import type { PlacementHudInfo } from '../building/placement';
 import { BUILD_DEFS, buildDefFor } from '../building/pieces';
 import { canAfford, countItem, RECIPES } from '../survival/crafting';
-import { ITEM_DEFS, armorDamageFactor } from '../survival/items';
+import { ITEM_DEFS, armorDamageFactor, WEAPON_DAMAGE, BARE_HANDS_DAMAGE } from '../survival/items';
 import { AUTOSAVE_SLOT, listSaves } from '../save/persistence';
 import { STRINGS, localeTag, onLocaleChange } from '../i18n';
 import { icon } from './icons';
@@ -53,6 +53,11 @@ export class Hud {
   private navCaret!: HTMLElement;
   private itemName!: HTMLElement;
   private itemNameTimer = 0;
+  private equipEl!: HTMLElement;
+  private equipIcon!: HTMLElement;
+  private equipName!: HTMLElement;
+  private equipSub!: HTMLElement;
+  private lastEquipKey = '';
   private lastNav = '';
   private lastHeading = -1;
   private lastHotItems: Array<string | null> = [];
@@ -148,6 +153,7 @@ export class Hud {
           </div>`,
         ).join('')}
       </div>
+      <div id="equip" class="hidden"><span class="eq-icon"></span><div class="eq-text"><span class="eq-name"></span><span class="eq-sub"></span></div></div>
       <div id="item-name"></div>
       <div id="hotbar">
         ${Array.from({ length: HOTBAR_SLOTS }, (_, i) => `
@@ -236,6 +242,11 @@ export class Hud {
     this.navText = hud.querySelector('#nav-text')!;
     this.navIcon = hud.querySelector('#nav-icon')!;
     this.itemName = hud.querySelector('#item-name')!;
+    this.equipEl = hud.querySelector('#equip')!;
+    this.equipIcon = hud.querySelector('.eq-icon')!;
+    this.equipName = hud.querySelector('.eq-name')!;
+    this.equipSub = hud.querySelector('.eq-sub')!;
+    this.lastEquipKey = '';
     this.navCaret = hud.querySelector('#nav-caret')!;
     this.navCaret.innerHTML = '<svg viewBox="0 0 12 8" width="12" height="8"><path d="M1 1l5 5 5-5z" fill="currentColor"/></svg>';
     this.lastNav = '';
@@ -458,9 +469,14 @@ export class Hud {
       if (this.itemNameTimer <= 0) this.itemName.classList.remove('show');
     }
 
+    this.renderEquip(state);
+
     const promptText = this.promptText(target, canSleep, placement, state);
     if (promptText !== this.lastPromptText) {
-      this.prompt.textContent = promptText;
+      // "E — Harvest" becomes a key chip plus the action.
+      const m = /^(E(?:\/\S+)?) — (.*)$/.exec(promptText);
+      this.prompt.innerHTML = m ? `<kbd>${m[1]}</kbd><span>${m[2]}</span>` : '';
+      if (!m) this.prompt.textContent = promptText;
       this.lastPromptText = promptText;
     }
     this.updateBuildMenu(placement?.kind === 'menu', state);
@@ -469,6 +485,29 @@ export class Hud {
       this.toastTimer -= renderDt;
       this.toast.style.opacity = String(Math.min(1, this.toastTimer / 1.5));
     }
+  }
+
+  /** Bottom-right panel: only shows while something is held. */
+  private renderEquip(state: GameState): void {
+    const eq = state.player.equippedWeapon;
+    const arrows = eq === 'bow_wood' ? countItem(state, 'arrow') : 0;
+    const key = `${eq}|${arrows}`;
+    if (key === this.lastEquipKey) return;
+    this.lastEquipKey = key;
+    this.equipEl.classList.toggle('hidden', !eq);
+    if (!eq) return;
+    this.equipIcon.innerHTML = icon(eq);
+    this.equipName.textContent = STRINGS.items[eq];
+    let sub = '';
+    if (eq === 'bow_wood') sub = `${STRINGS.prompts.arrows} ${arrows}`;
+    else {
+      const w = WEAPON_DAMAGE.find((d) => d.itemId === eq);
+      if (w) sub = `${STRINGS.hud.damage} ${w.damage}`;
+      else if (eq === 'torch') sub = STRINGS.hud.light;
+      else sub = `${STRINGS.hud.damage} ${BARE_HANDS_DAMAGE}`;
+    }
+    this.equipSub.textContent = sub;
+    this.equipSub.classList.toggle('warn', eq === 'bow_wood' && arrows === 0);
   }
 
   /** Sliding cardinal tape driven by the player's heading. */

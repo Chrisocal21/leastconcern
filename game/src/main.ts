@@ -147,9 +147,11 @@ async function main(): Promise<void> {
 
   // ---- Game shell: settings + title/intro/death screens ----
   const audio = new AudioSystem(settings.volume);
+  let fovKick = 0; // sprint FOV offset, in degrees
   const applySettings = (s: Settings) => {
     player.sensitivity = s.sensitivity;
     camera.fov = s.fov;
+    fovKick = 0;
     camera.updateProjectionMatrix();
     dayNight.shadowsEnabled = s.shadows;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2) * s.pixelRatio);
@@ -472,6 +474,17 @@ async function main(): Promise<void> {
         chestPanel.close();
       }
       backpack.update(renderDt, camera);
+
+      // Small FOV kick while sprinting (look only; off with Reduce HUD motion).
+      if (!backpack.isOpen) {
+        const want = player.isSprinting && !settings.reducedMotion ? 5 : 0;
+        const next = fovKick + (want - fovKick) * Math.min(1, renderDt * 6);
+        if (Math.abs(next - fovKick) > 0.01) {
+          camera.fov += next - fovKick;
+          fovKick = next;
+          camera.updateProjectionMatrix();
+        }
+      }
 
       vegetation.updateCulling(camera.position.x, camera.position.z);
       renderer.render(scene, camera);

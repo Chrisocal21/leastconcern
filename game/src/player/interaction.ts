@@ -345,9 +345,8 @@ export class InteractionSystem implements System {
         // Toggle equip, with confirmation of what's now in hand.
         const next = this.bus.state.player.equippedWeapon === slot.itemId ? null : slot.itemId;
         this.bus.dispatch({ type: 'EQUIP', itemId: next });
-        this.onNotify?.(
-          next ? `${STRINGS.toasts.holding} ${STRINGS.items[next]}` : STRINGS.toasts.handsEmpty,
-        );
+        // The HUD's equipment panel and item name already show what is held.
+        if (!next) this.onNotify?.(STRINGS.toasts.handsEmpty);
         continue;
       }
       const c = def.consumable;
