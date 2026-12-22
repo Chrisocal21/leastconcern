@@ -124,3 +124,15 @@ Result: every spot is above 60 fps. Triangles dropped from about 355k to 170-255
 | Night | 99 | 45 | 296k |
 
 Settings then: 30 detailed trees per kind within 40 m. Average fps stayed above 60, but 1% lows fell to 28-45 and Forest dropped from 119 to 74. Cut to 10 per kind within 28 m. Retest with F9.
+
+## Real trees, second try: 10 per kind within 28 m (Dec 22, 2026), laptop, 125%
+
+| Spot | fps | 1% low | Triangles |
+|---|---|---|---|
+| Beach | 98 | 61 | 147k |
+| Forest | 101 | 40 | 296k |
+| Peak | 130 | 71 | 195k |
+| Base | 83 | 57 | 338k |
+| Night | 108 | 26 | 294k |
+
+Result: all above 60 fps average. Accepted. Watch Forest and Night 1% lows (40 and 26); Night 100% was 52, so the 26 may be a one-off.

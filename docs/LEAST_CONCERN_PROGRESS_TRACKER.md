@@ -72,9 +72,9 @@ Percent is finished tasks divided by all tasks. Tick a box only when it works in
 
 - [x] Held tools and weapons (axe, knife, bow, torch are free models; club is still code-made)
 - [x] Ground
-- [ ] Rocks
+- [x] Rocks
 - [ ] Bushes, ferns, stumps and logs
-- [ ] Trees
+- [x] Trees
 - [ ] Water and beach
 - [ ] Sky and time of day
 - [ ] Building pieces
