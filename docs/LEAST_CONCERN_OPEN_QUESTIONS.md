@@ -70,3 +70,9 @@
 - A small dock on the coast.
 - A small airstrip.
 Open: where each goes, and whether the dock and airstrip fit the approved story. Ask before building. Trails could be done in the ground shader (a path texture) without new models.
+
+## Coast fix list (Dec 22, 2026), for Phase 1B, circle back later
+- A flat dark grey angular shape sits on the water near the shore (the ground mesh edge showing through the sea). Needs fixing.
+- The sand is now too bright orange. Tone it down.
+- The sea itself looks flat and plain.
+- Plus the dock and airstrip wishes above.
