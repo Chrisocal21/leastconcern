@@ -53,20 +53,43 @@ function colorize(geoIn: THREE.BufferGeometry, color: THREE.Color): THREE.Buffer
   return geo;
 }
 
-/** Pine-like tree: trunk + two stacked cones, merged into one geometry. */
-function buildPineGeometry(): THREE.BufferGeometry {
-  const trunk = colorize(new THREE.CylinderGeometry(0.22, 0.38, 3.2, 6).translate(0, 1.6, 0), new THREE.Color(0x6b4a2b));
-  const lower = colorize(new THREE.ConeGeometry(2.0, 3.4, 7).translate(0, 4.2, 0), new THREE.Color(0x2e6b34));
-  const upper = colorize(new THREE.ConeGeometry(1.3, 2.6, 7).translate(0, 6.3, 0), new THREE.Color(0x35793c));
-  return mergeGeometries([trunk, lower, upper]);
+/** Darker at the bottom of a part, lighter at the top, so shapes read as lit from above. */
+function shade(geo: THREE.BufferGeometry, lo: number, hi: number): THREE.BufferGeometry {
+  geo.computeBoundingBox();
+  const { min, max } = geo.boundingBox!;
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const col = geo.attributes.color as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const k = lo + (hi - lo) * THREE.MathUtils.clamp((pos.getY(i) - min.y) / Math.max(0.001, max.y - min.y), 0, 1);
+    col.setXYZ(i, col.getX(i) * k, col.getY(i) * k, col.getZ(i) * k);
+  }
+  return geo;
 }
 
-/** Olive-like tree: short gnarled trunk + blobby crown. */
+/** Pine tree: bark trunk and three ragged tiers of needles that get lighter toward the tip. */
+function buildPineGeometry(): THREE.BufferGeometry {
+  const trunk = shade(colorize(roughen(new THREE.CylinderGeometry(0.2, 0.4, 3.4, 6, 2).translate(0, 1.7, 0), 0.08), new THREE.Color(0x5a3d24)), 0.6, 1.0);
+  const tier = (r: number, h: number, y: number, c: number) =>
+    shade(colorize(roughen(new THREE.ConeGeometry(r, h, 8, 1).translate(0, y, 0), 0.12), new THREE.Color(c)), 0.55, 1.15);
+  return mergeGeometries([
+    trunk,
+    tier(2.3, 3.0, 3.6, 0x2a6232),
+    tier(1.75, 2.7, 5.2, 0x2f6e37),
+    tier(1.15, 2.4, 6.7, 0x367b3f),
+  ]);
+}
+
+/** Olive tree: twisted short trunk and a lumpy crown made of three blobs. */
 function buildOliveGeometry(): THREE.BufferGeometry {
-  const trunk = colorize(new THREE.CylinderGeometry(0.28, 0.42, 2.2, 6).translate(0, 1.1, 0), new THREE.Color(0x7a5c39));
-  const crown = colorize(new THREE.IcosahedronGeometry(1.9, 1).scale(1, 0.72, 1).translate(0, 3.1, 0), new THREE.Color(0x6f8f4f));
-  const crown2 = colorize(new THREE.IcosahedronGeometry(1.1, 1).translate(0.9, 3.7, 0.4), new THREE.Color(0x7d9b58));
-  return mergeGeometries([trunk, crown, crown2]);
+  const trunk = shade(colorize(roughen(new THREE.CylinderGeometry(0.26, 0.46, 2.4, 6, 2).translate(0, 1.2, 0), 0.12), new THREE.Color(0x6e5233)), 0.6, 1.0);
+  const blob = (r: number, x: number, y: number, z: number, c: number, d = 0) =>
+    shade(colorize(roughen(new THREE.IcosahedronGeometry(r, d).scale(1, 0.72, 1).translate(x, y, z), 0.14), new THREE.Color(c)), 0.6, 1.15);
+  return mergeGeometries([
+    trunk,
+    blob(1.9, 0, 3.1, 0, 0x657f46, 1),
+    blob(1.2, 1.0, 3.7, 0.5, 0x738f50),
+    blob(1.0, -1.0, 3.4, -0.6, 0x5c7840),
+  ]);
 }
 
 /** Push each corner in or out by a repeatable amount. Corners that share a spot
