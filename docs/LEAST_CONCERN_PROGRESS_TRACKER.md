@@ -61,16 +61,17 @@ Percent is finished tasks divided by all tasks. Tick a box only when it works in
 - [x] Measured on the laptop
 - [x] Results saved
 
-## Phase 1: World assets: 0% (0/11)
+## Phase 1: World assets: 17% (2/12)
 
-### Groundwork: 0%
+### Groundwork: 50%
 
 - [x] Three.js upgraded and pinned
-- [ ] Plants split into tiles and only drawn when seen
+- [x] Plants split into tiles and only drawn when seen
 
-### New look: 0%
+### New look: 11%
 
-- [ ] Ground
+- [x] Held tools and weapons (axe, knife, bow, torch are free models; club is still code-made)
+- [x] Ground
 - [ ] Rocks
 - [ ] Bushes, ferns, stumps and logs
 - [ ] Trees

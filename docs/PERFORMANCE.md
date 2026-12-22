@@ -100,3 +100,15 @@ Same machine and window as the Phase 0 baseline (integrated AMD Radeon, WebGPU, 
 - **No slowdown from the upgrade.** Worst spot (Forest, 125%) is 112 fps, against 113 before.
 - The Night 1% low of 40 did not come back (now 103), so it was a one-off.
 - 1% lows at 125% are still 48 to 57. The stutters are still there. Triangles are still about 355k everywhere, so the whole island is still drawn. Plant culling is next.
+
+## After plant culling and ground textures (Dec 22, 2026), laptop, 125% resolution
+
+| Spot | fps | 1% low | Draw calls | Triangles |
+|---|---|---|---|---|
+| Beach | 104 | 67 | 345 | 254812 |
+| Forest | 119 | 43 | 157 | 201612 |
+| Peak | 133 | 63 | 124 | 167988 |
+| Base | 110 | 62 | 334 | 249692 |
+| Night | 131 | 63 | 273 | 230418 |
+
+Result: every spot is above 60 fps. Triangles dropped from about 355k to 170-255k. Beach and Base lost about 12 fps against the earlier run because draw calls went from about 200 to about 340 (more, smaller plant meshes). Forest 1% low of 43 needs a second look. Ticked as passing. If it gets tight later, try bigger tiles.
