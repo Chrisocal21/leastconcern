@@ -30,6 +30,10 @@ export interface WorldObject {
 const TREE_COUNT = 1100;
 const ROCK_COUNT = 320;
 const BUSH_COUNT = 380;
+/** Plants are drawn in square tiles this big, so off-screen tiles can be skipped. */
+const TILE_SIZE = 80;
+/** The fog is solid at 420 m, so anything farther is invisible: do not draw it. */
+const DRAW_DISTANCE = 430;
 const ISLAND_SCATTER_RADIUS = 270;
 
 function colorize(geoIn: THREE.BufferGeometry, color: THREE.Color): THREE.BufferGeometry {
@@ -130,23 +134,24 @@ export class Vegetation {
     const pines = trees.filter((t) => !t.olive);
     const olives = trees.filter((t) => t.olive);
 
-    const pineMesh = this.createInstancedMesh(pineGeo, mat, pines.length, true);
-    const oliveMesh = this.createInstancedMesh(oliveGeo, mat, olives.length, true);
-    const rockMesh = this.createInstancedMesh(rockGeo, mat, rocks.length, true);
-    const bushMesh = this.createInstancedMesh(bushGeo, mat, bushes.length, false);
+    const pineSlot = this.buildTiles(pineGeo, mat, pines.map((t) => t.pos), true);
+    const oliveSlot = this.buildTiles(oliveGeo, mat, olives.map((t) => t.pos), true);
+    const rockSlot = this.buildTiles(rockGeo, mat, rocks, true);
+    const bushSlot = this.buildTiles(bushGeo, mat, bushes, false);
 
     // IDs are assigned in deterministic placement order.
     let treeId = 0;
-    for (const [meshIndex, list] of [pines, olives].entries()) {
-      const mesh = meshIndex === 0 ? pineMesh : oliveMesh;
-      list.forEach((t, i) => {
+    for (const [listIndex, list] of [pines, olives].entries()) {
+      const slotFor = listIndex === 0 ? pineSlot : oliveSlot;
+      list.forEach((t) => {
         const scale = 0.8 + rand() * 0.6;
         const rotY = rand() * Math.PI * 2;
         const id = `tree_${String(treeId++).padStart(4, '0')}`;
-        this.setInstance(mesh, i, t.pos, rotY, scale);
+        const slot = slotFor(t.pos);
+        this.setInstance(slot.mesh, slot.instanceIndex, t.pos, rotY, scale);
         this.register({
           id, kind: 'tree', position: t.pos, rotationY: rotY, scale,
-          meshIndex: this.meshes.indexOf(mesh), instanceIndex: i,
+          meshIndex: slot.meshIndex, instanceIndex: slot.instanceIndex,
           colliderHandle: this.createTrunkCollider(t.pos, scale), removed: false,
         });
       });
@@ -155,12 +160,13 @@ export class Vegetation {
       const scale = 0.5 + rand() * 1.3;
       const rotY = rand() * Math.PI * 2;
       const id = `rock_${String(i).padStart(4, '0')}`;
-      this.setInstance(rockMesh, i, pos, rotY, scale);
+      const slot = rockSlot(pos);
+      this.setInstance(slot.mesh, slot.instanceIndex, pos, rotY, scale);
       // Big rocks block movement; small ones get a sensor so they are still
       // raycast-harvestable without tripping the character controller.
       this.register({
         id, kind: 'rock', position: pos, rotationY: rotY, scale,
-        meshIndex: this.meshes.indexOf(rockMesh), instanceIndex: i,
+        meshIndex: slot.meshIndex, instanceIndex: slot.instanceIndex,
         colliderHandle: this.createRockCollider(pos, scale, scale <= 0.8), removed: false,
       });
     });
@@ -168,10 +174,11 @@ export class Vegetation {
       const scale = 0.7 + rand() * 0.8;
       const rotY = rand() * Math.PI * 2;
       const id = `bush_${String(i).padStart(4, '0')}`;
-      this.setInstance(bushMesh, i, pos, rotY, scale);
+      const slot = bushSlot(pos);
+      this.setInstance(slot.mesh, slot.instanceIndex, pos, rotY, scale);
       this.register({
         id, kind: 'bush', position: pos, rotationY: rotY, scale,
-        meshIndex: this.meshes.indexOf(bushMesh), instanceIndex: i,
+        meshIndex: slot.meshIndex, instanceIndex: slot.instanceIndex,
         colliderHandle: this.createBushSensor(pos, scale), removed: false,
       });
     });
@@ -180,6 +187,43 @@ export class Vegetation {
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
     }
+  }
+
+  /**
+   * Call every frame with the player's position: tiles farther than the fog
+   * distance are not drawn at all. (Tiles outside the camera view are skipped
+   * by Three.js itself, because each tile has its own bounding sphere.)
+   */
+  updateCulling(px: number, pz: number): void {
+    for (const mesh of this.meshes) {
+      const b = mesh.boundingSphere;
+      if (!b) continue;
+      mesh.visible = Math.hypot(b.center.x - px, b.center.z - pz) - b.radius < DRAW_DISTANCE;
+    }
+  }
+
+  /**
+   * One InstancedMesh per tile. Returns a function that hands out the next free
+   * slot in the right tile for a given position.
+   */
+  private buildTiles(
+    geo: THREE.BufferGeometry,
+    mat: THREE.Material,
+    positions: THREE.Vector3[],
+    castShadow: boolean,
+  ): (pos: THREE.Vector3) => { mesh: THREE.InstancedMesh; meshIndex: number; instanceIndex: number } {
+    const keyOf = (p: THREE.Vector3) => `${Math.floor(p.x / TILE_SIZE)},${Math.floor(p.z / TILE_SIZE)}`;
+    const counts = new Map<string, number>();
+    for (const p of positions) counts.set(keyOf(p), (counts.get(keyOf(p)) ?? 0) + 1);
+    const tiles = new Map<string, { mesh: THREE.InstancedMesh; meshIndex: number; next: number }>();
+    for (const [key, count] of counts) {
+      const mesh = this.createInstancedMesh(geo, mat, count, castShadow);
+      tiles.set(key, { mesh, meshIndex: this.meshes.length - 1, next: 0 });
+    }
+    return (pos) => {
+      const t = tiles.get(keyOf(pos))!;
+      return { mesh: t.mesh, meshIndex: t.meshIndex, instanceIndex: t.next++ };
+    };
   }
 
   /** Apply a saved world diff: hide every object recorded as removed. */

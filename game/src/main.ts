@@ -446,6 +446,7 @@ async function main(): Promise<void> {
       }
       backpack.update(renderDt, camera);
 
+      vegetation.updateCulling(camera.position.x, camera.position.z);
       renderer.render(scene, camera);
 
       // Live renderer stats for the dev HUD (WebGPU and WebGL name them
