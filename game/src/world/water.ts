@@ -23,13 +23,25 @@ export class Water {
       color: 0x2f7ea6,
       transparent: true,
       opacity: 0.9,
-      roughness: 0.25,
+      roughness: 0.6,
       metalness: 0.05,
     });
     const sea = new THREE.Mesh(this.seaGeo, seaMat);
     sea.position.y = SEA_LEVEL;
     sea.name = 'sea';
     this.group.add(sea);
+
+    // A huge sea floor under everything, so the edge of the island mesh never shows.
+    // It reuses the island's own ground material, which paints deep blue below the waves.
+    const floorGeo = new THREE.PlaneGeometry(SEA_SPAN, SEA_SPAN);
+    floorGeo.rotateX(-Math.PI / 2);
+    const n = floorGeo.attributes.position.count;
+    floorGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+    floorGeo.setAttribute('splat', new THREE.BufferAttribute(new Float32Array(n * 4), 4));
+    const floor = new THREE.Mesh(floorGeo, terrain.mesh.material);
+    floor.position.y = -14.6;
+    floor.name = 'seafloor';
+    this.group.add(floor);
 
     const lakeMat = new THREE.MeshStandardMaterial({
       color: 0x3a86a8,

@@ -20,6 +20,53 @@ const FOG_NIGHT = new THREE.Color(0x0d1524);
 
 const SUN_DISTANCE = 400;
 
+/** Soft round glow, drawn once on a canvas. */
+function glowTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.18, 'rgba(255,255,255,0.55)');
+  grad.addColorStop(0.5, 'rgba(255,255,255,0.12)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** A flat-bottomed cloud: overlapping soft puffs on a canvas. */
+function cloudTexture(rand: () => number): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 96;
+  const g = c.getContext('2d')!;
+  const puffs = 9 + Math.floor(rand() * 5);
+  for (let i = 0; i < puffs; i++) {
+    const x = 40 + rand() * 176;
+    const r = 18 + rand() * 26;
+    const y = 62 - r * 0.55 - rand() * 14;
+    const grad = g.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, 'rgba(255,255,255,0.95)');
+    grad.addColorStop(0.6, 'rgba(255,255,255,0.55)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // Slightly shaded underside.
+  const under = g.createLinearGradient(0, 40, 0, 80);
+  under.addColorStop(0, 'rgba(0,0,0,0)');
+  under.addColorStop(1, 'rgba(70,85,110,0.35)');
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = under;
+  g.fillRect(0, 0, 256, 96);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export class DayNightCycle implements System {
   /** Settings master switch — combined with daylight in updateVisual. */
   shadowsEnabled = true;
@@ -32,6 +79,10 @@ export class DayNightCycle implements System {
   private sunDisc: THREE.Mesh;
   private moonDisc: THREE.Mesh;
   private skyDome: THREE.Mesh;
+  private sunGlow: THREE.Sprite;
+  private moonGlow: THREE.Sprite;
+  private clouds = new THREE.Group();
+  private cloudMats: THREE.SpriteMaterial[] = [];
   private horizonU = uniform(new THREE.Color());
   private zenithU = uniform(new THREE.Color());
   private zenithTint = new THREE.Color(0.62, 0.8, 1.0);
@@ -78,6 +129,43 @@ export class DayNightCycle implements System {
     this.sunDisc.frustumCulled = false;
     this.moonDisc.frustumCulled = false;
     scene.add(this.sunDisc, this.moonDisc);
+
+    // Glow around the sun and moon so they are not flat discs.
+    const glowTex = glowTexture();
+    const mkGlow = (size: number) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, transparent: true, depthWrite: false, depthTest: false,
+        blending: THREE.AdditiveBlending, fog: false,
+      }));
+      sp.scale.set(size, size, 1);
+      sp.frustumCulled = false;
+      sp.renderOrder = -900;
+      scene.add(sp);
+      return sp;
+    };
+    this.sunGlow = mkGlow(520);
+    this.moonGlow = mkGlow(300);
+
+    // A few clouds drifting slowly across the sky.
+    const cloudRand = mulberry32(seed ^ 0xc10ad);
+    const cloudTex = [cloudTexture(cloudRand), cloudTexture(cloudRand), cloudTexture(cloudRand)];
+    for (let i = 0; i < 14; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: cloudTex[i % 3], transparent: true, depthWrite: false, fog: false, opacity: 0.9,
+      });
+      this.cloudMats.push(mat);
+      const sp = new THREE.Sprite(mat);
+      const az = cloudRand() * Math.PI * 2;
+      const el = THREE.MathUtils.degToRad(10 + cloudRand() * 48);
+      const r = 650;
+      sp.position.set(Math.cos(az) * Math.cos(el) * r, Math.sin(el) * r, Math.sin(az) * Math.cos(el) * r);
+      const w = 240 + cloudRand() * 220;
+      sp.scale.set(w, w * 0.375, 1);
+      sp.frustumCulled = false;
+      sp.renderOrder = -800;
+      this.clouds.add(sp);
+    }
+    scene.add(this.clouds);
 
     // Sky dome: pale at the horizon (matches the fog), deeper blue overhead.
     const domeMat = new MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
@@ -149,11 +237,34 @@ export class DayNightCycle implements System {
       .lerp(new THREE.Color(0xff8c4a), duskBand);
     this.moonDisc.position.copy(playerPos).addScaledVector(moonDir, 750);
     this.moonDisc.visible = moonDir.y > -0.06;
+
+    // Glows follow their discs.
+    this.sunGlow.position.copy(this.sunDisc.position);
+    this.sunGlow.visible = sunElev > -0.1;
+    const sunGlowMat = this.sunGlow.material as THREE.SpriteMaterial;
+    sunGlowMat.color.setHex(0xffe9b0).lerp(new THREE.Color(0xff7a35), duskBand);
+    sunGlowMat.opacity = (0.55 + 0.35 * duskBand) * THREE.MathUtils.smoothstep(sunElev, -0.1, 0.1);
+    this.moonGlow.position.copy(this.moonDisc.position);
+    this.moonGlow.visible = moonDir.y > -0.06;
+    const moonGlowMat = this.moonGlow.material as THREE.SpriteMaterial;
+    moonGlowMat.color.setHex(0x9db6e0);
+    moonGlowMat.opacity = 0.5 * night;
+
+    // Clouds: white by day, warm at dusk, dark blue-grey at night. Slow drift.
+    this.clouds.position.copy(playerPos);
+    this.clouds.rotation.y += 0.00012;
+    const cloudColor = new THREE.Color(0xffffff)
+      .lerp(new THREE.Color(0xffb27a), duskBand * 0.8)
+      .lerp(new THREE.Color(0x1b2640), night);
+    for (const m of this.cloudMats) {
+      m.color.copy(cloudColor);
+      m.opacity = 0.35 + 0.55 * daylight;
+    }
   }
 
   private buildStars(seed: number): THREE.Points {
     const rand = mulberry32(seed ^ 0x57a5);
-    const count = 900;
+    const count = 2400;
     const positions = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
       // Random points on the upper hemisphere of a big dome.
@@ -168,7 +279,7 @@ export class DayNightCycle implements System {
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     const mat = new THREE.PointsMaterial({
       color: 0xdfe8ff,
-      size: 1.6,
+      size: 2.1,
       sizeAttenuation: false,
       transparent: true,
       opacity: 0,

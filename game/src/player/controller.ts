@@ -19,6 +19,9 @@ const CAPSULE_RADIUS = 0.35;
 const MOUSE_SENSITIVITY = 0.0022;
 const MAX_PITCH = Math.PI / 2 - 0.05;
 
+/** Ground this far below the waterline (m) is too deep to walk into. */
+const WADE_LIMIT = -1.3;
+
 export class PlayerController implements System {
   yaw = 0;
   pitch = 0;
@@ -90,6 +93,22 @@ export class PlayerController implements System {
     this.isSprinting = wantSprint && canSprint && move.lengthSq() > 0;
     if (move.lengthSq() > 0) {
       move.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw).multiplyScalar(speed * dt);
+    }
+
+    // The sea is deep past a certain point: stop at the water's edge (waist deep).
+    // Try to slide along the shore instead of stopping dead.
+    if (this.groundHeight && (move.x !== 0 || move.z !== 0)) {
+      const p0 = this.body.translation();
+      const here = this.groundHeight(p0.x, p0.z);
+      const blocked = (dx: number, dz: number) => {
+        const g = this.groundHeight!(p0.x + dx, p0.z + dz);
+        return g < WADE_LIMIT && g < here;
+      };
+      if (blocked(move.x, move.z)) {
+        if (!blocked(move.x, 0)) move.z = 0;
+        else if (!blocked(0, move.z)) move.x = 0;
+        else { move.x = 0; move.z = 0; }
+      }
     }
 
     if (locked && this.grounded && input.isDown('Space')) {

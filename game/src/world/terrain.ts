@@ -46,7 +46,7 @@ function buildGroundMaterial(): MeshStandardNodeMaterial {
   // needs no UVs.
   const uv = positionWorld.xz.mul(vec2(0.16, 0.16));
   const w = attribute('splat', 'vec4');
-  const blend = texture(sand, uv).rgb.mul(vec3(1.3, 1.25, 1.1)).mul(w.x)
+  const blend = texture(sand, uv).rgb.mul(vec3(1.45, 1.3, 1.02)).mul(w.x)
     .add(texture(grass, uv).rgb.mul(w.y))
     .add(texture(dirt, uv).rgb.mul(w.z))
     .add(texture(rock, uv).rgb.mul(w.w));
@@ -62,10 +62,10 @@ function buildGroundMaterial(): MeshStandardNodeMaterial {
   const seabed = mix(vec3(0.42, 0.58, 0.55), vec3(0.04, 0.13, 0.2), depth);
   const lit = mix(land, seabed, clamp(y.negate().mul(1.2).add(0.2), 0, 1));
   // Wet sand just above the waterline, and a soft foam line that drifts with the waves.
-  const wet = clamp(y.negate().add(0.9).div(0.9), 0, 1).mul(0.35);
+  const wet = clamp(y.negate().add(0.9).div(0.9), 0, 1).mul(0.25);
   const wetted = lit.mul(float(1).sub(wet));
   const wobble = sin(positionWorld.x.mul(0.35).add(time.mul(0.8))).mul(0.12).add(sin(positionWorld.z.mul(0.3).sub(time.mul(0.6))).mul(0.1));
-  const foam = clamp(float(1).sub(abs(y.sub(wobble).sub(0.05)).mul(3.5)), 0, 1).mul(0.55);
+  const foam = clamp(float(1).sub(abs(y.sub(wobble).sub(0.05)).mul(9.0)), 0, 1).mul(0.4);
   mat.colorNode = mix(wetted, vec3(0.92, 0.96, 0.98), foam);
   return mat;
 }
