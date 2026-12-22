@@ -19,7 +19,7 @@ export class Input {
 
   constructor(private lockTarget: HTMLElement) {
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'F3' || e.code === 'Tab') e.preventDefault();
+      if (e.code === 'F3' || e.code === 'Tab' || e.code === 'Backquote') e.preventDefault();
       this.keys.add(e.code);
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));

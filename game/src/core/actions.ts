@@ -12,12 +12,14 @@ import { isEquippable } from '../survival/items';
 import { MAX_LEVEL, QUESTS, sprintDrainFactor, xpForNextLevel } from '../survival/quests';
 import { BUILD_DEFS, buildDefFor, STRUCTURE_HP, type BuildType } from '../building/pieces';
 import { BUSH_REGROW_DAYS } from './GameState';
+import { cheats } from '../dev/cheats';
 
 export type Action =
   | { type: 'REMOVE_WORLD_OBJECT'; objectId: string }
   | { type: 'DAMAGE_WORLD_OBJECT'; objectId: string; damage: number }
   | { type: 'SET_PLAYER_TRANSFORM'; pos: [number, number, number]; yaw: number; pitch: number }
   | { type: 'ADVANCE_TIME'; dt: number }
+  | { type: 'SET_TIME'; timeOfDay: number }
   | { type: 'ADD_ITEM'; itemId: ItemId; count: number }
   | { type: 'REMOVE_ITEM'; itemId: ItemId; count: number }
   | { type: 'MODIFY_STATS'; health?: number; hunger?: number; thirst?: number; energy?: number }
@@ -148,6 +150,15 @@ export function applyAction(state: GameState, action: Action): void {
       break;
     }
 
+    case 'SET_TIME':
+      // Mod menu: jump to a time of day (0 = 06:00). Going past midnight is a new day.
+      if (action.timeOfDay < state.timeOfDay) {
+        state.day += 1;
+        regrowBushes(state);
+      }
+      state.timeOfDay = action.timeOfDay;
+      break;
+
     case 'ADD_ITEM':
       // Overflow beyond the slot cap is discarded for now (the Σακίδιο will surface this).
       addToSlots(state.inventory, action.itemId, action.count, INVENTORY_SLOTS);
@@ -248,6 +259,7 @@ export function applyAction(state: GameState, action: Action): void {
     case 'HURT_PLAYER': {
       // Single choke point for enemy damage, so armor applies here only —
       // never to sickness, starvation, or healing (those use MODIFY_STATS).
+      if (cheats.god) break;
       const s = state.survival;
       s.health = clamp01to100(s.health - action.amount * armorDamageFactor(state.inventory));
       break;
@@ -256,6 +268,10 @@ export function applyAction(state: GameState, action: Action): void {
     case 'STATS_TICK': {
       const s = state.survival;
       const dt = action.dt;
+      if (cheats.god) {
+        s.health = s.hunger = s.thirst = s.energy = 100;
+        break;
+      }
       s.hunger = clamp01to100(s.hunger - HUNGER_RATE * dt);
       s.thirst = clamp01to100(s.thirst - THIRST_RATE * dt);
       s.energy = clamp01to100(

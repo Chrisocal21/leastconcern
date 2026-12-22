@@ -17,6 +17,7 @@ import { Terrain } from './world/terrain';
 import { Water } from './world/water';
 import { Vegetation } from './world/vegetation';
 import { Benchmark } from './dev/benchmark';
+import { ModMenu } from './dev/modmenu';
 import { PlayerController } from './player/controller';
 import { InteractionSystem } from './player/interaction';
 import { ArrowSystem } from './player/archery';
@@ -161,6 +162,15 @@ async function main(): Promise<void> {
     () => backend,
   );
   applySettings(settings);
+  const modMenu = new ModMenu(bus, {
+    teleportTo: (x, z) => player.teleport(new THREE.Vector3(x, terrain.heightAt(x, z) + 1.5, z)),
+    toSpawn: () => player.teleport(new THREE.Vector3(...state.spawn)),
+    toBeach: () => {
+      const b = terrain.findBeachSpawn();
+      player.teleport(new THREE.Vector3(b.x, b.y + 0.5, b.z));
+    },
+    notify: (msg) => hud.showToast(msg),
+  });
 
   // ---- Quests/XP + first-person viewmodel ----
   scene.add(camera); // the held item is a child of the camera
@@ -407,6 +417,14 @@ async function main(): Promise<void> {
       );
 
       if (input.consumeKey('F3')) physicsDebug.toggle();
+      if (input.consumeKey('Backquote') && (input.pointerLocked || modMenu.isOpen)) {
+        modMenu.toggle();
+        if (!modMenu.isOpen) input.requestPointerLock();
+      }
+      if (modMenu.isOpen && input.consumeKey('Escape')) {
+        modMenu.close();
+        input.requestPointerLock();
+      }
       if (input.consumeKey('KeyH')) hud.toggleHelp();
       if (input.consumeKey('KeyJ')) questsPanel.toggle(state);
 
@@ -495,7 +513,7 @@ async function main(): Promise<void> {
       if (placement.isBusy) placement.cancel();
       hud.closeHelp();
       questsPanel.close();
-      if (hadActivity || backpack.isOpen || chestPanel.isOpen || menus.anyOpen) return;
+      if (hadActivity || backpack.isOpen || chestPanel.isOpen || menus.anyOpen || modMenu.isOpen) return;
     }
     loop.paused = !locked;
     hud.setPaused(!locked);
@@ -523,7 +541,7 @@ async function main(): Promise<void> {
     startPlay();
   };
   renderer.domElement.addEventListener('click', () => {
-    if (!input.pointerLocked && !backpack.isOpen && !chestPanel.isOpen && !menus.anyOpen) {
+    if (!input.pointerLocked && !backpack.isOpen && !chestPanel.isOpen && !menus.anyOpen && !modMenu.isOpen) {
       input.requestPointerLock();
     }
   });

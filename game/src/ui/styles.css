@@ -1178,3 +1178,29 @@
   opacity: 1;
 }
 #xp-mini { border: 1px solid rgba(223, 230, 238, 0.18); box-sizing: content-box; }
+
+/* ---- Mod menu (backtick key). Dev tool, dusk look. ---- */
+#modmenu {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 360px; z-index: 60;
+  overflow-y: auto; padding: 18px 18px 40px;
+  background: rgba(10, 18, 28, 0.92); border-left: 1px solid rgba(160, 190, 220, 0.2);
+  font-family: system-ui, -apple-system, sans-serif; color: #cfdbe8;
+}
+#modmenu[hidden] { display: none; }
+#modmenu .mm-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+#modmenu .mm-head span { font-weight: 200; letter-spacing: 0.3em; font-size: 18px; color: #e0894a; }
+#modmenu .mm-head small { opacity: 0.55; font-size: 11px; }
+#modmenu h3 { margin: 16px 0 6px; font-size: 11px; font-weight: 400; letter-spacing: 0.25em; text-transform: uppercase; opacity: 0.6; }
+#modmenu .mm-row { display: flex; flex-wrap: wrap; gap: 6px; }
+#modmenu button {
+  font: inherit; font-size: 12px; color: #cfdbe8; cursor: pointer;
+  background: rgba(120, 160, 200, 0.1); border: 1px solid rgba(160, 190, 220, 0.25);
+  padding: 5px 10px; border-radius: 2px;
+}
+#modmenu button:hover { border-color: #e0894a; color: #fff; }
+#modmenu button[data-on="1"] { background: #e0894a; border-color: #e0894a; color: #10161e; }
+#modmenu .mm-items { display: flex; flex-direction: column; gap: 3px; }
+#modmenu .mm-item { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+#modmenu .mm-item span { flex: 1; }
+#modmenu .mm-item em { width: 28px; text-align: right; font-style: normal; opacity: 0.55; font-size: 12px; margin-right: 4px; }
+#modmenu .mm-item button { padding: 2px 7px; }

@@ -6,6 +6,7 @@
  * timeOfDay mapping: 0 = 06:00, 0.25 = noon, 0.5 = 18:00, 0.75 = midnight.
  */
 import * as THREE from 'three';
+import { cheats } from '../dev/cheats';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { clamp, mix, normalize, positionLocal, pow, uniform } from 'three/tsl';
 import type { ActionBus } from './actions';
@@ -182,6 +183,7 @@ export class DayNightCycle implements System {
 
   /** Fixed-timestep: advance the clock through the action bus. */
   update(dt: number): void {
+    if (cheats.freezeTime) return;
     this.bus.dispatch({ type: 'ADVANCE_TIME', dt });
   }
 

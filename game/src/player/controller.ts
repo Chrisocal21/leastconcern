@@ -8,6 +8,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Input } from '../core/input';
 import type { ActionBus } from '../core/actions';
 import type { System } from '../core/loop';
+import { cheats } from '../dev/cheats';
 
 const WALK_SPEED = 4.4;
 const RUN_SPEED = 7.2;
@@ -88,7 +89,8 @@ export class PlayerController implements System {
 
     const wantSprint = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
     const canSprint = this.bus.state.survival.energy > 2;
-    const speed = wantSprint && canSprint ? RUN_SPEED : WALK_SPEED;
+    const flying = cheats.fly;
+    const speed = (wantSprint && canSprint ? RUN_SPEED : WALK_SPEED) * cheats.speed * (flying ? 1.6 : 1);
     const move = new THREE.Vector3(strafe, 0, -forward);
     this.isSprinting = wantSprint && canSprint && move.lengthSq() > 0;
     if (move.lengthSq() > 0) {
@@ -97,7 +99,7 @@ export class PlayerController implements System {
 
     // The sea is deep past a certain point: stop at the water's edge (waist deep).
     // Try to slide along the shore instead of stopping dead.
-    if (this.groundHeight && (move.x !== 0 || move.z !== 0)) {
+    if (!flying && this.groundHeight && (move.x !== 0 || move.z !== 0)) {
       const p0 = this.body.translation();
       const here = this.groundHeight(p0.x, p0.z);
       const blocked = (dx: number, dz: number) => {
@@ -111,12 +113,19 @@ export class PlayerController implements System {
       }
     }
 
-    if (locked && this.grounded && input.isDown('Space')) {
-      this.velocityY = JUMP_VELOCITY;
-      this.grounded = false;
+    if (flying) {
+      const up = (locked && input.isDown('Space') ? 1 : 0)
+        - (locked && (input.isDown('KeyC') || input.isDown('ControlLeft')) ? 1 : 0);
+      this.velocityY = 0;
+      move.y = up * 9 * cheats.speed * dt;
+    } else {
+      if (locked && this.grounded && input.isDown('Space')) {
+        this.velocityY = JUMP_VELOCITY;
+        this.grounded = false;
+      }
+      this.velocityY += GRAVITY * dt;
+      move.y = this.velocityY * dt;
     }
-    this.velocityY += GRAVITY * dt;
-    move.y = this.velocityY * dt;
 
     this.controller.computeColliderMovement(this.collider, { x: move.x, y: move.y, z: move.z });
     const corrected = this.controller.computedMovement();
