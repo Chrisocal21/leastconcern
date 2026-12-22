@@ -128,12 +128,56 @@ function box(w: number, h: number, d: number, x: number, y: number, z: number, c
  * geometry without touching these.
  */
 const pieceMaterials = new Map<number, THREE.MeshStandardMaterial>();
+
+/**
+ * Plank grain, drawn once and shared by every piece. Near-white so each
+ * piece's own color still tints it. Horizontal boards with dark seams,
+ * long grain streaks and a few knots. Procedural: no image, no license.
+ */
+let woodMap: THREE.CanvasTexture | null = null;
+function woodTexture(): THREE.CanvasTexture {
+  if (woodMap) return woodMap;
+  const W = 256, H = 256;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#e6e2da';
+  g.fillRect(0, 0, W, H);
+  const boards = 5;
+  const bh = H / boards;
+  for (let b = 0; b < boards; b++) {
+    const tone = 0.9 + Math.random() * 0.1;
+    g.fillStyle = `rgba(${Math.floor(255 * tone)},${Math.floor(240 * tone)},${Math.floor(215 * tone)},0.35)`;
+    g.fillRect(0, b * bh, W, bh);
+    for (let i = 0; i < 26; i++) {
+      const y = b * bh + 2 + Math.random() * (bh - 4);
+      g.strokeStyle = `rgba(60,40,20,${0.06 + Math.random() * 0.12})`;
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.bezierCurveTo(W * 0.3, y + (Math.random() - 0.5) * 3, W * 0.7, y + (Math.random() - 0.5) * 3, W, y);
+      g.stroke();
+    }
+    if (Math.random() < 0.7) {
+      const kx = 20 + Math.random() * (W - 40), ky = b * bh + bh / 2;
+      g.fillStyle = 'rgba(50,32,15,0.28)';
+      g.beginPath(); g.ellipse(kx, ky, 5, 3, 0, 0, Math.PI * 2); g.fill();
+    }
+    g.fillStyle = 'rgba(30,18,8,0.55)';
+    g.fillRect(0, b * bh, W, 2);
+  }
+  woodMap = new THREE.CanvasTexture(c);
+  woodMap.colorSpace = THREE.SRGBColorSpace;
+  woodMap.wrapS = woodMap.wrapT = THREE.RepeatWrapping;
+  woodMap.anisotropy = 4;
+  return woodMap;
+}
 export const PIECE_SHARED_MATERIALS = new Set<THREE.Material>();
 
 function sharedPieceMaterial(hex: number): THREE.MeshStandardMaterial {
   let m = pieceMaterials.get(hex);
   if (!m) {
-    m = new THREE.MeshStandardMaterial({ color: hex, roughness: 1, flatShading: true });
+    m = new THREE.MeshStandardMaterial({ color: hex, map: woodTexture(), roughness: 0.95, flatShading: true });
     pieceMaterials.set(hex, m);
     PIECE_SHARED_MATERIALS.add(m);
   }

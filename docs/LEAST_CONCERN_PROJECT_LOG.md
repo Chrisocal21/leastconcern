@@ -126,3 +126,12 @@ The Forge has not run the game or any of the parts.
 - **Docs added:** `docs/SOUNDTRACK_BRIEF.md` for ChatGPT.
 - **Not pushed.** The repo is public and `assets-library/` holds Unity-derived textures. Make it private first.
 - **Next:** Chris runs F9, then the crafting menu and recipe book (Phase 1C and 2), then building pieces.
+
+## Dec 22, 2026, Session 4: knowledge system, recipe book, tarp, wood
+
+- **Design:** `docs/KNOWLEDGE_SYSTEM.md`. One list of recipes, structures and (later) skills. Decided by Chris: nobody starts knowing recipes, the tarp is a silent combo game, advanced items need repaired resort workspaces, found books are carried to a resort library and shelved by hand.
+- **Built:** knowledge list and save field, "Learned: X" on first successful craft, recipe book on K with a clickable tab (crafting and building sections), tarp hints switched off, notebook and help no longer list recipes, woven canvas tarp, styled tooltip, plank-grain wood on building pieces.
+- **Not built (needs approval):** found manuals, NPC teaching, the library room, workspaces.
+- **Open:** which workspaces exist, which NPC roles teach what, can every skill be learned by anyone.
+- **Not pushed.** Repo still public. Make it private first.
+- **Next:** Chris runs F9. Then pause-screen Knowledge tab, more crafting recipes (pickaxe and others), Phase 1B.

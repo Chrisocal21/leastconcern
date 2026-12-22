@@ -77,7 +77,7 @@ Percent is finished tasks divided by all tasks. Tick a box only when it works in
 - [x] Trees
 - [ ] Water and beach
 - [ ] Sky and time of day
-- [ ] Building pieces
+- [x] Building pieces (plank-grain wood texture; shapes unchanged. Sons of the Forest style still a later wish)
 - [ ] Grass, if it passes
 
 ### Settings: 0%
