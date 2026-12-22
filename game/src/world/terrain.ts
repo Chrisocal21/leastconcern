@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { attribute, mix, positionWorld, texture, vec2, vec3 } from 'three/tsl';
+import { attribute, mix, positionWorld, texture, vec2, vec3, clamp } from 'three/tsl';
 import { SimplexNoise2D } from './noise';
 import { mulberry32 } from './rng';
 
@@ -46,7 +46,7 @@ function buildGroundMaterial(): MeshStandardNodeMaterial {
   // needs no UVs.
   const uv = positionWorld.xz.mul(vec2(0.16, 0.16));
   const w = attribute('splat', 'vec4');
-  const blend = texture(sand, uv).rgb.mul(vec3(1.7, 1.55, 1.3)).mul(w.x)
+  const blend = texture(sand, uv).rgb.mul(vec3(1.3, 1.25, 1.1)).mul(w.x)
     .add(texture(grass, uv).rgb.mul(w.y))
     .add(texture(dirt, uv).rgb.mul(w.z))
     .add(texture(rock, uv).rgb.mul(w.w));
@@ -54,7 +54,13 @@ function buildGroundMaterial(): MeshStandardNodeMaterial {
   const macro = attribute('color', 'vec3').mul(2.0);
 
   const mat = new MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
-  mat.colorNode = mix(blend, blend.mul(macro), 0.55);
+  const land = mix(blend, blend.mul(macro), 0.55);
+  // Under the sea the ground fades from pale shallows to deep blue, so the far
+  // edge of the ground mesh blends into the water instead of showing as a grey shape.
+  const y = positionWorld.y;
+  const depth = clamp(y.negate().div(7.0), 0, 1);
+  const seabed = mix(vec3(0.42, 0.58, 0.55), vec3(0.04, 0.13, 0.2), depth);
+  mat.colorNode = mix(land, seabed, clamp(y.negate().mul(1.2).add(0.2), 0, 1));
   return mat;
 }
 

@@ -22,7 +22,7 @@ export class Water {
     const seaMat = new THREE.MeshStandardMaterial({
       color: 0x2f7ea6,
       transparent: true,
-      opacity: 0.82,
+      opacity: 0.9,
       roughness: 0.25,
       metalness: 0.05,
     });

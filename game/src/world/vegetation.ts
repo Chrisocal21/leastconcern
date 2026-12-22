@@ -129,7 +129,7 @@ function buildRockMaterial(): MeshStandardNodeMaterial {
   const mat = new MeshStandardNodeMaterial({ roughness: 1, metalness: 0, flatShading: true });
   // Drop the green of the photo: keep only its light and dark, then tint warm grey.
   const grey = dot(tri, vec3(0.3, 0.59, 0.11)).mul(2.4);
-  const stone = vec3(grey).mul(vec3(1.08, 1.0, 0.9));
+  const stone = vec3(grey.add(0.12)).mul(vec3(1.08, 1.0, 0.9));
   mat.colorNode = mix(stone, stone.mul(attribute('color', 'vec3')), 0.5);
   return mat;
 }
