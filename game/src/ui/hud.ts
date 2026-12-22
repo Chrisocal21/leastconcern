@@ -117,13 +117,16 @@ export class Hud {
       <div id="crosshair"></div>
       <div id="dev-stats" class="hidden"></div>
       <div id="nav">
-        <div id="nav-info"><span id="nav-icon"></span><span id="nav-text"></span></div>
+        <div id="nav-info" class="nav-mod"><span id="nav-icon"></span><span id="nav-text"></span></div>
+        <div id="nav-mods"></div>
+        <div id="nav-compass" class="nav-mod">
         <div id="nav-caret"></div>
         <div id="nav-tape">${Array.from({ length: 24 }, (_, i) => i * 15)
           .map((deg) => deg % 45 === 0
             ? `<span class="nt-label" data-deg="${deg}">${STRINGS.compass[deg / 45]}</span>`
             : `<span class="nt-tick" data-deg="${deg}"></span>`)
           .join('')}</div>
+        </div>
       </div>
       <div id="prompt"></div>
       <div id="toast"></div>
@@ -479,7 +482,8 @@ export class Hud {
       const deg = Number(el.dataset.deg);
       const rel = ((deg - heading + 540) % 360) - 180; // -180..180
       el.style.transform = `translateX(${rel * pxPerDeg}px)`;
-      el.style.opacity = Math.abs(rel) > 80 ? '0' : String(1 - Math.abs(rel) / 95);
+      // Only a cone ahead of the player shows (about 45 degrees each way).
+      el.style.opacity = Math.abs(rel) > 48 ? '0' : String(Math.min(1, 1.15 - Math.abs(rel) / 55));
     }
   }
 

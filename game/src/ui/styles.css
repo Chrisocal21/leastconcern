@@ -1428,3 +1428,32 @@
   mask-image: none;
 }
 #nav-tape { -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+
+/* ---- nav: one compact row of modules ---- */
+#nav {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  left: 50%;
+  top: 12px;
+  width: auto;
+  margin-left: 0;
+  padding: 0 4px;
+  height: 32px;
+  border-radius: 5px;
+  background: linear-gradient(rgba(23, 27, 24, 0.72), rgba(23, 27, 24, 0.5));
+  transform: translateX(-50%) scale(var(--hud-scale));
+}
+.nav-mod { display: flex; align-items: center; padding: 0 12px; position: relative; height: 100%; }
+.nav-mod + .nav-mod, #nav-mods:not(:empty) + .nav-mod { border-left: 1px solid rgba(232, 231, 224, 0.16); }
+#nav-mods { display: flex; }
+#nav-info { font-size: 11px; letter-spacing: 0.16em; gap: 7px; white-space: nowrap; }
+#nav-icon .ic { font-size: 13px; }
+#nav-compass { padding: 0; width: 170px; overflow: hidden; }
+#nav-tape { position: absolute; inset: 0; height: auto; }
+.nt-label { top: 9px; font-size: 11px; }
+.nt-tick { top: 12px; height: 7px; }
+#nav-caret { position: absolute; left: 50%; top: 1px; margin: 0 0 0 -5px; height: 6px; z-index: 1; }
+#nav-caret svg { width: 10px; height: 6px; }
+.nt-label { font-size: 12px; font-weight: 600; color: #F2F1EA; }
+.nt-tick { background: rgba(232, 231, 224, 0.85); }
