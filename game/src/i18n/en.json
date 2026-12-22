@@ -276,6 +276,21 @@
     "pickEntry": "Pick a page",
     "toast": "Learned: {name}",
     "recipes_pointer": "Recipes are learned by doing. Open the backpack (Tab), lay items on the tarp and try combinations. What works is written in the recipe book (K).",
+    "craftingGroup": "Crafting",
+    "buildingGroup": "Building",
+    "knownFromStart": "Known from the start",
+    "cost": "Cost",
+    "structures": {
+      "foundation": "The base of every building. Everything else sits on it.",
+      "wall": "A plain wall. Stand it on a foundation.",
+      "wall_door": "A wall you can walk through. Open and close it with E.",
+      "wall_window": "A wall with an opening for light.",
+      "roof": "Keeps the rain off. Goes on top of walls.",
+      "floor": "A second storey. Place it on top of walls.",
+      "stairs": "Climb to the next storey. Place alongside the floor.",
+      "chest": "Stores items for later. Empty it before you pull it down.",
+      "bed": "Sleep here at night to skip to morning."
+    },
     "close": "K or Esc — close the book",
     "open": "K — recipe book",
     "recipes": {

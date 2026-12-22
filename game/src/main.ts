@@ -472,6 +472,7 @@ async function main(): Promise<void> {
       }
       if (backpack.isOpen && input.consumeKey('KeyK')) recipeBook.toggle();
       if (!backpack.isOpen && recipeBook.isOpen) recipeBook.close();
+      recipeBook.setTab(backpack.isOpen);
       if (backpack.isOpen && input.consumeKey('Escape')) {
         recipeBook.close();
         backpack.close(true);

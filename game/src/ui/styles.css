@@ -1569,3 +1569,15 @@
 #recipe-book .rb-foot { margin-top: 14px; font-size: 11px; letter-spacing: 0.08em; opacity: 0.5; }
 #recipe-book .rb-empty { font-size: 13px; line-height: 1.5; opacity: 0.65; padding: 6px 2px; }
 #recipe-book .rb-hint { margin-top: 10px; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.45; }
+#recipe-book .rb-group { margin: 8px 0 3px 8px; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.5; }
+#recipe-book .rb-group:first-child { margin-top: 0; }
+#rb-tab {
+  position: fixed; right: 0; top: 38%; z-index: 39; display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; background: rgba(23, 27, 24, 0.92); color: #E8E7E0; cursor: pointer;
+  border: 1px solid rgba(201, 175, 130, 0.35); border-right: 0; border-radius: 6px 0 0 6px;
+  font: 300 12px system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase;
+}
+#rb-tab.hidden { display: none; }
+#rb-tab:hover { border-color: #C9AF82; }
+#rb-tab .ic { width: 18px; height: 18px; color: #C9AF82; }
+#rb-tab kbd { border: 1px solid #C9AF82; border-radius: 3px; padding: 0 5px; font: inherit; color: #C9AF82; }

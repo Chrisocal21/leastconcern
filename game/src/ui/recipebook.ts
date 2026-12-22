@@ -1,18 +1,45 @@
 /**
  * Recipe book: a readable page for every combo the player has discovered.
- * Opened with R while the backpack (tarp) is open. Unknown combos never
+ * Opened with K while the backpack (tarp) is open. Unknown combos never
  * show: the tarp is a silent combo game, the book only records what worked.
  * Reads state through the bus; changes nothing.
  */
 import type { ActionBus } from '../core/actions';
 import { countItem } from '../survival/crafting';
-import { KNOWLEDGE, knownEntries } from '../survival/knowledge';
+import { KNOWLEDGE, knownEntries, type KnowledgeEntry } from '../survival/knowledge';
 import { icon } from './icons';
 import { STRINGS } from '../i18n';
+
+/** Icon, title, how-to text, materials and footer for either kind of entry. */
+function describe(e: KnowledgeEntry, uses: number) {
+  const K = STRINGS.knowledge;
+  if (e.kind === 'recipe') {
+    const r = e.recipe;
+    return {
+      icon: r.result.itemId,
+      title: `${STRINGS.items[r.result.itemId]}${r.result.count > 1 ? ` ×${r.result.count}` : ''}`,
+      text: (K.recipes as Record<string, string>)[r.id] ?? '',
+      mats: r.ingredients,
+      matsLabel: K.needs,
+      foot: `${K.learnedBy} · ${K.madeTimes} ${uses}×`,
+    };
+  }
+  const t = e.def.type;
+  return {
+    icon: t as string,
+    title: STRINGS.build.pieces[t],
+    text: (K.structures as Record<string, string>)[t] ?? '',
+    mats: e.def.cost,
+    matsLabel: K.cost,
+    foot: K.knownFromStart,
+  };
+}
 
 export class RecipeBook {
   isOpen = false;
   private el: HTMLElement;
+  private tab: HTMLButtonElement;
+  private tabShown = false;
   private selected: string | null = null;
 
   constructor(private bus: ActionBus) {
@@ -24,6 +51,29 @@ export class RecipeBook {
       this.el.addEventListener(type, (e) => e.stopPropagation());
     }
     document.body.appendChild(this.el);
+
+    // A small clickable tab on the right edge while the tarp is open.
+    this.tab = document.createElement('button');
+    this.tab.id = 'rb-tab';
+    this.tab.className = 'hidden';
+    this.tab.innerHTML = `${icon('book')}<span>${STRINGS.knowledge.title}</span><kbd>K</kbd>`;
+    for (const type of ['mousedown', 'mouseup', 'contextmenu']) {
+      this.tab.addEventListener(type, (e) => e.stopPropagation());
+    }
+    this.tab.addEventListener('click', () => this.toggle());
+    document.body.appendChild(this.tab);
+  }
+
+  /** Show the tab only while the backpack is open. */
+  setTab(visible: boolean): void {
+    if (visible === this.tabShown) return;
+    this.tabShown = visible;
+    this.syncTab();
+  }
+
+  /** The tab hides while the book is open (the book covers that edge). */
+  private syncTab(): void {
+    this.tab.classList.toggle('hidden', !this.tabShown || this.isOpen);
   }
 
   open(): void {
@@ -32,11 +82,13 @@ export class RecipeBook {
     if (!known.some((e) => e.id === this.selected)) this.selected = known[0]?.id ?? null;
     this.render();
     this.el.classList.remove('hidden');
+    this.syncTab();
   }
 
   close(): void {
     this.isOpen = false;
     this.el.classList.add('hidden');
+    this.syncTab();
   }
 
   toggle(): void {
@@ -55,18 +107,21 @@ export class RecipeBook {
     const known = knownEntries(state);
     const entry = KNOWLEDGE.find((e) => e.id === this.selected);
 
-    const list = known
-      .map(
-        (e) => `<button class="rb-item${e.id === this.selected ? ' sel' : ''}" data-id="${e.id}">
-          ${icon(e.recipe.result.itemId)}<span>${STRINGS.items[e.recipe.result.itemId]}</span></button>`,
-      )
-      .join('');
+    const row = (e: KnowledgeEntry) => {
+      const d = describe(e, state.knowledge[e.id]?.uses ?? 0);
+      return `<button class="rb-item${e.id === this.selected ? ' sel' : ''}" data-id="${e.id}">
+        ${icon(d.icon)}<span>${d.title}</span></button>`;
+    };
+    const group = (label: string, kind: KnowledgeEntry['kind']) => {
+      const rows = known.filter((e) => e.kind === kind).map(row).join('');
+      return rows ? `<div class="rb-group">${label}</div>${rows}` : '';
+    };
+    const list = group(K.craftingGroup, 'recipe') + group(K.buildingGroup, 'structure');
 
-    let page = `<div class="rb-empty">${known.length === 0 ? K.empty : K.pickEntry}</div>`;
-    if (entry && state.knowledge[entry.id]) {
-      const r = entry.recipe;
-      const text = (K.recipes as Record<string, string>)[r.id] ?? '';
-      const mats = r.ingredients
+    let page = `<div class="rb-empty">${K.pickEntry}</div>`;
+    if (entry && known.includes(entry)) {
+      const d = describe(entry, state.knowledge[entry.id]?.uses ?? 0);
+      const mats = d.mats
         .map((i) => {
           const have = countItem(state, i.itemId);
           return `<div class="rb-mat${have >= i.count ? '' : ' short'}">${icon(i.itemId)}
@@ -75,17 +130,16 @@ export class RecipeBook {
         })
         .join('');
       page = `
-        <div class="rb-head">${icon(r.result.itemId, 'ic rb-big')}
-          <h3>${STRINGS.items[r.result.itemId]}${r.result.count > 1 ? ` ×${r.result.count}` : ''}</h3></div>
-        <p class="rb-text">${text}</p>
-        <h4>${K.needs}</h4>
+        <div class="rb-head">${icon(d.icon, 'ic rb-big')}<h3>${d.title}</h3></div>
+        <p class="rb-text">${d.text}</p>
+        <h4>${d.matsLabel}</h4>
         <div class="rb-mats">${mats}</div>
-        <div class="rb-foot">${K.learnedBy} · ${K.madeTimes} ${state.knowledge[entry.id].uses}×</div>`;
+        <div class="rb-foot">${d.foot}</div>`;
     }
 
     this.el.innerHTML = `
       <div class="rb-top"><h2>${K.title}</h2>
-        <span class="rb-count">${known.length} ${K.discovered}</span></div>
+        <span class="rb-count">${known.filter((e) => e.kind === 'recipe').length} ${K.discovered}</span></div>
       <div class="rb-body"><div class="rb-list">${list}</div><div class="rb-page">${page}</div></div>
       <div class="rb-hint">${K.close}</div>`;
 

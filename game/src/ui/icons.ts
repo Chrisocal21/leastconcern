@@ -42,6 +42,17 @@ const BODIES: Record<string, string> = {
   hide_helmet: '<path d="M4 15a8 8 0 0 1 16 0v3H4z"/><path d="M4 18h16"/>',
   knife_stone: '<path d="M5 19l11-14 3 3-14 11z"/>',
   torch: '<path d="M12 3c2 2 3 3 3 5a3 3 0 0 1-6 0c0-1 1-2 1-3z"/><path d="M10 12h4l-1 9h-2z"/>',
+  book: '<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>',
+  // structures
+  foundation: '<path d="M3 17h18v3H3z"/><path d="M6 17v-3h12v3"/>',
+  wall: '<rect x="4" y="5" width="16" height="14"/><path d="M4 12h16M12 5v7M8 12v7M16 12v7"/>',
+  wall_door: '<rect x="4" y="4" width="16" height="16"/><rect x="9" y="9" width="6" height="11"/><path d="M13.5 15h.5"/>',
+  wall_window: '<rect x="4" y="4" width="16" height="16"/><rect x="8" y="8" width="8" height="7"/><path d="M12 8v7M8 11.5h8"/>',
+  roof: '<path d="M3 14l9-8 9 8"/><path d="M6 12v7h12v-7"/>',
+  floor: '<path d="M3 10l9-4 9 4-9 4z"/><path d="M3 14l9 4 9-4"/>',
+  stairs: '<path d="M4 20h5v-4h5v-4h6V8"/><path d="M4 20V4"/>',
+  chest: '<rect x="4" y="9" width="16" height="10" rx="1"/><path d="M4 9a8 5 0 0 1 16 0M12 12v3"/>',
+  bed: '<path d="M3 19V8M21 19v-6H3M3 13h18"/><rect x="5" y="9" width="6" height="4" rx="1"/>',
   shield_wood: '<path d="M12 3l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V6z"/>',
 };
 
