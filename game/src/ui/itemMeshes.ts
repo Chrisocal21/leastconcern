@@ -7,29 +7,113 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { ItemId } from '../survival/items';
 
+interface ItemModelSpec {
+  url: string;
+  /** Plain scale, for models already authored in the upright pose (Kenney). */
+  scale?: number;
+  /**
+   * Otherwise the model is fitted: centered on Y, scaled to this height in
+   * meters, and moved so the grip point (0 = bottom, 0.5 = middle) is at y=0.
+   */
+  length?: number;
+  grip?: number;
+  /** Adds a burning flame on top (the torch). */
+  flame?: boolean;
+  /**
+   * New colors by material name. Also makes every material matte, so the
+   * model matches the game's flat-shaded look instead of reading as metal.
+   */
+  recolor?: Record<string, number>;
+}
+
 /**
- * Items that have a real model (see public/assets/CREDITS.md). Each model is
- * authored standing up: handle along +Y from y=0 (the grip end), head at the
- * top, blade pointing -X. Items without a loaded model use the procedural
- * shapes below.
+ * Items that have a real model (see public/assets/CREDITS.md). Each ends up
+ * standing: handle along +Y, grip at y=0, head at the top. Items without a
+ * loaded model use the procedural shapes below.
+ * Quaternius material names: DarkWood, LightWood, Grey, LightGrey, Yellow, White.
  */
-const ITEM_MODEL_URLS: Partial<Record<ItemId, string>> = {
-  axe_stone: '/assets/models/kenney-survival/tool-axe.glb',
-};
-/** Model scale so the item matches its old in-game size. */
-const ITEM_MODEL_SCALE: Partial<Record<ItemId, number>> = {
-  axe_stone: 1.5,
+const ITEM_MODELS: Partial<Record<ItemId, ItemModelSpec>> = {
+  axe_stone: { url: '/assets/models/kenney-survival/tool-axe.glb', scale: 1.5 },
+  knife_stone: {
+    url: '/assets/models/quaternius/knife.glb', length: 0.26, grip: 0,
+    // Gray knapped-stone blade so it reads as the stone knife it is.
+    recolor: { DarkWood: 0x6b4a2b, Grey: 0x7d776b, LightGrey: 0x9d978a, Yellow: 0xa98653 },
+  },
+  torch: {
+    url: '/assets/models/quaternius/wooden-torch.glb', length: 0.4, grip: 0, flame: true,
+    recolor: { DarkWood: 0x6b4a2b, LightGrey: 0x4f3f30, Yellow: 0xa98653 },
+  },
+  bow_wood: {
+    url: '/assets/models/quaternius/wooden-bow.glb', length: 0.45, grip: 0.5,
+    recolor: { DarkWood: 0x6b4a2b, LightWood: 0x8a6a42, White: 0xd8cfae },
+  },
 };
 const itemModels = new Map<ItemId, THREE.Object3D>();
 
+function fitModel(scene: THREE.Object3D, length: number, grip: number): THREE.Group {
+  const box = new THREE.Box3().setFromObject(scene);
+  const height = box.max.y - box.min.y;
+  const k = length / height;
+  scene.scale.setScalar(k);
+  scene.position.set(
+    -(box.min.x + box.max.x) / 2 * k,
+    -(box.min.y + grip * height) * k,
+    -(box.min.z + box.max.z) / 2 * k,
+  );
+  const g = new THREE.Group();
+  g.add(scene);
+  return g;
+}
+
+function addFlame(model: THREE.Group, topY: number): void {
+  const flameMat = new THREE.MeshStandardMaterial({
+    color: 0xff8c2a, emissive: 0xff6a00, emissiveIntensity: 1.8,
+    transparent: true, opacity: 0.9, depthWrite: false,
+  });
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 6), flameMat);
+  flame.position.y = topY + 0.04;
+  flame.name = 'flame';
+  const innerMat = flameMat.clone();
+  innerMat.color.setHex(0xffd45c);
+  const inner = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.07, 6), innerMat);
+  inner.position.y = topY + 0.025;
+  inner.name = 'flame';
+  model.add(flame, inner);
+}
+
 export async function preloadItemModels(): Promise<void> {
   const loader = new GLTFLoader();
-  await Promise.all(Object.entries(ITEM_MODEL_URLS).map(async ([id, url]) => {
+  await Promise.all(Object.entries(ITEM_MODELS).map(async ([id, spec]) => {
     try {
-      const gltf = await loader.loadAsync(url);
-      itemModels.set(id as ItemId, gltf.scene);
+      const gltf = await loader.loadAsync(spec.url);
+      if (spec.recolor) {
+        const recolor = spec.recolor;
+        // Flag checks, not instanceof: in dev, Vite can hand GLTFLoader its own
+        // copy of three, so instanceof fails on loaded objects.
+        gltf.scene.traverse((n) => {
+          if (!(n as THREE.Mesh).isMesh) return;
+          const mesh = n as THREE.Mesh;
+          for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+            if (!(m as THREE.MeshStandardMaterial).isMeshStandardMaterial) continue;
+            const std = m as THREE.MeshStandardMaterial;
+            std.metalness = 0;
+            std.roughness = 0.9;
+            const hex = recolor[std.name];
+            if (hex !== undefined) std.color.setHex(hex);
+          }
+        });
+      }
+      let model: THREE.Object3D = gltf.scene;
+      if (spec.length) {
+        const fitted = fitModel(gltf.scene, spec.length, spec.grip ?? 0);
+        if (spec.flame) addFlame(fitted, spec.length * (1 - (spec.grip ?? 0)));
+        model = fitted;
+      } else {
+        model.scale.setScalar(spec.scale ?? 1);
+      }
+      itemModels.set(id as ItemId, model);
     } catch (err) {
-      console.warn(`Item model failed to load, using placeholder: ${url}`, err);
+      console.warn(`Item model failed to load, using placeholder: ${spec.url}`, err);
     }
   }));
 }
@@ -44,13 +128,13 @@ export function cloneItemModel(itemId: ItemId): THREE.Group | null {
   if (!template) return null;
   const copy = template.clone(true);
   copy.traverse((n) => {
-    if (n instanceof THREE.Mesh) {
-      n.geometry = n.geometry.clone();
-      n.material = Array.isArray(n.material) ? n.material.map((m) => m.clone()) : n.material.clone();
+    if ((n as THREE.Mesh).isMesh) {
+      const mesh = n as THREE.Mesh;
+      mesh.geometry = mesh.geometry.clone();
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map((m) => m.clone()) : mesh.material.clone();
     }
   });
   const g = new THREE.Group();
-  copy.scale.setScalar(ITEM_MODEL_SCALE[itemId] ?? 1);
   g.add(copy);
   return g;
 }
@@ -180,6 +264,33 @@ export function buildItemUnit(itemId: ItemId): THREE.Group {
       tip.rotation.z = -Math.PI / 2;
       tip.position.set(0.17, 0.01, 0);
       g.add(shaft, tip);
+      break;
+    }
+    case 'club_wood': {
+      // A log end whittled down to a grip, bound with fiber.
+      const wood = mat(0x7a5634);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.018, 0.42, 7), wood);
+      body.rotation.z = -Math.PI / 2;
+      body.position.set(0, 0.048, 0);
+      g.add(body);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.048, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x8f6a44));
+      cap.rotation.z = -Math.PI / 2;
+      cap.position.set(0.21, 0.048, 0);
+      g.add(cap);
+      const knotM = mat(0x5e4128);
+      for (const [x, a] of [[0.12, 0.4], [0.04, 2.6], [0.17, 4.3]]) {
+        const knot = new THREE.Mesh(new THREE.IcosahedronGeometry(0.014, 0), knotM);
+        const r = 0.018 + (x + 0.21) / 0.42 * 0.03;
+        knot.position.set(x, 0.048 + Math.cos(a) * r, Math.sin(a) * r);
+        g.add(knot);
+      }
+      const fiberM = mat(0xc9b46a);
+      for (const x of [-0.17, -0.13, -0.09]) {
+        const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.006, 4, 8), fiberM);
+        wrap.rotation.y = Math.PI / 2;
+        wrap.position.set(x, 0.048, 0);
+        g.add(wrap);
+      }
       break;
     }
     case 'axe_stone': {

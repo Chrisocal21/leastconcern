@@ -13,6 +13,55 @@ import type { ItemId } from '../survival/items';
 const REST_POS = new THREE.Vector3(0.38, -0.34, -0.62);
 const SWING_SECONDS = 0.28;
 
+interface HeldPose {
+  rot: [number, number, number];
+  pos: [number, number, number];
+  scale: number;
+}
+
+/**
+ * How each item sits in the hand. Upright models have the grip at the
+ * origin and the head up; the default turns a blade forward-left so its
+ * profile reads, leaning a little forward.
+ */
+const DEFAULT_POSE: HeldPose = { rot: [-0.3, -0.55, 0.3], pos: [0, -0.16, 0], scale: 1.25 };
+const HELD_POSES: Partial<Record<ItemId, HeldPose>> = {
+  knife_stone: { rot: [-0.45, -0.9, 0.2], pos: [0, -0.15, 0], scale: 1.5 },
+  torch: { rot: [-0.15, 0, 0.22], pos: [0, -0.2, 0], scale: 1.25 },
+  bow_wood: { rot: [0.05, 0.3, 0.3], pos: [-0.04, 0.02, 0], scale: 1.25 },
+  club_wood: { rot: [-0.3, -0.4, 0.3], pos: [0, -0.18, 0], scale: 1.1 },
+};
+
+/**
+ * A procedural item (laid along +X, head at +X) stood upright with its grip
+ * at the origin, so it uses the same poses as the real models.
+ */
+function uprightUnit(itemId: ItemId): THREE.Group {
+  const unit = buildItemUnit(itemId);
+  unit.rotation.z = Math.PI / 2;
+  const box = new THREE.Box3().setFromObject(unit);
+  unit.position.set(-(box.min.x + box.max.x) / 2, -box.min.y - 0.06, -(box.min.z + box.max.z) / 2);
+  const g = new THREE.Group();
+  g.add(unit);
+  return g;
+}
+
+/**
+ * The torch's point light sits a few cm from the held torch, which blows its
+ * lit materials out to white. Swap the held copy to unlit colors instead.
+ */
+function unlitHandle(root: THREE.Object3D): void {
+  root.traverse((n) => {
+    const mesh = n as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const old = mesh.material as THREE.MeshStandardMaterial;
+    const color = old.color.clone();
+    if (mesh.name !== 'flame') color.multiplyScalar(0.75);
+    mesh.material = new THREE.MeshBasicMaterial({ color });
+    old.dispose();
+  });
+}
+
 export class Viewmodel {
   private holder = new THREE.Group();
   private root = new THREE.Group();
@@ -34,22 +83,16 @@ export class Viewmodel {
     for (const child of this.holder.children) disposeObject3D(child);
     this.holder.clear();
     if (!itemId) return;
-    const model = cloneItemModel(itemId);
-    const mesh = model ?? buildItemUnit(itemId);
-    if (model) {
-      // Upright in the hand: grip at the origin, head up, blade forward,
-      // leaning a little forward and toward the screen center.
-      model.rotation.set(-0.35, -Math.PI / 2, 0.25);
-      model.position.set(0, -0.12, 0);
-    } else {
-      mesh.scale.setScalar(1.7);
-      // Grip orientation: handle toward the hand, head up-forward.
-      mesh.rotation.set(0.15, Math.PI / 2 + 0.35, 0.1);
-    }
+    const mesh = cloneItemModel(itemId) ?? uprightUnit(itemId);
+    const pose = HELD_POSES[itemId] ?? DEFAULT_POSE;
+    mesh.rotation.set(...pose.rot);
+    mesh.position.set(...pose.pos);
+    mesh.scale.setScalar(pose.scale);
     mesh.traverse((n) => {
       n.frustumCulled = false;
-      if (n instanceof THREE.Mesh) n.castShadow = false;
+      if ((n as THREE.Mesh).isMesh) n.castShadow = false;
     });
+    if (itemId === 'torch') unlitHandle(mesh);
     this.holder.add(mesh);
   }
 

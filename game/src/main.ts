@@ -89,6 +89,8 @@ async function main(): Promise<void> {
   scene.add(water.group);
 
   const vegetation = new Vegetation(state.seed, terrain, rapier, physicsWorld);
+  // Detailed tree models load in the background; simple trees show until then.
+  vegetation.upgradeTrees().catch((e) => console.warn("Tree models failed to load, keeping simple trees", e));
   scene.add(vegetation.group);
   vegetation.applyRemovedIds(state.world.removedObjectIds);
   bus.subscribe((action) => {

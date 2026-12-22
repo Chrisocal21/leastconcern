@@ -21,3 +21,6 @@ Every part added later gets a line here.
 
 Sand, grass, forest dirt and rock ground textures (1K diffuse maps, unmodified) from Poly Haven (polyhaven.com), license CC0. Files are in `game/public/assets/textures/ground/` with a `LICENSE.txt`.
 - coast_sand_01, leafy_grass, forrest_ground_01, rocky_terrain_02
+
+## Tree models
+- Pine_5 and CommonTree_5 from the Stylized Nature MegaKit (Standard) by Quaternius, CC0 1.0. https://quaternius.com/packs/stylizednaturemegakit.html. Files in game/public/assets/models/quaternius-nature/ (bark texture shrunk to 512 px, normal maps dropped). Used for trees near the player only.

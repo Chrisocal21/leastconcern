@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { attribute, dot, mix, normalWorld, positionWorld, texture, vec3 } from 'three/tsl';
 import type RAPIER from '@dimforge/rapier3d-compat';
@@ -37,6 +38,10 @@ const TILE_SIZE = 80;
 /** The fog is solid at 420 m, so anything farther is invisible: do not draw it. */
 const DRAW_DISTANCE = 430;
 const ISLAND_SCATTER_RADIUS = 270;
+/** Trees closer than this show the detailed model; farther ones show the simple tree. */
+const NEAR_DISTANCE = 40;
+/** Most detailed trees shown at once, per type (keeps the triangle count bounded). */
+const NEAR_MAX = 30;
 
 function colorize(geoIn: THREE.BufferGeometry, color: THREE.Color): THREE.BufferGeometry {
   // mergeGeometries refuses to mix indexed (cylinder/cone) with non-indexed
@@ -155,6 +160,11 @@ export class Vegetation {
   private meshes: THREE.InstancedMesh[] = [];
   private zeroMatrix = new THREE.Matrix4().makeScale(0, 0, 0);
   private handleToId = new Map<number, string>();
+  private treeRecords: Array<{ obj: WorldObject; olive: boolean }> = [];
+  private near: Array<{ mesh: THREE.InstancedMesh; olive: boolean; current: WorldObject[] }> = [];
+  private nearDirty = true;
+  private lastNearX = 1e9;
+  private lastNearZ = 1e9;
 
   constructor(
     seed: number,
@@ -222,11 +232,13 @@ export class Vegetation {
         const id = `tree_${String(treeId++).padStart(4, '0')}`;
         const slot = slotFor(t.pos);
         this.setInstance(slot.mesh, slot.instanceIndex, t.pos, rotY, scale);
-        this.register({
+        const treeObj: WorldObject = {
           id, kind: 'tree', position: t.pos, rotationY: rotY, scale,
           meshIndex: slot.meshIndex, instanceIndex: slot.instanceIndex,
           colliderHandle: this.createTrunkCollider(t.pos, scale), removed: false,
-        });
+        };
+        this.register(treeObj);
+        this.treeRecords.push({ obj: treeObj, olive: t.olive });
       });
     }
     rocks.forEach((pos, i) => {
@@ -273,6 +285,94 @@ export class Vegetation {
       if (!b) continue;
       mesh.visible = Math.hypot(b.center.x - px, b.center.z - pz) - b.radius < DRAW_DISTANCE;
     }
+    this.updateNear(px, pz);
+  }
+
+  /**
+   * Per-tree detail: the nearest trees use the detailed model, and their simple
+   * stand-ins are hidden. Rechecked only when the player has moved a few metres.
+   */
+  private updateNear(px: number, pz: number): void {
+    if (this.near.length === 0) return;
+    if (!this.nearDirty && Math.hypot(px - this.lastNearX, pz - this.lastNearZ) < 3) return;
+    this.nearDirty = false;
+    this.lastNearX = px;
+    this.lastNearZ = pz;
+    for (const n of this.near) {
+      const candidates: Array<{ obj: WorldObject; d: number }> = [];
+      for (const r of this.treeRecords) {
+        if (r.olive !== n.olive || r.obj.removed) continue;
+        const d = Math.hypot(r.obj.position.x - px, r.obj.position.z - pz);
+        if (d < NEAR_DISTANCE) candidates.push({ obj: r.obj, d });
+      }
+      candidates.sort((a, b) => a.d - b.d);
+      const chosen = candidates.slice(0, NEAR_MAX).map((c) => c.obj);
+      const chosenSet = new Set(chosen);
+      const touched = new Set<number>();
+      for (const o of n.current) {
+        if (chosenSet.has(o) || o.removed) continue;
+        const far = this.meshes[o.meshIndex];
+        this.setInstance(far, o.instanceIndex, o.position, o.rotationY, o.scale);
+        touched.add(o.meshIndex);
+      }
+      chosen.forEach((o, i) => {
+        this.setInstance(n.mesh, i, o.position, o.rotationY, o.scale);
+        const far = this.meshes[o.meshIndex];
+        far.setMatrixAt(o.instanceIndex, this.zeroMatrix);
+        touched.add(o.meshIndex);
+      });
+      for (const idx of touched) this.meshes[idx].instanceMatrix.needsUpdate = true;
+      n.mesh.count = chosen.length;
+      n.mesh.instanceMatrix.needsUpdate = true;
+      n.current = chosen;
+    }
+  }
+
+  /**
+   * Add detailed tree models for trees near the player. Loads in the
+   * background: until it finishes (or if it fails) the simple trees are used.
+   */
+  async upgradeTrees(): Promise<void> {
+    const loader = new GLTFLoader();
+    const base = '/assets/models/quaternius-nature/';
+    const load = async (file: string) => {
+      const gltf = await loader.loadAsync(base + file);
+      gltf.scene.updateMatrixWorld(true);
+      const geos: THREE.BufferGeometry[] = [];
+      const mats: THREE.Material[] = [];
+      gltf.scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        const g = m.geometry.clone().applyMatrix4(m.matrixWorld);
+        for (const name of Object.keys(g.attributes)) {
+          if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+        }
+        geos.push(g);
+        const mat = (m.material as THREE.MeshStandardMaterial).clone();
+        mat.alphaTest = 0.4;
+        mat.side = THREE.DoubleSide;
+        mat.roughness = 1;
+        mat.metalness = 0;
+        // The bark photo is quite orange: pull it toward grey-brown.
+        if (mat.name.startsWith('Bark')) mat.color.setRGB(0.5, 0.5, 0.5);
+        mats.push(mat);
+      });
+      return { geo: mergeGeometries(geos, true), mats };
+    };
+    const models = [
+      { olive: false, ...(await load('Pine_5.gltf')) },
+      { olive: true, ...(await load('CommonTree_5.gltf')) },
+    ];
+    for (const m of models) {
+      const mesh = new THREE.InstancedMesh(m.geo, m.mats, NEAR_MAX);
+      mesh.count = 0;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = false;
+      this.group.add(mesh);
+      this.near.push({ mesh, olive: m.olive, current: [] });
+    }
+    this.nearDirty = true;
   }
 
   /**
@@ -311,6 +411,7 @@ export class Vegetation {
     const mesh = this.meshes[obj.meshIndex];
     mesh.setMatrixAt(obj.instanceIndex, this.zeroMatrix);
     mesh.instanceMatrix.needsUpdate = true;
+    this.nearDirty = true;
     if (obj.colliderHandle !== null) {
       const collider = this.physicsWorld.getCollider(obj.colliderHandle);
       if (collider) this.physicsWorld.removeCollider(collider, false);
