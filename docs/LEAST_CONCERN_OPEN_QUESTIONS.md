@@ -79,3 +79,6 @@ Open: where each goes, and whether the dock and airstrip fit the approved story.
 
 ## Revisit later (Dec 22, 2026)
 - Bushes are chunky green lumps up close. Chris said it works for now. Improve later (leaf cards or a real model).
+
+## Fishing (Dec 22, 2026), wish only
+Chris plans fishing later. The island now has a wading limit (waist-deep water) so players cannot walk out to sea. Fishing needs a spot to cast from (shore or the dock wish). Not approved to build yet.
