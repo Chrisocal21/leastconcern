@@ -22,8 +22,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.1;margin:0}
 
 .hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;overflow:hidden}
 .hero-art{position:absolute;inset:0;
-  background-image:url(/art/hero.jpg),
-    linear-gradient(to bottom,#243344 0%,#3a4a55 38%,#8d8775 62%,#C9B68B 72%,#467D91 72.1%,#2f5566 82%,#18222e 100%);
+  background-image:linear-gradient(to bottom,#243344 0%,#3a4a55 38%,#8d8775 62%,#C9B68B 72%,#467D91 72.1%,#2f5566 82%,#18222e 100%);
   background-size:cover;background-position:center}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,#18222e 4%,#18222e00 55%)}
 .hero-copy{position:relative;z-index:2;padding:0 clamp(20px,6vw,96px) clamp(48px,10vh,110px);max-width:900px}
@@ -42,15 +41,6 @@ h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.1;margin:0}
 .sub{margin-bottom:40px}
 .quiet{font-family:var(--serif);font-style:italic;color:var(--sand)!important;font-size:1.25em;margin-top:32px}
 
-.moods{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-@media(max-width:800px){.moods{grid-template-columns:1fr}}
-.mood{margin:0}
-.plate{aspect-ratio:4/5;background-size:cover;background-position:center;border:1px solid #ffffff14}
-.golden .plate{background-image:url(/art/mood-golden.jpg),linear-gradient(to bottom,#d9a566,#c9b68b 55%,#a99b62 56%,#695b45)}
-.clear .plate{background-image:url(/art/mood-clear.jpg),linear-gradient(to bottom,#8fbad0,#c6dbe0 50%,#657d43 51%,#394f38)}
-.gray .plate{background-image:url(/art/mood-gray.jpg),linear-gradient(to bottom,#6b7780,#8a9298 50%,#506e65 51%,#2f3d3a)}
-figcaption{margin-top:12px;color:var(--muted);font-size:15px}
-figcaption strong{display:block;color:var(--text);font-family:var(--serif);font-size:20px;margin-bottom:2px;font-weight:600}
 
 .loop{list-style:none;padding:0;margin:36px 0 56px;display:flex;flex-wrap:wrap;gap:12px 0;counter-reset:s}
 .loop li{counter-increment:s;font-family:var(--serif);font-size:clamp(20px,2.6vw,30px);padding-right:18px;margin-right:18px;border-right:1px solid #ffffff2a}
