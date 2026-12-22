@@ -76,3 +76,6 @@ Open: where each goes, and whether the dock and airstrip fit the approved story.
 - The sand is now too bright orange. Tone it down.
 - The sea itself looks flat and plain.
 - Plus the dock and airstrip wishes above.
+
+## Revisit later (Dec 22, 2026)
+- Bushes are chunky green lumps up close. Chris said it works for now. Improve later (leaf cards or a real model).
