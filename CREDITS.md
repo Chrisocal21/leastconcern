@@ -24,3 +24,13 @@ Sand, grass, forest dirt and rock ground textures (1K diffuse maps, unmodified) 
 
 ## Tree models
 - Pine_5 and CommonTree_5 from the Stylized Nature MegaKit (Standard) by Quaternius, CC0 1.0. https://quaternius.com/packs/stylizednaturemegakit.html. Files in game/public/assets/models/quaternius-nature/ (bark texture shrunk to 512 px, normal maps dropped). Used for trees near the player only.
+
+## Notice about development assets
+
+Least Concern is in development. Some art, models and textures in this
+repository, mainly in `assets-library/`, are placeholders or parts kept for
+making and testing the game. They remain the property of their original
+creators and are used here under their own terms. They are not part of any
+release and will be replaced or removed if and when the game moves toward a
+launch. If you are the owner of something here and want it taken down, open an
+issue and it will be removed promptly.
