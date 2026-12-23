@@ -40,8 +40,8 @@ export const RECIPES: Recipe[] = [
   {
     id: 'container',
     ingredients: [
-      { itemId: 'log', count: 1 },
-      { itemId: 'rope', count: 1 },
+      { itemId: 'hide', count: 2 },
+      { itemId: 'fiber', count: 2 },
     ],
     result: { itemId: 'container_empty', count: 1 },
   },

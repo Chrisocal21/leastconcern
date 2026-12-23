@@ -141,6 +141,7 @@ async function main(): Promise<void> {
   const hud = new Hud(document.body, backend);
   const physicsDebug = new PhysicsDebugRenderer(scene, physicsWorld);
   const backpack = new BackpackView(terrain, player, input, bus);
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__backpack = backpack;
   const recipeBook = new RecipeBook(bus);
   const chestPanel = new ChestPanel(bus);
   chestPanel.onClose = () => {
