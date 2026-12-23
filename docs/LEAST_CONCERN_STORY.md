@@ -44,6 +44,7 @@ The people on the island are the least concern of a world with much bigger probl
 - Modern scavengers and pirates, after food, medicine, fuel, power and clean water
 - They come out of three or four spots on the island. **The player never sees a boat arrive or land.**
 - They attack the base every fifth night
+- **The resort has guns and ammo (APPROVED, Dec 22, 2026).** The supply is limited. The resort gains some ammo after each attack, from what the raiders leave behind. Not built yet: it belongs with the resort and defense phases.
 
 ### First news from outside
 

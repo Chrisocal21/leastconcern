@@ -49,6 +49,7 @@ const BODIES: Record<string, string> = {
   clay_pot: '<path d="M8 5h8M7 8c-2 3-2 8 1 11h8c3-3 3-8 1-11z"/><path d="M8 12h8"/>',
   stew: '<path d="M4 11h16c0 5-3 8-8 8s-8-3-8-8z"/><path d="M9 8c0-1 1-1 1-3M14 8c0-1 1-1 1-3"/>',
   fish_hook: '<path d="M12 3v12a4 4 0 0 1-8 0M12 3l-2 2"/>',
+  sharp_stone: '<path d="M4 15l6-10 4 3 6 8-6 3z"/><path d="M10 5l3 9"/>',
   bone_needle: '<path d="M5 20L19 4"/><ellipse cx="17" cy="6" rx="1" ry="2" transform="rotate(45 17 6)"/>',
   knife_stone: '<path d="M5 19l11-14 3 3-14 11z"/>',
   torch: '<path d="M12 3c2 2 3 3 3 5a3 3 0 0 1-6 0c0-1 1-2 1-3z"/><path d="M10 12h4l-1 9h-2z"/>',

@@ -21,10 +21,15 @@ export const RECIPES: Recipe[] = [
     result: { itemId: 'rope', count: 1 },
   },
   {
+    id: 'sharp_stone',
+    ingredients: [{ itemId: 'stone', count: 2 }],
+    result: { itemId: 'sharp_stone', count: 1 },
+  },
+  {
     id: 'axe_stone',
     ingredients: [
       { itemId: 'stick', count: 1 },
-      { itemId: 'stone', count: 1 },
+      { itemId: 'sharp_stone', count: 1 },
       { itemId: 'rope', count: 1 },
     ],
     result: { itemId: 'axe_stone', count: 1 },
@@ -49,7 +54,7 @@ export const RECIPES: Recipe[] = [
     id: 'club_wood',
     ingredients: [
       { itemId: 'log', count: 1 },
-      { itemId: 'fiber', count: 3 },
+      { itemId: 'fiber', count: 2 },
     ],
     result: { itemId: 'club_wood', count: 1 },
   },
@@ -100,7 +105,8 @@ export const RECIPES: Recipe[] = [
     id: 'knife_stone',
     ingredients: [
       { itemId: 'stick', count: 1 },
-      { itemId: 'stone', count: 2 },
+      { itemId: 'sharp_stone', count: 1 },
+      { itemId: 'fiber', count: 1 },
     ],
     result: { itemId: 'knife_stone', count: 1 },
   },
@@ -116,7 +122,7 @@ export const RECIPES: Recipe[] = [
     id: 'pickaxe_stone',
     ingredients: [
       { itemId: 'stick', count: 2 },
-      { itemId: 'stone', count: 2 },
+      { itemId: 'sharp_stone', count: 2 },
       { itemId: 'rope', count: 1 },
     ],
     result: { itemId: 'pickaxe_stone', count: 1 },
@@ -125,7 +131,7 @@ export const RECIPES: Recipe[] = [
     id: 'spear_wood',
     ingredients: [
       { itemId: 'stick', count: 2 },
-      { itemId: 'stone', count: 1 },
+      { itemId: 'sharp_stone', count: 1 },
       { itemId: 'fiber', count: 2 },
     ],
     result: { itemId: 'spear_wood', count: 1 },
@@ -153,6 +159,7 @@ export const RECIPES: Recipe[] = [
     ingredients: [
       { itemId: 'log', count: 2 },
       { itemId: 'hide', count: 1 },
+      { itemId: 'rope', count: 1 },
     ],
     result: { itemId: 'shield_wood', count: 1 },
   },

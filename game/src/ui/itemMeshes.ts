@@ -183,6 +183,14 @@ export function buildItemUnit(itemId: ItemId): THREE.Group {
       g.add(stone);
       break;
     }
+    case 'sharp_stone': {
+      const flake = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 4), mat(0x9d978a));
+      flake.rotation.z = -Math.PI / 2;
+      flake.scale.set(1, 0.45, 1);
+      flake.position.y = 0.025;
+      g.add(flake);
+      break;
+    }
     case 'berries': {
       const m = mat(0x8e3b6b, { rough: 0.6 });
       const offsets: Array<[number, number, number]> = [

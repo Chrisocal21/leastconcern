@@ -142,3 +142,15 @@ Effect on recipes:
 Built: clay (dig at lake bank, look straight down, E), resin (60 percent chance when a tree falls), bone (every animal kill), raw clay pot, clay pot (fired at a campfire with E), boiling now needs a clay pot, stew (campfire: cooked meat, 2 berries, boiled water), resin bandage, fish hook, bone needle (not used up), hide vest and helmet need the needle.
 
 Held back: charcoal and bone arrows (nothing uses them yet), resin in the torch (no burn-time system yet). Feather waits for birds.
+
+## 11. Tool realism pass (Dec 22, 2026)
+
+Rule: a hafted tool is a handle (stick or log), a head (sharp stone) and a binding (fiber or rope).
+
+New item: sharp stone, made from 2 stones struck together. Raw stone stays for fire rings and building.
+
+Changed: stone knife (1 stick, 1 sharp stone, 1 fiber), axe (1 stick, 1 sharp stone, 1 rope), pickaxe (2 stick, 2 sharp stone, 1 rope), spear (2 stick, 1 sharp stone, 2 fiber), club (1 log, 2 fiber), shield (2 log, 1 hide, 1 rope).
+
+Not changed: arrows (still raw stone; feathers wait for birds) and torch (resin needs a burn-time system).
+
+Approved story note: the resort has guns and ammo. Ammo is limited and grows by some after each raider attack. Not built.

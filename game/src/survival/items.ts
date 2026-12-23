@@ -8,7 +8,7 @@ export type ItemId =
   | 'meat_raw' | 'meat_cooked' | 'hide' | 'club_wood' | 'bow_wood' | 'arrow'
   | 'bandage' | 'hide_vest' | 'hide_helmet' | 'knife_stone' | 'torch' | 'shield_wood'
   | 'pickaxe_stone' | 'spear_wood'
-  | 'clay' | 'resin' | 'bone' | 'clay_pot_raw' | 'clay_pot' | 'stew' | 'fish_hook' | 'bone_needle';
+  | 'clay' | 'resin' | 'bone' | 'clay_pot_raw' | 'clay_pot' | 'stew' | 'fish_hook' | 'bone_needle' | 'sharp_stone';
 
 export interface ItemDef {
   id: ItemId;
@@ -80,6 +80,7 @@ export const ITEM_DEFS: Record<ItemId, ItemDef> = {
   stew: { id: 'stew', stack: 5, consumable: { hunger: 55, thirst: 15 } },
   fish_hook: { id: 'fish_hook', stack: 10 },
   bone_needle: { id: 'bone_needle', stack: 3 },
+  sharp_stone: { id: 'sharp_stone', stack: 30 },
 };
 
 /** Energy spent to absorb one enemy hit with the wooden shield raised. */

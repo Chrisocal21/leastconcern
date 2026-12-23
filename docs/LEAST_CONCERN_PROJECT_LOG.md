@@ -155,3 +155,5 @@ The Forge has not run the game or any of the parts.
 - Items and recipes list written (docs/ITEMS_AND_RECIPES.md). Rule: loot first, craft when it runs out.
 - Stage 1 built: clay, resin, bone, clay pot (fired in campfire), boiling in a pot, stew, resin bandage, fish hook, bone needle.
 - Next: playtest a night; resort loot comes with Phase 6.
+
+- Tool realism pass: new sharp stone item; knife, axe, pickaxe, spear, club and shield recipes changed (see ITEMS_AND_RECIPES section 11). Story: resort has guns, ammo grows after each attack (approved, not built).

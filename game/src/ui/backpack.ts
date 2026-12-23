@@ -77,6 +77,7 @@ const ITEM_ANCHORS: Partial<Record<ItemId, [number, number]>> = {
   clay_pot: [-0.8, 0.5],
   stew: [0.8, 0.5],
   fish_hook: [0, -0.42],
+  sharp_stone: [-0.3, -0.45],
   bone_needle: [1.0, 0.72],
   bow_wood: [-0.55, 0.3],
   arrow: [0.55, 0.3],

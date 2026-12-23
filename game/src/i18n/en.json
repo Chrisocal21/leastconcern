@@ -87,7 +87,8 @@
     "clay_pot": "Clay pot",
     "stew": "Hot stew",
     "fish_hook": "Fish hook",
-    "bone_needle": "Bone needle"
+    "bone_needle": "Bone needle",
+    "sharp_stone": "Sharp stone"
   },
 
   "animals": {
@@ -313,23 +314,24 @@
     "open": "K — recipe book",
     "recipes": {
       "rope": "Twist plant fiber together until it holds. Strong enough to lash things.",
-      "axe_stone": "A stone lashed to a stick with rope. Fells trees faster than bare hands.",
+      "axe_stone": "A sharp stone lashed to a stick with rope. Fells trees faster than bare hands.",
       "campfire_kit": "Sticks stacked over a ring of stones. Place it, then light it.",
       "container": "Two hides sewn together with fiber. Carries water.",
-      "club_wood": "A heavy log wrapped with fiber for grip. Slow, hard to ignore.",
+      "club_wood": "A heavy log with fiber wrapped round the grip. Slow, hard to ignore.",
       "bow_wood": "Two bent sticks and rope pulled tight. Needs arrows.",
       "arrows": "A stick with a stone point and fiber fletching. Makes three.",
       "bandage": "Fiber wrapped tight with sticky resin to keep a wound clean. Mends injuries.",
       "hide_vest": "Hides sewn together with a bone needle and rope. Takes some of every hit. The needle is kept.",
       "hide_helmet": "Hide sewn to the head with a bone needle. Light, takes some of every hit. The needle is kept.",
-      "knife_stone": "A sharp stone edge set in a stick. Cuts hide and meat.",
+      "knife_stone": "A sharp stone tied to a stick with fiber. Cuts hide and meat.",
       "torch": "Fiber wrapped round a stick. Burns for light.",
-      "shield_wood": "Logs bound together and covered in hide. Hold right-click to block.",
+      "shield_wood": "Logs lashed together with rope and covered in hide. Hold right-click to block.",
       "clay_pot_raw": "Three lumps of clay pressed into a pot. Still soft: fire it in a campfire to harden it.",
       "fish_hook": "A sliver of bone bent and tied with fiber. For fishing.",
       "bone_needle": "A bone filed to a point. Sews hide. Not used up.",
-      "pickaxe_stone": "A stone head lashed to a long handle. Breaks rock twice as fast and gives twice the stone. Hold it to use it.",
-      "spear_wood": "A sharpened stick with a stone point bound on. Hits harder than a club and reaches the same."
+      "sharp_stone": "Strike two stones together until one chips into a sharp edge.",
+      "pickaxe_stone": "Two sharp stones lashed to a long handle. Breaks rock twice as fast and gives twice the stone. Hold it to use it.",
+      "spear_wood": "A long stick with a sharp stone point bound on. Hits harder than a club and reaches the same."
     }
   },
   "backpack": {
