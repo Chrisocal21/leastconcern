@@ -1,0 +1,6 @@
+{
+  "installCommand": "corepack enable && cd game && pnpm install --frozen-lockfile",
+  "buildCommand": "cd game && pnpm build",
+  "outputDirectory": "game/dist",
+  "framework": null
+}
