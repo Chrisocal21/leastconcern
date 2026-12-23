@@ -11,6 +11,14 @@ export type BuildType =
   | 'foundation' | 'wall' | 'wall_door' | 'wall_window' | 'roof' | 'floor' | 'stairs'
   | 'chest' | 'bed';
 
+/** Workspaces and other placeables that come from kits (not the build menu). */
+export type StationType =
+  | 'garden_plot' | 'workbench' | 'drying_rack' | 'forge' | 'fish_trap'
+  | 'barricade' | 'electronics_bench' | 'radio';
+
+/** Every placed piece that is built from boxes (all but the campfire). */
+export type PieceType = BuildType | StationType;
+
 export const GRID = 3; // foundation edge length
 export const FOUNDATION_TOP = 0.3;
 export const WALL_HEIGHT = 2.6;
@@ -60,7 +68,18 @@ export const STRUCTURE_HP: Record<string, number> = {
   chest: 60,
   bed: 60,
   campfire: 50,
+  garden_plot: 80,
+  workbench: 120,
+  drying_rack: 60,
+  forge: 220,
+  fish_trap: 50,
+  barricade: 260,
+  electronics_bench: 120,
+  radio: 80,
 };
+
+/** Hollow Ones that strike a spiked barricade take this much damage back. */
+export const BARRICADE_SPIKE_DAMAGE = 14;
 
 /** Axis-aligned local collider boxes; rotated by the piece's rotY at spawn. */
 export interface ColliderBox {
@@ -68,7 +87,7 @@ export interface ColliderBox {
   offset: [number, number, number];
 }
 
-export const PIECE_COLLIDERS: Record<BuildType, ColliderBox[]> = {
+export const PIECE_COLLIDERS: Record<PieceType, ColliderBox[]> = {
   foundation: [{ half: [1.5, 0.15, 1.5], offset: [0, 0.15, 0] }],
   wall: [{ half: [1.5, 1.3, 0.09], offset: [0, 1.3, 0] }],
   wall_door: [
@@ -87,6 +106,14 @@ export const PIECE_COLLIDERS: Record<BuildType, ColliderBox[]> = {
   stairs: stairTreads(),
   chest: [{ half: [0.45, 0.35, 0.3], offset: [0, 0.35, 0] }],
   bed: [{ half: [0.55, 0.25, 1.05], offset: [0, 0.25, 0] }],
+  garden_plot: [{ half: [0.8, 0.12, 0.8], offset: [0, 0.12, 0] }],
+  workbench: [{ half: [0.8, 0.45, 0.4], offset: [0, 0.45, 0] }],
+  drying_rack: [{ half: [0.8, 0.7, 0.25], offset: [0, 0.7, 0] }],
+  forge: [{ half: [0.55, 0.6, 0.55], offset: [0, 0.6, 0] }],
+  fish_trap: [{ half: [0.45, 0.25, 0.3], offset: [0, 0.25, 0] }],
+  barricade: [{ half: [1.4, 0.6, 0.3], offset: [0, 0.6, 0] }],
+  electronics_bench: [{ half: [0.8, 0.45, 0.4], offset: [0, 0.45, 0] }],
+  radio: [{ half: [0.4, 0.45, 0.3], offset: [0, 0.45, 0] }],
 };
 
 /**
@@ -226,8 +253,19 @@ function mergeByColor(src: THREE.Group): THREE.Group {
   return out;
 }
 
+const STONE = 0x8b8578;
+const STONE_DARK = 0x6e6a60;
+const CLAY = 0xa4623a;
+const METAL = 0x5d6166;
+
+/** Lean a box: rotate about X then Z (used for stakes, rack legs, antennas). */
+function tilt(m: THREE.Mesh, rx: number, rz = 0): THREE.Mesh {
+  m.rotation.set(rx, 0, rz);
+  return m;
+}
+
 /** Piece origin: center of the footprint at its BASE (ground/platform level). */
-export function buildPieceMesh(type: BuildType): THREE.Group {
+export function buildPieceMesh(type: PieceType): THREE.Group {
   const g = new THREE.Group();
   switch (type) {
     case 'foundation': {
@@ -318,6 +356,86 @@ export function buildPieceMesh(type: BuildType): THREE.Group {
       const mattress = box(1.0, 0.14, 1.95, 0, 0.41, 0, 0xc9bfa5);
       g.add(mattress);
       g.add(box(0.85, 0.12, 0.4, 0, 0.5, -0.75, 0xe8e0cc)); // pillow
+      break;
+    }
+    case 'garden_plot': {
+      // A log frame filled with dark soil.
+      g.add(box(1.5, 0.12, 1.5, 0, 0.1, 0, 0x4a3524));
+      for (const s of [-1, 1]) {
+        g.add(box(1.7, 0.18, 0.12, 0, 0.12, s * 0.8, WOOD_DARK));
+        g.add(box(0.12, 0.18, 1.5, s * 0.8, 0.12, 0, WOOD_DARK));
+      }
+      break;
+    }
+    case 'workbench': {
+      g.add(box(1.6, 0.1, 0.8, 0, 0.85, 0)); // top
+      for (const [x, z] of [[-0.7, -0.32], [0.7, -0.32], [-0.7, 0.32], [0.7, 0.32]]) {
+        g.add(box(0.1, 0.8, 0.1, x, 0.4, z, WOOD_DARK));
+      }
+      g.add(box(1.4, 0.06, 0.6, 0, 0.25, 0, WOOD_DARK)); // lower shelf
+      g.add(box(0.22, 0.14, 0.18, 0.55, 0.97, 0.2, STONE_DARK)); // a vise block
+      g.add(box(0.4, 0.04, 0.12, -0.4, 0.92, -0.15, STONE)); // whetstone
+      break;
+    }
+    case 'drying_rack': {
+      // Two A-frames and crossbars with hide and meat strips hanging.
+      for (const x of [-0.75, 0.75]) {
+        g.add(tilt(box(0.07, 1.5, 0.07, x, 0.7, -0.18, WOOD_DARK), 0.25));
+        g.add(tilt(box(0.07, 1.5, 0.07, x, 0.7, 0.18, WOOD_DARK), -0.25));
+      }
+      g.add(box(1.6, 0.06, 0.06, 0, 1.35, 0, WOOD_DARK));
+      g.add(box(1.6, 0.05, 0.05, 0, 0.95, 0, WOOD_DARK));
+      for (let i = 0; i < 5; i++) {
+        g.add(box(0.12, 0.38, 0.02, -0.55 + i * 0.27, 1.14, 0, i % 2 ? 0x8a4a3a : 0xb39466));
+      }
+      break;
+    }
+    case 'forge': {
+      // A squat stone hearth sealed with clay, a chimney, and a glowing mouth.
+      g.add(box(1.0, 0.55, 1.0, 0, 0.28, 0, STONE));
+      g.add(box(0.85, 0.35, 0.85, 0, 0.72, 0, CLAY));
+      g.add(box(0.36, 0.5, 0.36, 0, 1.15, 0, CLAY));
+      g.add(box(0.4, 0.22, 0.06, 0, 0.42, 0.5, 0xff7a1a)); // embers
+      g.add(box(0.5, 0.08, 0.3, 0.75, 0.5, 0, STONE_DARK)); // anvil stone
+      break;
+    }
+    case 'fish_trap': {
+      // A woven stick cage, open at one end.
+      for (let i = 0; i < 6; i++) g.add(box(0.03, 0.45, 0.03, -0.38 + i * 0.15, 0.22, -0.25, WOOD_DARK));
+      for (let i = 0; i < 6; i++) g.add(box(0.03, 0.45, 0.03, -0.38 + i * 0.15, 0.22, 0.25, WOOD_DARK));
+      g.add(box(0.86, 0.03, 0.56, 0, 0.45, 0, WOOD));
+      g.add(box(0.86, 0.03, 0.56, 0, 0.02, 0, WOOD));
+      break;
+    }
+    case 'barricade': {
+      // Sharpened stakes leaning outward, lashed to two rails.
+      for (let i = 0; i < 9; i++) {
+        g.add(tilt(box(0.09, 1.5, 0.09, -1.2 + i * 0.3, 0.6, 0.1, WOOD_DARK), 0.55));
+        g.add(tilt(box(0.05, 0.18, 0.05, -1.2 + i * 0.3, 1.25, 0.47, 0xc9b48a), 0.55)); // pale cut tips
+      }
+      g.add(box(2.8, 0.1, 0.1, 0, 0.35, -0.1));
+      g.add(box(2.8, 0.1, 0.1, 0, 0.75, 0.1));
+      break;
+    }
+    case 'electronics_bench': {
+      g.add(box(1.6, 0.08, 0.8, 0, 0.85, 0, 0x4a4f55)); // metal-topped desk
+      for (const [x, z] of [[-0.7, -0.32], [0.7, -0.32], [-0.7, 0.32], [0.7, 0.32]]) {
+        g.add(box(0.08, 0.8, 0.08, x, 0.4, z, METAL));
+      }
+      g.add(box(0.36, 0.03, 0.26, -0.35, 0.905, 0, 0x2f6b3a)); // circuit board
+      g.add(box(0.3, 0.18, 0.2, 0.4, 0.98, -0.15, 0x2b2b2b)); // a gutted set
+      g.add(box(0.12, 0.08, 0.12, 0.1, 0.93, 0.2, 0xb87333)); // wire spool
+      break;
+    }
+    case 'radio': {
+      g.add(box(0.8, 0.06, 0.55, 0, 0.62, 0)); // small table
+      for (const [x, z] of [[-0.34, -0.22], [0.34, -0.22], [-0.34, 0.22], [0.34, 0.22]]) {
+        g.add(box(0.06, 0.6, 0.06, x, 0.3, z, WOOD_DARK));
+      }
+      g.add(box(0.46, 0.26, 0.26, 0, 0.78, 0, 0x2b2b2b)); // the set
+      g.add(box(0.36, 0.08, 0.02, 0, 0.8, 0.135, 0xd9c27a)); // dial
+      g.add(box(0.03, 1.4, 0.03, 0.3, 1.5, -0.1, METAL)); // antenna mast
+      g.add(box(0.5, 0.02, 0.02, 0.3, 2.1, -0.1, METAL));
       break;
     }
   }

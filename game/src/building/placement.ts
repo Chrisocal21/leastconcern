@@ -26,7 +26,7 @@ import type { System } from '../core/loop';
 import type { Terrain } from '../world/terrain';
 import type { PlayerController } from '../player/controller';
 import type { PlacedObject } from '../core/GameState';
-import type { ItemId } from '../survival/items';
+import { ITEM_DEFS, type ItemId, type KitPlaceable } from '../survival/items';
 import { canAfford } from '../survival/crafting';
 import { buildCampfireMesh } from './structures';
 import {
@@ -40,10 +40,14 @@ const MAX_SLOPE = 0.4;
 const MIN_HEIGHT = 0.5;
 
 const WALL_TYPES: ReadonlyArray<PlacedObject['type']> = ['wall', 'wall_door', 'wall_window'];
+/** Pieces furniture and workspaces may stand on or beside without counting as crowding. */
+const STRUCTURAL = new Set<PlacedObject['type']>([
+  'foundation', 'wall', 'wall_door', 'wall_window', 'roof', 'floor', 'stairs',
+]);
 
 export interface PlacementHudInfo {
   kind: 'menu' | 'ghost';
-  buildType: BuildType | 'campfire';
+  buildType: BuildType | KitPlaceable;
   valid: boolean;
   affordable: boolean;
 }
@@ -70,6 +74,7 @@ export class PlacementSystem implements System {
 
   private buildType: BuildType | null = null;
   private kitItem: ItemId | null = null;
+  private kitType: KitPlaceable = 'campfire';
   private ghost: THREE.Group | null = null;
   private ghostCache = new Map<string, { group: THREE.Group; mats: THREE.MeshStandardMaterial[] }>();
   private valid = false;
@@ -94,7 +99,7 @@ export class PlacementSystem implements System {
     if (this.active) {
       return {
         kind: 'ghost',
-        buildType: this.buildType ?? 'campfire',
+        buildType: this.buildType ?? this.kitType,
         valid: this.valid,
         affordable: this.affordable,
       };
@@ -102,12 +107,14 @@ export class PlacementSystem implements System {
     return null;
   }
 
-  /** Hotbar route: place a kit item (campfire). */
+  /** Hotbar route: place a kit item (campfire, workbench, forge...). */
   begin(kitItem: ItemId): void {
     this.cancel();
     this.kitItem = kitItem;
+    this.kitType = ITEM_DEFS[kitItem].placeable ?? 'campfire';
     this.active = true;
-    this.showGhost('campfire');
+    this.freeRotSteps = 0;
+    this.showGhost(this.kitType);
   }
 
   beginBuild(type: BuildType): void {
@@ -161,7 +168,7 @@ export class PlacementSystem implements System {
     }
     if (this.input.consumeKey('KeyR')) this.freeRotSteps++;
 
-    const t = this.buildType ? this.computeBuildGhost(this.buildType) : this.computeCampfireGhost();
+    const t = this.buildType ? this.computeBuildGhost(this.buildType) : this.computeKitGhost(this.kitType);
     this.valid = t.valid;
     this.affordable = this.buildType
       ? canAfford(this.bus.state, buildDefFor(this.buildType).cost)
@@ -171,7 +178,7 @@ export class PlacementSystem implements System {
       this.ghost.position.set(t.x, t.y, t.z);
       this.ghost.rotation.y = t.rotY;
       const ok = this.valid && this.affordable;
-      const entry = this.ghostCache.get(this.buildType ?? 'campfire');
+      const entry = this.ghostCache.get(this.buildType ?? this.kitType);
       if (entry) for (const m of entry.mats) m.color.setHex(ok ? 0x3fae5a : 0xc0392b);
     }
 
@@ -186,7 +193,7 @@ export class PlacementSystem implements System {
       if (!canAfford(this.bus.state, buildDefFor(this.buildType).cost)) this.cancel();
     } else if (this.kitItem) {
       this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: this.kitItem, count: 1 });
-      this.bus.dispatch({ type: 'PLACE_OBJECT', objectType: 'campfire', pos: [t.x, t.y, t.z], rotY: t.rotY });
+      this.bus.dispatch({ type: 'PLACE_OBJECT', objectType: this.kitType, pos: [t.x, t.y, t.z], rotY: t.rotY });
       this.cancel();
     }
   }
@@ -232,6 +239,18 @@ export class PlacementSystem implements System {
     return { x: tx, y, z: tz, rotY: this.player.yaw, valid };
   }
 
+  /** Kits: the campfire on open ground, a fish trap in the shallows, the rest like furniture. */
+  private computeKitGhost(type: KitPlaceable): GhostTransform {
+    if (type === 'campfire') return this.computeCampfireGhost();
+    if (type === 'fish_trap') {
+      const { tx, tz } = this.targetPoint();
+      const y = this.terrain.heightAt(tx, tz);
+      return { x: tx, y, z: tz, rotY: this.player.yaw, valid: y < 0.1 && y > -1.2 };
+    }
+    const { tx, tz } = this.targetPoint();
+    return this.furnitureGhost(type === 'barricade' ? 1.8 : 1.3, tx, tz);
+  }
+
   private computeBuildGhost(type: BuildType): GhostTransform {
     const { tx, tz } = this.targetPoint();
     switch (type) {
@@ -249,16 +268,15 @@ export class PlacementSystem implements System {
         return this.stairsGhost(tx, tz);
       case 'chest':
       case 'bed':
-        return this.furnitureGhost(type, tx, tz);
+        return this.furnitureGhost(type === 'bed' ? 1.4 : 0.9, tx, tz);
     }
   }
 
-  /** Chest/bed: sit on a platform (any storey) when one is underneath, else on flat ground. */
-  private furnitureGhost(type: 'chest' | 'bed', tx: number, tz: number): GhostTransform {
+  /** Chest/bed/workspaces: sit on a platform (any storey) when one is underneath, else on flat ground. */
+  private furnitureGhost(radius: number, tx: number, tz: number): GhostTransform {
     const rotY = this.player.yaw + (this.freeRotSteps % 4) * (Math.PI / 2);
-    const radius = type === 'bed' ? 1.4 : 0.9;
     const crowdedAt = (y: number) => this.bus.state.world.placedObjects.some(
-      (o) => (o.type === 'chest' || o.type === 'bed' || o.type === 'campfire') &&
+      (o) => !STRUCTURAL.has(o.type) &&
         Math.hypot(o.pos[0] - tx, o.pos[2] - tz) < radius && Math.abs(o.pos[1] - y) < 1.5,
     );
     let best: Platform | null = null;
@@ -427,7 +445,7 @@ export class PlacementSystem implements System {
 
   // ---------- ghost visuals ----------
 
-  private showGhost(key: BuildType | 'campfire'): void {
+  private showGhost(key: BuildType | KitPlaceable): void {
     let entry = this.ghostCache.get(key);
     if (!entry) {
       const group = key === 'campfire' ? buildCampfireMesh(true) : buildPieceMesh(key);

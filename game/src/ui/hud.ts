@@ -15,7 +15,7 @@ import { xpForNextLevel, MAX_LEVEL } from '../survival/quests';
 import { getHotbarStacks } from '../survival/crafting';
 import type { InteractionTarget } from '../player/interaction';
 import type { PlacementHudInfo } from '../building/placement';
-import { BUILD_DEFS, buildDefFor } from '../building/pieces';
+import { BUILD_DEFS, buildDefFor, type BuildType } from '../building/pieces';
 import { canAfford, countItem } from '../survival/crafting';
 import { ITEM_DEFS, armorDamageFactor, WEAPON_DAMAGE, BARE_HANDS_DAMAGE } from '../survival/items';
 import { AUTOSAVE_SLOT, listSaves } from '../save/persistence';
@@ -554,9 +554,16 @@ export class Hud {
     if (placement?.kind === 'menu') return '';
     if (placement?.kind === 'ghost') {
       if (placement.buildType === 'campfire') return STRINGS.prompts.place;
-      const def = buildDefFor(placement.buildType);
+      if (!BUILD_DEFS.some((d) => d.type === placement.buildType)) {
+        // A workspace kit from the hotbar.
+        const kit = placement.buildType as keyof typeof STRINGS.stations;
+        let text = `${STRINGS.stations[kit]} · ${STRINGS.prompts.place} · R — ${STRINGS.prompts.rotate}`;
+        if (!placement.valid) text += ` — ${kit === 'fish_trap' ? STRINGS.prompts.needShallows : STRINGS.prompts.noRoom}`;
+        return text;
+      }
+      const def = buildDefFor(placement.buildType as BuildType);
       const cost = def.cost.map((c) => `${c.count}× ${STRINGS.items[c.itemId]}`).join(', ');
-      let text = `${STRINGS.build.pieces[placement.buildType]} · ${STRINGS.build.cost} ${cost} · ${STRINGS.build.ghostControls}`;
+      let text = `${STRINGS.build.pieces[def.type]} · ${STRINGS.build.cost} ${cost} · ${STRINGS.build.ghostControls}`;
       if (!placement.affordable) text += ` — ${STRINGS.build.missingMaterials}`;
       else if (!placement.valid && placement.buildType !== 'foundation') {
         text += ` — ${STRINGS.build.needsSocket}`;
@@ -597,6 +604,25 @@ export class Hud {
       case 'piece':
         if (target.damaged) return `E — ${STRINGS.prompts.repair} · ${STRINGS.prompts.demolish}`;
         return STRINGS.prompts.demolish;
+      case 'station': {
+        const name = STRINGS.stations[target.station as keyof typeof STRINGS.stations] ?? '';
+        if (target.damaged) return `${name} · E — ${STRINGS.prompts.repairKit} · ${STRINGS.prompts.demolish}`;
+        const hint = target.station === 'barricade' ? STRINGS.prompts.barricade : STRINGS.prompts.workspace;
+        return `${name} · ${hint} · ${STRINGS.prompts.demolish}`;
+      }
+      case 'garden':
+        if (target.ready) return `E — ${STRINGS.prompts.harvestPlot} ${STRINGS.items[target.crop!]} · ${STRINGS.prompts.demolish}`;
+        if (target.crop) return `${STRINGS.prompts.growing} ${STRINGS.items[target.crop]} · ${STRINGS.prompts.demolish}`;
+        if (target.canPlant) return `E — ${STRINGS.prompts.plant} ${STRINGS.items[target.canPlant]} · ${STRINGS.prompts.demolish}`;
+        return `${STRINGS.stations.garden_plot} · ${STRINGS.prompts.needSeeds} · ${STRINGS.prompts.demolish}`;
+      case 'trap':
+        return target.fish > 0
+          ? `E — ${STRINGS.prompts.emptyTrap} (${target.fish}) · ${STRINGS.prompts.demolish}`
+          : `${STRINGS.stations.fish_trap} · ${STRINGS.prompts.trapWaiting} · ${STRINGS.prompts.demolish}`;
+      case 'radio':
+        return `E — ${STRINGS.prompts.radio} · ${STRINGS.prompts.demolish}`;
+      case 'fish':
+        return target.casting ? STRINGS.prompts.waitingBite : `E/${STRINGS.keys.click} — ${STRINGS.prompts.cast}`;
       case 'harvest': {
         if (target.missingItem) return `${STRINGS.prompts.hold} ${STRINGS.items[target.missingItem]}`;
         const progress = target.hp > 1 ? ` (${target.hits}/${target.hp})` : '';

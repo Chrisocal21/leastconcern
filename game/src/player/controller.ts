@@ -9,6 +9,8 @@ import type { Input } from '../core/input';
 import type { ActionBus } from '../core/actions';
 import type { System } from '../core/loop';
 import { cheats } from '../dev/cheats';
+import { hasItem } from '../survival/crafting';
+import { ISLAND_SIZE, SEA_LEVEL } from '../world/terrain';
 
 const WALK_SPEED = 4.4;
 const RUN_SPEED = 7.2;
@@ -22,10 +24,22 @@ const MAX_PITCH = Math.PI / 2 - 0.05;
 
 /** Ground this far below the waterline (m) is too deep to walk into. */
 const WADE_LIMIT = -1.3;
+/** Deeper than this you float: on a raft (paddle held) or swimming slowly. */
+const FLOAT_DEPTH = -1.1;
+/** Capsule center above the water while floating (feet just above the surface). */
+const FLOAT_CENTER = SEA_LEVEL + 0.15 + CAPSULE_HALF_HEIGHT + CAPSULE_RADIUS;
+const SWIM_FACTOR = 0.45;
+const SAIL_FACTOR = 1.6;
+/** Rafts turn back this far from the island center. */
+const RAFT_RANGE = ISLAND_SIZE * 0.8;
 
 export class PlayerController implements System {
   yaw = 0;
   pitch = 0;
+  /** True while floating on the raft (main shows the raft mesh under the player). */
+  onRaft = false;
+  /** True while in deep water, on a raft or swimming. */
+  floating = false;
   /** True while actually running (moving + Shift + energy left) — drains energy. */
   isSprinting = false;
   /** Mouse-look multiplier from the settings menu. */
@@ -90,16 +104,25 @@ export class PlayerController implements System {
     const wantSprint = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
     const canSprint = this.bus.state.survival.energy > 2;
     const flying = cheats.fly;
-    const speed = (wantSprint && canSprint ? RUN_SPEED : WALK_SPEED) * cheats.speed * (flying ? 1.6 : 1);
+    // Afloat: a raft with the paddle held goes anywhere near the island; without one you swim.
+    const st = this.bus.state;
+    const p = this.body.translation();
+    const groundHere = this.groundHeight ? this.groundHeight(p.x, p.z) : 0;
+    const rafting = hasItem(st, 'raft') && st.player.equippedWeapon === 'paddle';
+    this.floating = !flying && groundHere < FLOAT_DEPTH;
+    this.onRaft = this.floating && rafting;
+    const waterFactor = !this.floating ? 1 : this.onRaft ? (hasItem(st, 'sail') ? SAIL_FACTOR : 1) : SWIM_FACTOR;
+    const speed = (wantSprint && canSprint && !this.floating ? RUN_SPEED : WALK_SPEED)
+      * cheats.speed * (flying ? 1.6 : 1) * waterFactor;
     const move = new THREE.Vector3(strafe, 0, -forward);
-    this.isSprinting = wantSprint && canSprint && move.lengthSq() > 0;
+    this.isSprinting = wantSprint && canSprint && !this.floating && move.lengthSq() > 0;
     if (move.lengthSq() > 0) {
       move.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw).multiplyScalar(speed * dt);
     }
 
     // The sea is deep past a certain point: stop at the water's edge (waist deep).
     // Try to slide along the shore instead of stopping dead.
-    if (!flying && this.groundHeight && (move.x !== 0 || move.z !== 0)) {
+    if (!flying && !rafting && this.groundHeight && (move.x !== 0 || move.z !== 0)) {
       const p0 = this.body.translation();
       const here = this.groundHeight(p0.x, p0.z);
       const blocked = (dx: number, dz: number) => {
@@ -113,7 +136,17 @@ export class PlayerController implements System {
       }
     }
 
-    if (flying) {
+    // The raft stays near the island: no paddling out of the world.
+    if (rafting && Math.hypot(p.x + move.x, p.z + move.z) > RAFT_RANGE) {
+      move.x = 0;
+      move.z = 0;
+    }
+
+    if (this.floating) {
+      // Bob on the surface: no gravity, no jumping.
+      this.velocityY = 0;
+      move.y = FLOAT_CENTER - p.y;
+    } else if (flying) {
       const up = (locked && input.isDown('Space') ? 1 : 0)
         - (locked && (input.isDown('KeyC') || input.isDown('ControlLeft')) ? 1 : 0);
       this.velocityY = 0;

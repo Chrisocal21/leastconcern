@@ -7,21 +7,27 @@
 import type { ActionBus } from '../core/actions';
 import { countItem } from '../survival/crafting';
 import { KNOWLEDGE, knownEntries, type KnowledgeEntry } from '../survival/knowledge';
+import { TRADES, tradeLevel, tradeProgress } from '../survival/trades';
+import type { GameState } from '../core/GameState';
 import { icon } from './icons';
 import { STRINGS } from '../i18n';
 
 /** Icon, title, how-to text, materials and footer for either kind of entry. */
-function describe(e: KnowledgeEntry, uses: number) {
+function describe(e: KnowledgeEntry, state: GameState) {
   const K = STRINGS.knowledge;
+  const known = state.knowledge[e.id];
+  const uses = known?.uses ?? 0;
   if (e.kind === 'recipe') {
     const r = e.recipe;
+    const where = r.station ? STRINGS.stationNames[r.station] : STRINGS.knowledge.onTarp;
     return {
       icon: r.result.itemId,
       title: `${STRINGS.items[r.result.itemId]}${r.result.count > 1 ? ` ×${r.result.count}` : ''}`,
       text: (K.recipes as Record<string, string>)[r.id] ?? '',
+      sub: `${STRINGS.trades.names[r.trade]} ${r.level} · ${where}`,
       mats: r.ingredients,
       matsLabel: K.needs,
-      foot: `${K.learnedBy} · ${K.madeTimes} ${uses}×`,
+      foot: known?.fromManual && uses === 0 ? K.learnedFromManual : `${K.learnedBy} · ${K.madeTimes} ${uses}×`,
     };
   }
   const t = e.def.type;
@@ -29,6 +35,7 @@ function describe(e: KnowledgeEntry, uses: number) {
     icon: t as string,
     title: STRINGS.build.pieces[t],
     text: (K.structures as Record<string, string>)[t] ?? '',
+    sub: '',
     mats: e.def.cost,
     matsLabel: K.cost,
     foot: K.knownFromStart,
@@ -108,7 +115,7 @@ export class RecipeBook {
     const entry = KNOWLEDGE.find((e) => e.id === this.selected);
 
     const row = (e: KnowledgeEntry) => {
-      const d = describe(e, state.knowledge[e.id]?.uses ?? 0);
+      const d = describe(e, state);
       return `<button class="rb-item${e.id === this.selected ? ' sel' : ''}" data-id="${e.id}">
         ${icon(d.icon)}<span>${d.title}</span></button>`;
     };
@@ -120,7 +127,7 @@ export class RecipeBook {
 
     let page = `<div class="rb-empty">${K.pickEntry}</div>`;
     if (entry && known.includes(entry)) {
-      const d = describe(entry, state.knowledge[entry.id]?.uses ?? 0);
+      const d = describe(entry, state);
       const mats = d.mats
         .map((i) => {
           const have = countItem(state, i.itemId);
@@ -131,13 +138,23 @@ export class RecipeBook {
         .join('');
       page = `
         <div class="rb-head">${icon(d.icon, 'ic rb-big')}<h3>${d.title}</h3></div>
+        ${d.sub ? `<div class="rb-sub">${d.sub}</div>` : ''}
         <p class="rb-text">${d.text}</p>
         <h4>${d.matsLabel}</h4>
         <div class="rb-mats">${mats}</div>
         <div class="rb-foot">${d.foot}</div>`;
     }
 
+    // Skills: every trade, its level and progress to the next.
+    const skills = TRADES.map((t) => {
+      const lvl = tradeLevel(state, t);
+      const pct = Math.round(tradeProgress(state, t) * 100);
+      return `<div class="rb-skill" title="${STRINGS.trades.blurbs[t]}"><span>${STRINGS.trades.names[t]}</span>
+        <b>${lvl}</b><i><em style="width:${pct}%"></em></i></div>`;
+    }).join('');
+
     this.el.innerHTML = `
+      <div class="rb-skills">${skills}</div>
       <div class="rb-top"><h2>${K.title}</h2>
         <span class="rb-count">${known.filter((e) => e.kind === 'recipe').length} ${K.discovered}</span></div>
       <div class="rb-body"><div class="rb-list">${list}</div><div class="rb-page">${page}</div></div>

@@ -8,7 +8,22 @@ export type ItemId =
   | 'meat_raw' | 'meat_cooked' | 'hide' | 'club_wood' | 'bow_wood' | 'arrow'
   | 'bandage' | 'hide_vest' | 'hide_helmet' | 'knife_stone' | 'torch' | 'shield_wood'
   | 'pickaxe_stone' | 'spear_wood'
-  | 'clay' | 'resin' | 'bone' | 'clay_pot_raw' | 'clay_pot' | 'stew' | 'fish_hook' | 'bone_needle' | 'sharp_stone';
+  | 'clay' | 'resin' | 'bone' | 'clay_pot_raw' | 'clay_pot' | 'stew' | 'fish_hook' | 'bone_needle' | 'sharp_stone'
+  // Trades pass (Dec 22, 2026): food, medicine, metal, salvage, tools, workspaces.
+  | 'herbs' | 'berry_seeds' | 'fish_raw' | 'fish_cooked' | 'dried_fish' | 'jerky' | 'hearty_meal'
+  | 'herbal_tea' | 'herbal_salve' | 'cloth_bandage' | 'medkit'
+  | 'charcoal' | 'iron_ore' | 'iron_ingot' | 'nails' | 'plank'
+  | 'scrap_metal' | 'cloth' | 'copper_wire' | 'circuit_board' | 'battery'
+  | 'battery_bank' | 'antenna' | 'solder_kit' | 'leather' | 'leather_vest'
+  | 'hammer_stone' | 'fishing_rod' | 'axe_iron' | 'pickaxe_iron' | 'knife_iron' | 'machete'
+  | 'repair_kit' | 'raft' | 'paddle' | 'sail'
+  | 'garden_plot_kit' | 'workbench_kit' | 'drying_rack_kit' | 'forge_kit' | 'fish_trap_kit'
+  | 'barricade_kit' | 'electronics_bench_kit' | 'radio_kit';
+
+/** Placed things a kit item turns into (campfire plus the workspaces). */
+export type KitPlaceable =
+  | 'campfire' | 'garden_plot' | 'workbench' | 'drying_rack' | 'forge' | 'fish_trap'
+  | 'barricade' | 'electronics_bench' | 'radio';
 
 export interface ItemDef {
   id: ItemId;
@@ -27,7 +42,7 @@ export interface ItemDef {
     returnsItem?: ItemId;
   };
   /** Hotbar key starts placement mode for this structure instead of consuming. */
-  placeable?: 'campfire';
+  placeable?: KitPlaceable;
   /**
    * Passive armor: incoming enemy damage is multiplied by this factor while
    * the item is carried (0.75 = −25%). Factors of different pieces stack
@@ -81,13 +96,87 @@ export const ITEM_DEFS: Record<ItemId, ItemDef> = {
   fish_hook: { id: 'fish_hook', stack: 10 },
   bone_needle: { id: 'bone_needle', stack: 3 },
   sharp_stone: { id: 'sharp_stone', stack: 30 },
+  // Food
+  herbs: { id: 'herbs', stack: 30 },
+  berry_seeds: { id: 'berry_seeds', stack: 30 },
+  fish_raw: { id: 'fish_raw', stack: 12, consumable: { hunger: 8, sickChance: 0.35 } },
+  fish_cooked: { id: 'fish_cooked', stack: 12, consumable: { hunger: 30 } },
+  dried_fish: { id: 'dried_fish', stack: 20, consumable: { hunger: 26, thirst: -4 } },
+  jerky: { id: 'jerky', stack: 20, consumable: { hunger: 32, thirst: -4, energy: 5 } },
+  hearty_meal: { id: 'hearty_meal', stack: 5, consumable: { hunger: 65, energy: 20 } },
+  // Medicine
+  herbal_tea: { id: 'herbal_tea', stack: 3, consumable: { thirst: 40, health: 10, returnsItem: 'container_empty' } },
+  herbal_salve: { id: 'herbal_salve', stack: 5, consumable: { health: 20 } },
+  cloth_bandage: { id: 'cloth_bandage', stack: 5, consumable: { health: 50 } },
+  medkit: { id: 'medkit', stack: 3, consumable: { health: 85 } },
+  // Metal and salvage
+  charcoal: { id: 'charcoal', stack: 30 },
+  iron_ore: { id: 'iron_ore', stack: 30 },
+  iron_ingot: { id: 'iron_ingot', stack: 20 },
+  nails: { id: 'nails', stack: 60 },
+  plank: { id: 'plank', stack: 30 },
+  scrap_metal: { id: 'scrap_metal', stack: 30 },
+  cloth: { id: 'cloth', stack: 20 },
+  copper_wire: { id: 'copper_wire', stack: 20 },
+  circuit_board: { id: 'circuit_board', stack: 10 },
+  battery: { id: 'battery', stack: 10 },
+  battery_bank: { id: 'battery_bank', stack: 2 },
+  antenna: { id: 'antenna', stack: 2 },
+  solder_kit: { id: 'solder_kit', stack: 1 },
+  leather: { id: 'leather', stack: 20 },
+  leather_vest: { id: 'leather_vest', stack: 1, armor: { damageFactor: 0.65 } },
+  // Tools and weapons
+  hammer_stone: { id: 'hammer_stone', stack: 1 },
+  fishing_rod: { id: 'fishing_rod', stack: 1 },
+  axe_iron: { id: 'axe_iron', stack: 1 },
+  pickaxe_iron: { id: 'pickaxe_iron', stack: 1 },
+  knife_iron: { id: 'knife_iron', stack: 1 },
+  machete: { id: 'machete', stack: 1 },
+  repair_kit: { id: 'repair_kit', stack: 5 },
+  // Boats
+  raft: { id: 'raft', stack: 1 },
+  paddle: { id: 'paddle', stack: 1 },
+  sail: { id: 'sail', stack: 1 },
+  // Workspaces and placeables (a kit becomes the real thing when placed)
+  garden_plot_kit: { id: 'garden_plot_kit', stack: 3, placeable: 'garden_plot' },
+  workbench_kit: { id: 'workbench_kit', stack: 1, placeable: 'workbench' },
+  drying_rack_kit: { id: 'drying_rack_kit', stack: 2, placeable: 'drying_rack' },
+  forge_kit: { id: 'forge_kit', stack: 1, placeable: 'forge' },
+  fish_trap_kit: { id: 'fish_trap_kit', stack: 3, placeable: 'fish_trap' },
+  barricade_kit: { id: 'barricade_kit', stack: 6, placeable: 'barricade' },
+  electronics_bench_kit: { id: 'electronics_bench_kit', stack: 1, placeable: 'electronics_bench' },
+  radio_kit: { id: 'radio_kit', stack: 1, placeable: 'radio' },
 };
+
+/** The kit that builds each placeable (refunded when a workspace is pulled down). */
+export const KIT_FOR: Record<KitPlaceable, ItemId> = {
+  campfire: 'campfire_kit',
+  garden_plot: 'garden_plot_kit',
+  workbench: 'workbench_kit',
+  drying_rack: 'drying_rack_kit',
+  forge: 'forge_kit',
+  fish_trap: 'fish_trap_kit',
+  barricade: 'barricade_kit',
+  electronics_bench: 'electronics_bench_kit',
+  radio: 'radio_kit',
+};
+
+export const AXES: ItemId[] = ['axe_stone', 'axe_iron'];
+export const PICKAXES: ItemId[] = ['pickaxe_stone', 'pickaxe_iron'];
+export const KNIVES: ItemId[] = ['knife_stone', 'knife_iron', 'machete'];
+
+/** Hits a held tool lands on its material: iron counts more than stone. */
+export function toolPower(itemId: ItemId | null): number {
+  return itemId === 'axe_iron' || itemId === 'pickaxe_iron' ? 3 : 2;
+}
 
 /** Energy spent to absorb one enemy hit with the wooden shield raised. */
 export const BLOCK_ENERGY_COST = 6;
 
-/** Weapon whose skinning bonus doubles hide dropped from a kill. */
-export const SKINNING_KNIFE: ItemId = 'knife_stone';
+/** Held blade whose skinning bonus doubles hide dropped from a kill. */
+export function isSkinningBlade(itemId: ItemId | null): boolean {
+  return !!itemId && KNIVES.includes(itemId);
+}
 
 /**
  * Combined incoming-damage multiplier from all armor pieces carried (each
@@ -108,7 +197,11 @@ export const ARROW_SPEED = 30;
 
 /** Melee damage by best weapon in inventory (checked in this order). */
 export const WEAPON_DAMAGE: Array<{ itemId: ItemId; damage: number }> = [
+  { itemId: 'axe_iron', damage: 40 },
+  { itemId: 'machete', damage: 38 },
   { itemId: 'axe_stone', damage: 30 },
+  { itemId: 'pickaxe_iron', damage: 22 },
+  { itemId: 'knife_iron', damage: 20 },
   { itemId: 'spear_wood', damage: 24 },
   { itemId: 'club_wood', damage: 20 },
   { itemId: 'pickaxe_stone', damage: 16 },
@@ -116,17 +209,15 @@ export const WEAPON_DAMAGE: Array<{ itemId: ItemId; damage: number }> = [
 ];
 export const BARE_HANDS_DAMAGE = 8;
 
-/** Held pickaxe: each hit on a rock counts double, and a rock gives double stone. */
-export const PICKAXE: ItemId = 'pickaxe_stone';
 
 /** Equippable weapons: melee list + the bow (ranged, handled separately). */
 export function isWeapon(itemId: ItemId): boolean {
   return itemId === 'bow_wood' || WEAPON_DAMAGE.some((w) => w.itemId === itemId);
 }
 
-/** Held in-hand via the hotbar: weapons + the torch (light tool, no combat role). */
+/** Held in-hand via the hotbar: weapons, the torch, the fishing rod and the paddle. */
 export function isEquippable(itemId: ItemId): boolean {
-  return isWeapon(itemId) || itemId === 'torch';
+  return isWeapon(itemId) || itemId === 'torch' || itemId === 'fishing_rod' || itemId === 'paddle';
 }
 
 /**
@@ -142,17 +233,19 @@ export interface HarvestRule {
   /** Hits needed before the object breaks and drops loot. */
   hp: number;
   loot: Array<{ itemId: ItemId; count: number }>;
-  /** Tool that must be somewhere in the inventory to harvest this. */
-  requiresItem?: ItemId;
+  /** One of these tools must be HELD to harvest this (the first is named in the prompt). */
+  requiresAny?: ItemId[];
 }
 
 /** What each world-object kind yields when harvested (LORE/PLAN Phase 2). */
-export const HARVEST_RULES: Record<'tree' | 'rock' | 'bush', HarvestRule> = {
+export const HARVEST_RULES: Record<'tree' | 'rock' | 'bush' | 'junk', HarvestRule> = {
   tree: {
     hp: 4,
     loot: [{ itemId: 'log', count: 4 }, { itemId: 'stick', count: 2 }],
-    requiresItem: 'axe_stone',
+    requiresAny: AXES,
   },
+  // Junk piles: the extra finds are rolled in interaction.ts (salvageRoll).
+  junk: { hp: 2, loot: [{ itemId: 'scrap_metal', count: 1 }] },
   rock: { hp: 3, loot: [{ itemId: 'stone', count: 2 }] },
   bush: {
     hp: 1,

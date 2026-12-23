@@ -17,9 +17,13 @@ import type { AnimalSystem, AnimalKind } from '../enemies/animals';
 import type { HollowSystem } from '../enemies/hollows';
 import type { PlayerController } from './controller';
 import {
-  BARE_HANDS_DAMAGE, HARVEST_RULES, PICKAXE, ITEM_DEFS, WEAPON_DAMAGE, isEquippable, type ItemId,
+  BARE_HANDS_DAMAGE, HARVEST_RULES, PICKAXES, ITEM_DEFS, WEAPON_DAMAGE, isEquippable, toolPower, type ItemId,
 } from '../survival/items';
 import { countItem, getHotbarStacks, hasItem } from '../survival/crafting';
+import { CROPS, GROW_DAYS, TRAP_MAX_FISH } from '../core/actions';
+import { PRACTICE_XP, TRADES, biteTime, healFactor, tradeLevel, type TradeId } from '../survival/trades';
+import type { PlacedObjectType } from '../core/GameState';
+import { SEA_LEVEL } from '../world/terrain';
 import { meleeBonus } from '../survival/quests';
 import type { ArrowSystem } from './archery';
 import { STRINGS } from '../i18n';
@@ -59,7 +63,28 @@ export type InteractionTarget =
   | { kind: 'bed'; id: string }
   /** Plain structural piece (wall/foundation/roof) — repair/demolish. */
   | { kind: 'piece'; id: string; damaged: boolean }
+  /** A workspace (workbench, forge...) or barricade: names itself, mends with a repair kit. */
+  | { kind: 'station'; id: string; station: PlacedObjectType; damaged: boolean }
+  | { kind: 'garden'; id: string; crop: ItemId | null; ready: boolean; canPlant: ItemId | null }
+  | { kind: 'trap'; id: string; fish: number }
+  | { kind: 'radio'; id: string }
+  /** Water in front of a held fishing rod. */
+  | { kind: 'fish'; casting: boolean }
   | null;
+
+/** Odds of each extra find in a junk pile (scrap metal always comes). */
+const SALVAGE: Array<{ itemId: ItemId; chance: number; min: number; max: number }> = [
+  { itemId: 'cloth', chance: 0.55, min: 1, max: 2 },
+  { itemId: 'copper_wire', chance: 0.4, min: 1, max: 2 },
+  { itemId: 'nails', chance: 0.3, min: 2, max: 5 },
+  { itemId: 'battery', chance: 0.25, min: 1, max: 1 },
+  { itemId: 'circuit_board', chance: 0.15, min: 1, max: 1 },
+];
+/** Chance a junk pile holds a readable manual. */
+const MANUAL_CHANCE = 0.16;
+const CATCH_CHANCE = 0.75;
+/** Walk this far from where you cast and the line comes in. */
+const CAST_LEASH = 2.5;
 
 export class InteractionSystem implements System {
   /** What the crosshair is pointing at — read by the HUD for the prompt. */
@@ -80,6 +105,9 @@ export class InteractionSystem implements System {
 
   private cooldown = 0;
   private bufferedPress = 0;
+  private castTimer = 0;
+  private castX = 0;
+  private castZ = 0;
   private eye = new THREE.Vector3();
   private dir = new THREE.Vector3();
 
@@ -111,6 +139,7 @@ export class InteractionSystem implements System {
     }
 
     this.cooldown = Math.max(0, this.cooldown - dt);
+    this.updateCast(dt);
     this.target = this.findTarget();
 
     const [px, , pz] = this.bus.state.player.pos;
@@ -165,8 +194,70 @@ export class InteractionSystem implements System {
     this.cooldown = HIT_COOLDOWN;
   }
 
+  /** A cast line waits for a bite; walking off or putting the rod away reels it in. */
+  private updateCast(dt: number): void {
+    if (this.castTimer <= 0) return;
+    const s = this.bus.state;
+    const [px, , pz] = s.player.pos;
+    if (s.player.equippedWeapon !== 'fishing_rod' || Math.hypot(px - this.castX, pz - this.castZ) > CAST_LEASH) {
+      this.castTimer = 0;
+      this.onNotify?.(STRINGS.toasts.reeledIn);
+      return;
+    }
+    this.castTimer -= dt;
+    if (this.castTimer > 0) return;
+    this.castTimer = 0;
+    if (Math.random() < CATCH_CHANCE) {
+      this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'fish_raw', count: 1 });
+      this.bus.dispatch({ type: 'GAIN_TRADE_XP', trade: 'fishing', amount: PRACTICE_XP.fish });
+      this.onNotify?.(STRINGS.toasts.caught);
+    } else {
+      this.onNotify?.(STRINGS.toasts.gotAway);
+    }
+  }
+
   private act(target: NonNullable<InteractionTarget>): void {
     switch (target.kind) {
+      case 'fish': {
+        if (target.casting) return;
+        const [px, , pz] = this.bus.state.player.pos;
+        this.castX = px;
+        this.castZ = pz;
+        this.castTimer = biteTime(this.bus.state) * (0.7 + Math.random() * 0.6);
+        this.onSwing?.();
+        this.onNotify?.(STRINGS.toasts.cast);
+        break;
+      }
+      case 'garden':
+        if (target.ready) {
+          this.bus.dispatch({ type: 'HARVEST_PLOT', objectId: target.id });
+          this.onNotify?.(STRINGS.toasts.harvested);
+        } else if (!target.crop && target.canPlant) {
+          this.bus.dispatch({ type: 'PLANT', objectId: target.id, crop: target.canPlant });
+          this.onNotify?.(STRINGS.toasts.planted);
+        } else {
+          return;
+        }
+        break;
+      case 'trap':
+        if (target.fish <= 0) {
+          this.onNotify?.(STRINGS.toasts.trapEmpty);
+          return;
+        }
+        this.bus.dispatch({ type: 'COLLECT_TRAP', objectId: target.id });
+        break;
+      case 'radio':
+        this.onNotify?.(STRINGS.toasts.radioStatic);
+        break;
+      case 'station':
+        if (!target.damaged) return;
+        if (countItem(this.bus.state, 'repair_kit') < 1) {
+          this.onNotify?.(`${STRINGS.prompts.need} ${STRINGS.items.repair_kit}`);
+          return;
+        }
+        this.bus.dispatch({ type: 'REPAIR_STRUCTURE', objectId: target.id });
+        this.onNotify?.(STRINGS.toasts.repaired);
+        break;
       case 'harvest':
         if (target.missingItem) return;
         this.harvest(target.objectId, target.objectKind);
@@ -186,6 +277,7 @@ export class InteractionSystem implements System {
         if (target.canBoil) {
           this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: 'container_water', count: 1 });
           this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'container_boiled', count: 1 });
+          this.bus.dispatch({ type: 'GAIN_TRADE_XP', trade: 'cooking', amount: PRACTICE_XP.boil });
           this.onNotify?.(STRINGS.toasts.boiled);
         } else if (target.canStew) {
           this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: 'meat_cooked', count: 1 });
@@ -193,11 +285,15 @@ export class InteractionSystem implements System {
           this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: 'container_boiled', count: 1 });
           this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'container_empty', count: 1 });
           this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'stew', count: 1 });
+          this.bus.dispatch({ type: 'GAIN_TRADE_XP', trade: 'cooking', amount: PRACTICE_XP.stew });
           this.onNotify?.(STRINGS.toasts.stewed);
         } else if (target.canCook) {
-          this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: 'meat_raw', count: 1 });
-          this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'meat_cooked', count: 1 });
-          this.onNotify?.(STRINGS.toasts.cooked);
+          // Meat first, then fish.
+          const fish = !hasItem(this.bus.state, 'meat_raw');
+          this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: fish ? 'fish_raw' : 'meat_raw', count: 1 });
+          this.bus.dispatch({ type: 'ADD_ITEM', itemId: fish ? 'fish_cooked' : 'meat_cooked', count: 1 });
+          this.bus.dispatch({ type: 'GAIN_TRADE_XP', trade: 'cooking', amount: PRACTICE_XP.cook });
+          this.onNotify?.(fish ? STRINGS.toasts.cookedFish : STRINGS.toasts.cooked);
         } else if (target.canFire) {
           this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: 'clay_pot_raw', count: 1 });
           this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'clay_pot', count: 1 });
@@ -258,10 +354,9 @@ export class InteractionSystem implements System {
       if (obj && !obj.removed) {
         const rule = HARVEST_RULES[obj.kind];
         // The required tool must be HELD (equipped), not just in the bag.
+        const held = this.bus.state.player.equippedWeapon;
         const missing =
-          rule.requiresItem && this.bus.state.player.equippedWeapon !== rule.requiresItem
-            ? rule.requiresItem
-            : undefined;
+          rule.requiresAny && !(held && rule.requiresAny.includes(held)) ? rule.requiresAny[0] : undefined;
         return {
           kind: 'harvest',
           objectKind: obj.kind,
@@ -281,7 +376,7 @@ export class InteractionSystem implements System {
               // Water boils in a fired clay pot (a hide skin would burn).
               canBoil: hasItem(this.bus.state, 'container_water') && hasItem(this.bus.state, 'clay_pot'),
               needsPot: hasItem(this.bus.state, 'container_water') && !hasItem(this.bus.state, 'clay_pot'),
-              canCook: hasItem(this.bus.state, 'meat_raw'),
+              canCook: hasItem(this.bus.state, 'meat_raw') || hasItem(this.bus.state, 'fish_raw'),
               canFire: hasItem(this.bus.state, 'clay_pot_raw'),
               canStew:
                 hasItem(this.bus.state, 'clay_pot') && hasItem(this.bus.state, 'meat_cooked') &&
@@ -293,6 +388,33 @@ export class InteractionSystem implements System {
             return { kind: 'chest', id: structureId };
           case 'bed':
             return { kind: 'bed', id: structureId };
+          case 'garden_plot': {
+            const s = this.bus.state;
+            const plot = s.world.plots[structureId];
+            // Seeds first; herb cuttings once Farming allows it.
+            const canPlant = (Object.keys(CROPS) as ItemId[]).find(
+              (c) => hasItem(s, c) && tradeLevel(s, 'farming') >= CROPS[c]!.level,
+            ) ?? null;
+            return {
+              kind: 'garden', id: structureId, crop: plot?.crop ?? null,
+              ready: !!plot && s.day - plot.plantedDay >= GROW_DAYS, canPlant,
+            };
+          }
+          case 'fish_trap': {
+            const last = this.bus.state.world.traps[structureId] ?? this.bus.state.day;
+            return { kind: 'trap', id: structureId, fish: Math.min(TRAP_MAX_FISH, this.bus.state.day - last) };
+          }
+          case 'radio':
+            return { kind: 'radio', id: structureId };
+          case 'workbench':
+          case 'drying_rack':
+          case 'forge':
+          case 'electronics_bench':
+          case 'barricade':
+            return {
+              kind: 'station', id: structureId, station: this.structures.typeOf(structureId)!,
+              damaged: (this.bus.state.world.structureDamage[structureId] ?? 0) > 0,
+            };
           default:
             return {
               kind: 'piece',
@@ -312,6 +434,15 @@ export class InteractionSystem implements System {
     // Drinkable fresh water nearby? (Sea is salt water.)
     const [px, , pz] = this.bus.state.player.pos;
     const lakeDist = Math.hypot(px - this.terrain.lakeCenter.x, pz - this.terrain.lakeCenter.y);
+    // A held rod fishes the lake or the sea in front of you.
+    if (this.bus.state.player.equippedWeapon === 'fishing_rod' && this.player.pitch > -1.0) {
+      const ax = px + this.dir.x * 4;
+      const az = pz + this.dir.z * 4;
+      const inLake = Math.hypot(ax - this.terrain.lakeCenter.x, az - this.terrain.lakeCenter.y) < this.terrain.lakeRadius;
+      if (inLake || this.terrain.heightAt(ax, az) < SEA_LEVEL - 0.4) {
+        return { kind: 'fish', casting: this.castTimer > 0 };
+      }
+    }
     if (lakeDist < this.terrain.lakeRadius + 2.5 && this.player.pitch < -0.25) {
       // Looking steeply down at the bank: dig clay.
       if (this.player.pitch < -1.0) return { kind: 'dig' };
@@ -323,9 +454,12 @@ export class InteractionSystem implements System {
   }
 
   private harvest(objectId: string, kind: WorldObjectKind): void {
-    // A held pickaxe makes rocks break in half the hits and give double stone.
-    const pick = kind === 'rock' && this.bus.state.player.equippedWeapon === PICKAXE;
-    this.bus.dispatch({ type: 'DAMAGE_WORLD_OBJECT', objectId, damage: pick ? 2 : 1 });
+    // A held pickaxe breaks rock faster (iron fastest) and gives double stone.
+    // An iron axe fells trees in half the swings.
+    const held = this.bus.state.player.equippedWeapon;
+    const pick = kind === 'rock' && !!held && PICKAXES.includes(held);
+    const damage = pick ? toolPower(held) : kind === 'tree' && held === 'axe_iron' ? 2 : 1;
+    this.bus.dispatch({ type: 'DAMAGE_WORLD_OBJECT', objectId, damage });
     const rule = HARVEST_RULES[kind];
     if ((this.bus.state.world.objectDamage[objectId] ?? 0) >= rule.hp) {
       for (const drop of rule.loot) {
@@ -335,7 +469,32 @@ export class InteractionSystem implements System {
       if (kind === 'tree' && Math.random() < 0.6) {
         this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'resin', count: 1 });
       }
+      // Rock split with a pickaxe can show a seam of iron ore.
+      if (pick && Math.random() < (held === 'pickaxe_iron' ? 0.8 : 0.5)) {
+        this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'iron_ore', count: 1 + (Math.random() < 0.4 ? 1 : 0) });
+      }
+      // Bushes often hide useful herbs.
+      if (kind === 'bush' && Math.random() < 0.4) {
+        this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'herbs', count: 1 });
+      }
+      if (kind === 'junk') this.salvage();
       this.bus.dispatch({ type: 'REMOVE_WORLD_OBJECT', objectId });
+    }
+  }
+
+  /** Extra finds in a junk pile, and now and then a manual worth reading. */
+  private salvage(): void {
+    for (const s of SALVAGE) {
+      if (Math.random() >= s.chance) continue;
+      const count = s.min + Math.floor(Math.random() * (s.max - s.min + 1));
+      this.bus.dispatch({ type: 'ADD_ITEM', itemId: s.itemId, count });
+    }
+    this.bus.dispatch({ type: 'GAIN_TRADE_XP', trade: 'electronics', amount: PRACTICE_XP.salvage });
+    if (Math.random() < MANUAL_CHANCE) {
+      const pool = TRADES.filter((t) => t !== 'survival');
+      const trade: TradeId = pool[Math.floor(Math.random() * pool.length)];
+      this.bus.dispatch({ type: 'READ_MANUAL', trade });
+      this.onNotify?.(STRINGS.toasts.manual.replace('{trade}', STRINGS.trades.names[trade]));
     }
   }
 
@@ -383,13 +542,16 @@ export class InteractionSystem implements System {
       }
       const c = def.consumable;
       if (!c) continue;
+      // Medicine skill makes every heal stronger.
+      const heal = Math.round((c.health ?? 0) * healFactor(this.bus.state));
       this.bus.dispatch({
         type: 'MODIFY_STATS',
         hunger: c.hunger ?? 0,
         thirst: c.thirst ?? 0,
         energy: c.energy ?? 0,
-        health: c.health ?? 0,
+        health: heal,
       });
+      if (heal > 0) this.bus.dispatch({ type: 'GAIN_TRADE_XP', trade: 'medicine', amount: PRACTICE_XP.heal });
       this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: slot.itemId, count: 1 });
       if (c.returnsItem) this.bus.dispatch({ type: 'ADD_ITEM', itemId: c.returnsItem, count: 1 });
       if (c.sickChance && Math.random() < c.sickChance) {

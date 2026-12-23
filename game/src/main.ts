@@ -41,6 +41,8 @@ import { loadSettings, type Settings } from './core/settings';
 import { STRINGS, resolveLocale, setLocale } from './i18n';
 import { hasItem, RECIPES } from './survival/crafting';
 import { BLOCK_ENERGY_COST } from './survival/items';
+import { TRADES, tradeLevel } from './survival/trades';
+import { SEA_LEVEL } from './world/terrain';
 import { AudioSystem } from './core/audio';
 import {
   AUTOSAVE_SLOT, clearActiveSlot, deleteSlot, loadActive, saveToSlot, setActiveSlot,
@@ -87,6 +89,7 @@ async function main(): Promise<void> {
   const terrain = new Terrain(state.seed);
   scene.add(terrain.mesh);
   terrain.createCollider(rapier, physicsWorld);
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__terrain = terrain;
 
   const water = new Water(terrain);
   scene.add(water.group);
@@ -205,6 +208,27 @@ async function main(): Promise<void> {
   // Quest completion & level-up toasts: compare progress after every action.
   let questCount = state.progress.completedQuests.length;
   let knownLevel = state.progress.level;
+  const tradeLevels = Object.fromEntries(TRADES.map((t) => [t, tradeLevel(state, t)])) as Record<string, number>;
+
+  // The raft: a few lashed logs under the player while paddling.
+  const raftMesh = new THREE.Group();
+  {
+    const logMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: 1, flatShading: true });
+    const ropeMat = new THREE.MeshStandardMaterial({ color: 0xa98653, roughness: 1, flatShading: true });
+    for (let i = 0; i < 6; i++) {
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 2.4, 7), logMat);
+      log.rotation.x = Math.PI / 2;
+      log.position.set(-0.68 + i * 0.27, 0, 0);
+      raftMesh.add(log);
+    }
+    for (const z of [-0.8, 0.8]) {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.05, 0.08), ropeMat);
+      band.position.set(0, 0.12, z);
+      raftMesh.add(band);
+    }
+    raftMesh.visible = false;
+    scene.add(raftMesh);
+  }
   bus.subscribe(() => {
     while (questCount < state.progress.completedQuests.length) {
       const id = state.progress.completedQuests[questCount++];
@@ -217,6 +241,15 @@ async function main(): Promise<void> {
     if (state.progress.level > knownLevel) {
       knownLevel = state.progress.level;
       hud.showToast(`★ ${STRINGS.quests.levelUp} ${knownLevel}!`);
+    }
+    // Trade level-ups (cooking, carpentry...): a toast and a refreshed recipe book.
+    for (const t of TRADES) {
+      const lvl = tradeLevel(state, t);
+      if (lvl > tradeLevels[t]) {
+        tradeLevels[t] = lvl;
+        hud.showToast(STRINGS.trades.levelUp.replace('{trade}', STRINGS.trades.names[t]).replace('{level}', String(lvl)));
+        recipeBook.refresh();
+      }
     }
   });
 
@@ -393,6 +426,11 @@ async function main(): Promise<void> {
         camera.rotation.y = player.yaw;
         camera.rotation.x = player.pitch;
         camera.position.copy(player.getEyePosition(alpha, eyePos));
+      }
+      raftMesh.visible = !menus.cinematic && player.onRaft;
+      if (raftMesh.visible) {
+        raftMesh.position.set(camera.position.x, SEA_LEVEL + 0.02 + Math.sin(performance.now() / 700) * 0.03, camera.position.z);
+        raftMesh.rotation.y = player.yaw;
       }
 
       water.updateVisual(renderDt);

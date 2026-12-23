@@ -8,7 +8,8 @@ import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { ActionBus } from '../core/actions';
 import type { PlacedObject, PlacedObjectType } from '../core/GameState';
-import { buildPieceMesh, PIECE_COLLIDERS, PIECE_SHARED_MATERIALS, type BuildType } from './pieces';
+import { buildPieceMesh, PIECE_COLLIDERS, PIECE_SHARED_MATERIALS, type PieceType } from './pieces';
+import { GROW_DAYS } from '../core/actions';
 import { disposeObject3D } from '../core/three-utils';
 
 const DOOR_OPEN_ANGLE = -1.9; // ~110°, swings inward
@@ -28,6 +29,31 @@ interface StructureInstance {
   door?: DoorParts;
   fire?: { flames: THREE.Mesh[]; light: THREE.PointLight; flickerSeed: number };
   rotY: number;
+  /** Garden plots: the crop shown on top, and which stage it shows. */
+  crop?: { group: THREE.Group | null; stage: string };
+}
+
+/** Young shoots, or a full crop with fruit (red berries / pale herb leaves). */
+function buildCropMesh(ready: boolean, crop: string): THREE.Group {
+  const g = new THREE.Group();
+  const leaf = new THREE.MeshStandardMaterial({ color: 0x4f7a32, roughness: 1, flatShading: true });
+  const fruit = new THREE.MeshStandardMaterial({
+    color: crop === 'herbs' ? 0xa9c97a : 0x9b2d4f, roughness: 0.7, flatShading: true,
+  });
+  const h = ready ? 0.38 : 0.14;
+  for (let i = 0; i < 9; i++) {
+    const x = ((i % 3) - 1) * 0.42;
+    const z = (Math.floor(i / 3) - 1) * 0.42;
+    const plant = new THREE.Mesh(new THREE.ConeGeometry(ready ? 0.14 : 0.05, h, 5), leaf);
+    plant.position.set(x, 0.18 + h / 2, z);
+    g.add(plant);
+    if (ready) {
+      const dot = new THREE.Mesh(new THREE.IcosahedronGeometry(0.035, 0), fruit);
+      dot.position.set(x + 0.07, 0.3, z + 0.05);
+      g.add(dot);
+    }
+  }
+  return g;
 }
 
 /**
@@ -104,6 +130,7 @@ export class Structures {
   private byType = new Map<PlacedObjectType, Set<StructureInstance>>();
   private handleToId = new Map<number, string>();
   private time = 0;
+  private cropDay = -1;
 
   constructor(
     private rapier: typeof RAPIER,
@@ -115,7 +142,11 @@ export class Structures {
       if (action.type === 'PLACE_OBJECT' || action.type === 'BUILD') {
         const newest = state.world.placedObjects[state.world.placedObjects.length - 1];
         if (newest && !this.structures.has(newest.id)) this.add(newest);
-      } else if (action.type === 'TOGGLE_DOOR') {
+      } else if (action.type === 'PLANT' || action.type === 'HARVEST_PLOT' || state.day !== this.cropDay) {
+        this.cropDay = state.day;
+        this.syncCrops();
+      }
+      if (action.type === 'TOGGLE_DOOR') {
         this.applyDoorState(action.objectId);
       } else if (action.type === 'DEMOLISH' || action.type === 'DAMAGE_STRUCTURE') {
         // The reducer may refuse (unknown id, non-empty chest) or the damage
@@ -165,6 +196,27 @@ export class Structures {
     return best;
   }
 
+  /** Show each garden plot's crop at its current stage (none, shoots, ready). */
+  private syncCrops(): void {
+    const state = this.bus.state;
+    for (const inst of this.byType.get('garden_plot') ?? []) {
+      const plot = state.world.plots[inst.id];
+      const stage = !plot ? '' : `${plot.crop}:${state.day - plot.plantedDay >= GROW_DAYS ? 'ready' : 'young'}`;
+      inst.crop ??= { group: null, stage: '' };
+      if (inst.crop.stage === stage) continue;
+      if (inst.crop.group) {
+        inst.group.remove(inst.crop.group);
+        disposeObject3D(inst.crop.group);
+        inst.crop.group = null;
+      }
+      inst.crop.stage = stage;
+      if (plot) {
+        inst.crop.group = buildCropMesh(stage.endsWith('ready'), plot.crop);
+        inst.group.add(inst.crop.group);
+      }
+    }
+  }
+
   /** Register in the id map and the per-type bucket. */
   private index(inst: StructureInstance): void {
     this.structures.set(inst.id, inst);
@@ -199,6 +251,7 @@ export class Structures {
   private add(obj: PlacedObject): void {
     if (obj.type === 'campfire') this.addCampfire(obj);
     else this.addPiece(obj);
+    if (obj.type === 'garden_plot') this.syncCrops();
     // Restore persisted door state (instant, no swing animation on load).
     const inst = this.structures.get(obj.id);
     if (inst?.door && this.bus.state.world.doorOpen[obj.id]) {
@@ -278,7 +331,7 @@ export class Structures {
   }
 
   private addPiece(obj: PlacedObject): void {
-    const type = obj.type as BuildType;
+    const type = obj.type as PieceType;
     const mesh = buildPieceMesh(type);
     mesh.position.set(obj.pos[0], obj.pos[1], obj.pos[2]);
     mesh.rotation.y = obj.rotY;

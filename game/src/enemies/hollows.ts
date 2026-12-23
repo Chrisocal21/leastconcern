@@ -22,6 +22,7 @@ import { isNight, RAID_NIGHT_INTERVAL } from '../core/GameState';
 import type { System } from '../core/loop';
 import type { Terrain } from '../world/terrain';
 import type { Structures } from '../building/structures';
+import { BARRICADE_SPIKE_DAMAGE } from '../building/pieces';
 import type { CaveMouths } from '../world/caves';
 import { mulberry32 } from '../world/rng';
 import { HealthBar } from './healthBar';
@@ -252,7 +253,8 @@ export class HollowSystem implements System {
     return best ? { id: best.id } : null;
   }
 
-  damage(id: string, amount: number, fromX: number, fromZ: number): void {
+  /** keepRaid: spikes hurt it but it keeps attacking the base instead of turning on the player. */
+  damage(id: string, amount: number, fromX: number, fromZ: number, keepRaid = false): void {
     const h = this.hollows.get(id);
     if (!h || h.state === 'dissolve') return;
     h.hp -= amount;
@@ -271,6 +273,7 @@ export class HollowSystem implements System {
       h.pos.z += kb.z;
       h.pos.y = this.terrain.heightAt(h.pos.x, h.pos.z);
     }
+    if (keepRaid) return;
     h.state = 'approach';
     h.stateTimer = 20;
   }
@@ -408,9 +411,13 @@ export class HollowSystem implements System {
           h.moving = false;
           if (h.attackTimer === 0) {
             h.attackTimer = ATTACK_COOLDOWN;
+            const struck = h.targetStructureId!;
+            const spiked = this.structures.typeOf(struck) === 'barricade';
             this.bus.dispatch({
-              type: 'DAMAGE_STRUCTURE', objectId: h.targetStructureId!, damage: 10,
+              type: 'DAMAGE_STRUCTURE', objectId: struck, damage: 10,
             });
+            // Sharpened stakes bite back.
+            if (spiked) this.damage(h.id, BARRICADE_SPIKE_DAMAGE, targetPos.x, targetPos.z, true);
           }
         } else {
           this.step(h, APPROACH_SPEED, dt);

@@ -23,7 +23,7 @@ import type { Input } from '../core/input';
 import type { Terrain } from '../world/terrain';
 import type { PlayerController } from '../player/controller';
 import type { ItemId } from '../survival/items';
-import { matchRecipe, type Recipe } from '../survival/crafting';
+import { craftBlocker, matchRecipe, type Recipe } from '../survival/crafting';
 import { buildItemUnit, pilePlacement } from './itemMeshes';
 import { STRINGS } from '../i18n';
 import { disposeObject3D } from '../core/three-utils';
@@ -44,7 +44,8 @@ const CLOTH_W = 2.6;
 const CLOTH_H = 1.9;
 const CLOTH_DISTANCE = 2.1;
 const MAX_VISIBLE_UNITS = 6;
-const MAX_CENTER_ITEMS = 6;
+/** Big recipes (raft, forge, barricade) lay up to ten things in the middle. */
+const MAX_CENTER_ITEMS = 10;
 const CENTER_RADIUS = 0.16;
 /** Narrower FOV while the cloth is open — leaning in over the backpack. */
 const OPEN_FOV = 58;
@@ -90,10 +91,19 @@ const ITEM_ANCHORS: Partial<Record<ItemId, [number, number]>> = {
   meat_cooked: [0.5, 0.72],
 };
 
-/** Spare spots for future item types not yet in ITEM_ANCHORS. */
-const SPARE_ANCHORS: Array<[number, number]> = [
-  [1.0, 0.72], [-1.05, -0.72], [1.05, -0.72], [-1.05, 0.72], [1.05, 0.72],
-];
+/**
+ * Candidate spots for item types without a fixed anchor: a grid over the
+ * cloth, skipping the crafting circle. Each new item takes the first spot
+ * clear of every pile already on the cloth, and keeps it while carried.
+ */
+const FREE_SPOTS: Array<[number, number]> = [];
+for (let z = -0.8; z <= 0.81; z += 0.2) {
+  for (let x = -1.15; x <= 1.16; x += 0.23) {
+    if (Math.abs(x) < 0.32 && Math.abs(z) < 0.32) continue;
+    FREE_SPOTS.push([Math.round(x * 100) / 100, Math.round(z * 100) / 100]);
+  }
+}
+const PILE_GAP = 0.27;
 
 /**
  * Woven canvas look, drawn once: khaki weave, darker worn edges, a stitched
@@ -152,7 +162,9 @@ export class BackpackView {
   private ghostGroup = new THREE.Group();
   private gear: THREE.Group;
   private stacks = new Map<ItemId, THREE.Group>();
-  private anchorIndex = new Map<ItemId, number>();
+  private freeAnchors = new Map<ItemId, [number, number]>();
+  /** Says why a recognised mix cannot be made here (level or workspace). */
+  private needEl: HTMLElement;
   private centerUnits: Array<{ itemId: ItemId; mesh: THREE.Group }> = [];
   private matched: Recipe | null = null;
   private tweens: Tween[] = [];
@@ -197,6 +209,14 @@ export class BackpackView {
     this.tooltip = document.createElement('div');
     this.tooltip.id = 'bp-tooltip';
     document.body.appendChild(this.tooltip);
+
+    this.needEl = document.createElement('div');
+    this.needEl.id = 'bp-need';
+    this.needEl.style.cssText =
+      'position:fixed;left:50%;bottom:16%;transform:translateX(-50%);padding:6px 14px;' +
+      'background:rgba(20,16,10,0.82);color:#f0dfb8;border:1px solid rgba(226,205,160,0.5);' +
+      'border-radius:6px;font:14px/1.3 system-ui,sans-serif;pointer-events:none;display:none;z-index:30';
+    document.body.appendChild(this.needEl);
   }
 
   toggle(camera: THREE.PerspectiveCamera): void {
@@ -260,6 +280,7 @@ export class BackpackView {
     this.centerUnits = [];
     this.disposeAndClear(this.ghostGroup);
     this.tooltip.style.display = 'none';
+    this.needEl.style.display = 'none';
     this.setHovered(null);
     this.tweenPitch(this.savedPitch);
     if (this.cameraRef) this.tweenFov(this.cameraRef, this.savedFov);
@@ -471,13 +492,13 @@ export class BackpackView {
   }
 
   private layoutCenter(): void {
+    const n = this.centerUnits.length;
+    // Up to six sit on the ring; more spread a little wider.
+    const radius = n <= 1 ? 0 : n <= 6 ? CENTER_RADIUS : CENTER_RADIUS + 0.06;
+    const slots = Math.max(6, n);
     this.centerUnits.forEach(({ mesh }, i) => {
-      const a = (i / MAX_CENTER_ITEMS) * Math.PI * 2 - Math.PI / 2;
-      const target = new THREE.Vector3(
-        Math.cos(a) * CENTER_RADIUS * (this.centerUnits.length > 1 ? 1 : 0),
-        0.02,
-        Math.sin(a) * CENTER_RADIUS * (this.centerUnits.length > 1 ? 1 : 0),
-      );
+      const a = (i / slots) * Math.PI * 2 - Math.PI / 2;
+      const target = new THREE.Vector3(Math.cos(a) * radius, 0.02, Math.sin(a) * radius);
       this.tweenPos(mesh, target, 0.3);
     });
   }
@@ -490,8 +511,21 @@ export class BackpackView {
 
   private refreshCraftState(): void {
     const ids = this.centerUnits.map((u) => u.itemId);
-    this.matched = matchRecipe(ids);
+    const found = matchRecipe(ids);
+    // A known mix the player cannot make here yet: say why, no gear.
+    const blocker = found ? craftBlocker(this.bus.state, found) : null;
+    this.matched = found && !blocker ? found : null;
     this.gear.visible = this.matched !== null;
+    if (blocker) {
+      this.needEl.textContent = blocker.kind === 'level'
+        ? STRINGS.backpack.needLevel
+          .replace('{trade}', STRINGS.trades.names[blocker.trade])
+          .replace('{level}', String(blocker.level))
+        : STRINGS.backpack.needStation.replace('{station}', STRINGS.stationNames[blocker.station]);
+      this.needEl.style.display = 'block';
+    } else {
+      this.needEl.style.display = 'none';
+    }
 
     // Silent combo game: no ghost hints for partial matches.
     this.disposeAndClear(this.ghostGroup);
@@ -575,14 +609,31 @@ export class BackpackView {
     });
   }
 
-  /** Permanent per-item spot; unknown future items fall back to spare slots. */
+  /** Permanent per-item spot; items without one take the first clear spot on the cloth. */
   private anchorFor(itemId: ItemId): [number, number] {
     const fixed = ITEM_ANCHORS[itemId];
     if (fixed) return fixed;
-    if (!this.anchorIndex.has(itemId)) {
-      this.anchorIndex.set(itemId, this.anchorIndex.size % SPARE_ANCHORS.length);
+    const kept = this.freeAnchors.get(itemId);
+    if (kept) return kept;
+    const carried = new Set(this.bus.state.inventory.map((s) => s.itemId));
+    // Spots freed by items no longer carried can be reused.
+    for (const id of [...this.freeAnchors.keys()]) if (!carried.has(id)) this.freeAnchors.delete(id);
+    const taken: Array<[number, number]> = [...this.freeAnchors.values()];
+    for (const id of carried) {
+      const a = ITEM_ANCHORS[id];
+      if (a) taken.push(a);
     }
-    return SPARE_ANCHORS[this.anchorIndex.get(itemId)!];
+    const clearance = (p: [number, number]) =>
+      taken.reduce((m, t) => Math.min(m, Math.hypot(p[0] - t[0], p[1] - t[1])), Infinity);
+    let best = FREE_SPOTS[0];
+    let bestGap = -1;
+    for (const p of FREE_SPOTS) {
+      const gap = clearance(p);
+      if (gap >= PILE_GAP) { best = p; break; }
+      if (gap > bestGap) { best = p; bestGap = gap; }
+    }
+    this.freeAnchors.set(itemId, best);
+    return best;
   }
 
   private clearCenter(): void {

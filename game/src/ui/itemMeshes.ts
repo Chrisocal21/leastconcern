@@ -5,7 +5,8 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import type { ItemId } from '../survival/items';
+import { ITEM_DEFS, type ItemId } from '../survival/items';
+import { buildPieceMesh, type PieceType } from '../building/pieces';
 
 interface ItemModelSpec {
   url: string;
@@ -148,6 +149,206 @@ function mat(color: number, opts: { rough?: number; metal?: number } = {}): THRE
   });
 }
 
+/** A mesh at a position, rotated, added to a group (keeps the shapes below short). */
+function put(
+  g: THREE.Group, geo: THREE.BufferGeometry, color: number,
+  x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, opts?: { rough?: number; metal?: number },
+): THREE.Mesh {
+  const m = new THREE.Mesh(geo, mat(color, opts));
+  m.position.set(x, y, z);
+  m.rotation.set(rx, ry, rz);
+  g.add(m);
+  return m;
+}
+
+const IRON = 0x9aa0a6;
+const HANDLE = 0x7a5c39;
+const H = Math.PI / 2;
+
+/** Handle along +X with a head at the far end; the common shape of every hafted tool. */
+function handleAlongX(g: THREE.Group, len: number, color = HANDLE): void {
+  put(g, new THREE.CylinderGeometry(0.016, 0.02, len, 6), color, 0, 0.025, 0, 0, 0, H);
+}
+
+/**
+ * A workspace kit on the tarp: a small copy of the workspace it becomes.
+ * Materials are cloned, so the tarp may dispose them without touching the
+ * shared materials of real placed pieces.
+ */
+function miniature(type: PieceType): THREE.Group {
+  const model = buildPieceMesh(type);
+  model.traverse((n) => {
+    const mesh = n as THREE.Mesh;
+    if (mesh.isMesh) mesh.material = (mesh.material as THREE.Material).clone();
+  });
+  const box = new THREE.Box3().setFromObject(model);
+  const size = Math.max(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z);
+  model.scale.setScalar(0.26 / size);
+  const g = new THREE.Group();
+  g.add(model);
+  return g;
+}
+
+/** New items from the trades pass. Returns false when the id is not one of them. */
+function buildTradeItem(g: THREE.Group, itemId: ItemId): boolean {
+  const placeable = ITEM_DEFS[itemId].placeable;
+  if (placeable && placeable !== 'campfire') {
+    g.add(miniature(placeable));
+    return true;
+  }
+  switch (itemId) {
+    case 'herbs':
+      for (let i = 0; i < 3; i++) {
+        const leaf = put(g, new THREE.ConeGeometry(0.025, 0.12, 4), 0x5d8a3a, Math.cos(i * 2.1) * 0.03, 0.012, Math.sin(i * 2.1) * 0.03, H, i * 2.1, 0);
+        leaf.scale.set(1, 1, 0.3);
+      }
+      return true;
+    case 'berry_seeds':
+      for (let i = 0; i < 6; i++) {
+        put(g, new THREE.SphereGeometry(0.009, 5, 4), 0xc9a66b, Math.cos(i * 1.7) * 0.025, 0.009, Math.sin(i * 1.7) * 0.025);
+      }
+      return true;
+    case 'fish_raw':
+    case 'fish_cooked':
+    case 'dried_fish': {
+      const c = itemId === 'fish_raw' ? 0xa7b4bd : itemId === 'fish_cooked' ? 0xb07a45 : 0x7d6443;
+      const body = put(g, new THREE.SphereGeometry(0.05, 8, 6), c, 0, 0.025, 0, 0, 0, 0, { rough: 0.5 });
+      body.scale.set(2.2, 0.55, 0.8);
+      put(g, new THREE.ConeGeometry(0.035, 0.06, 4), c, -0.13, 0.025, 0, 0, 0, -H).scale.set(1, 1, 0.3);
+      return true;
+    }
+    case 'jerky':
+      put(g, new THREE.BoxGeometry(0.14, 0.012, 0.04), 0x6e2f22, 0, 0.006, 0, 0, 0.3, 0);
+      put(g, new THREE.BoxGeometry(0.12, 0.012, 0.035), 0x5c271c, 0.02, 0.018, 0.03, 0, -0.4, 0);
+      return true;
+    case 'hearty_meal':
+      put(g, new THREE.CylinderGeometry(0.09, 0.08, 0.02, 12), 0x8a6a42, 0, 0.01, 0);
+      put(g, new THREE.IcosahedronGeometry(0.035, 0), 0x7a4a26, -0.02, 0.035, 0);
+      put(g, new THREE.IcosahedronGeometry(0.02, 0), 0x8e3b6b, 0.04, 0.03, 0.02);
+      put(g, new THREE.ConeGeometry(0.015, 0.05, 4), 0x5d8a3a, 0.03, 0.03, -0.03, H, 0, 0);
+      return true;
+    case 'herbal_tea':
+      put(g, new THREE.CylinderGeometry(0.04, 0.034, 0.07, 10), 0xb0522e, 0, 0.035, 0);
+      put(g, new THREE.CircleGeometry(0.035, 10), 0x7c8a3a, 0, 0.069, 0, -H, 0, 0);
+      return true;
+    case 'herbal_salve':
+      put(g, new THREE.CylinderGeometry(0.035, 0.035, 0.03, 10), 0x9a9a90, 0, 0.015, 0, 0, 0, 0, { metal: 0.3 });
+      put(g, new THREE.CylinderGeometry(0.036, 0.036, 0.01, 10), 0x5d8a3a, 0, 0.033, 0);
+      return true;
+    case 'cloth_bandage':
+      put(g, new THREE.CylinderGeometry(0.03, 0.03, 0.06, 10), 0xe8e2d0, 0, 0.03, 0, H, 0, 0);
+      return true;
+    case 'medkit':
+      put(g, new THREE.BoxGeometry(0.16, 0.07, 0.11), 0xb23a32, 0, 0.035, 0);
+      put(g, new THREE.BoxGeometry(0.06, 0.005, 0.02), 0xf2efe6, 0, 0.073, 0);
+      put(g, new THREE.BoxGeometry(0.02, 0.005, 0.06), 0xf2efe6, 0, 0.073, 0);
+      return true;
+    case 'charcoal':
+      put(g, new THREE.IcosahedronGeometry(0.035, 0), 0x2a2725, 0, 0.025, 0).scale.set(1.3, 0.7, 1);
+      return true;
+    case 'iron_ore': {
+      put(g, new THREE.IcosahedronGeometry(0.045, 0), 0x7a5a48, 0, 0.032, 0).scale.set(1.1, 0.8, 1);
+      put(g, new THREE.IcosahedronGeometry(0.015, 0), 0x9a6b4a, 0.03, 0.05, 0.01);
+      return true;
+    }
+    case 'iron_ingot':
+      put(g, new THREE.CylinderGeometry(0.05, 0.07, 0.035, 4), IRON, 0, 0.018, 0, 0, Math.PI / 4, 0, { rough: 0.5, metal: 0.5 })
+        .scale.set(1.6, 1, 0.8);
+      return true;
+    case 'nails':
+      for (let i = 0; i < 4; i++) {
+        put(g, new THREE.CylinderGeometry(0.003, 0.003, 0.07, 4), IRON, (i - 1.5) * 0.015, 0.004, i * 0.01, H, 0, 0.2 * i, { metal: 0.5 });
+      }
+      return true;
+    case 'plank':
+      put(g, new THREE.BoxGeometry(0.4, 0.025, 0.08), 0xa98257, 0, 0.0125, 0);
+      return true;
+    case 'scrap_metal':
+      put(g, new THREE.BoxGeometry(0.12, 0.01, 0.08), 0x6d7378, 0, 0.02, 0, 0.3, 0.4, 0.1, { metal: 0.4 });
+      put(g, new THREE.BoxGeometry(0.06, 0.01, 0.05), 0x8a4b2a, 0.04, 0.03, 0.02, -0.2, 0, 0.3);
+      return true;
+    case 'cloth':
+      put(g, new THREE.BoxGeometry(0.14, 0.02, 0.1), 0x5b7c99, 0, 0.01, 0);
+      put(g, new THREE.BoxGeometry(0.14, 0.012, 0.1), 0x4d6a85, 0, 0.026, 0.004);
+      return true;
+    case 'copper_wire':
+      put(g, new THREE.TorusGeometry(0.04, 0.008, 5, 14), 0xb87333, 0, 0.01, 0, H, 0, 0, { metal: 0.6, rough: 0.4 });
+      return true;
+    case 'circuit_board':
+      put(g, new THREE.BoxGeometry(0.14, 0.008, 0.1), 0x2f6b3a, 0, 0.004, 0);
+      put(g, new THREE.BoxGeometry(0.03, 0.012, 0.03), 0x1e1e1e, -0.03, 0.014, 0);
+      put(g, new THREE.BoxGeometry(0.02, 0.012, 0.04), 0x1e1e1e, 0.035, 0.014, 0.01);
+      return true;
+    case 'battery':
+      put(g, new THREE.CylinderGeometry(0.018, 0.018, 0.08, 10), 0x2b2b2b, 0, 0.018, 0, 0, 0, H);
+      put(g, new THREE.CylinderGeometry(0.0185, 0.0185, 0.02, 10), 0xc9a227, 0.03, 0.018, 0, 0, 0, H, { metal: 0.5 });
+      return true;
+    case 'battery_bank':
+      put(g, new THREE.BoxGeometry(0.06, 0.08, 0.09), 0x2b2b2b, -0.035, 0.04, 0);
+      put(g, new THREE.BoxGeometry(0.06, 0.08, 0.09), 0x2b2b2b, 0.035, 0.04, 0);
+      put(g, new THREE.BoxGeometry(0.08, 0.008, 0.01), 0xb87333, 0, 0.083, 0);
+      return true;
+    case 'antenna':
+      put(g, new THREE.CylinderGeometry(0.005, 0.005, 0.34, 5), IRON, 0, 0.01, 0, 0, 0, H, { metal: 0.6 });
+      put(g, new THREE.CylinderGeometry(0.004, 0.004, 0.12, 5), IRON, 0.1, 0.01, 0, H, 0, 0, { metal: 0.6 });
+      return true;
+    case 'solder_kit':
+      handleAlongX(g, 0.12, 0x2b2b2b);
+      put(g, new THREE.ConeGeometry(0.01, 0.08, 5), IRON, 0.1, 0.025, 0, 0, 0, -H, { metal: 0.6 });
+      return true;
+    case 'leather':
+      put(g, new THREE.BoxGeometry(0.16, 0.012, 0.12), 0x7a4e2c, 0, 0.006, 0, 0, 0.2, 0);
+      return true;
+    case 'leather_vest':
+      put(g, new THREE.BoxGeometry(0.24, 0.26, 0.08), 0x5a3a22, 0, 0.14, 0);
+      for (const x of [-0.07, 0.07]) put(g, new THREE.BoxGeometry(0.03, 0.28, 0.09), 0x3a2414, x, 0.14, 0);
+      return true;
+    case 'hammer_stone':
+      handleAlongX(g, 0.26);
+      put(g, new THREE.BoxGeometry(0.05, 0.05, 0.1), 0x8b8578, 0.12, 0.03, 0);
+      return true;
+    case 'fishing_rod':
+      put(g, new THREE.CylinderGeometry(0.006, 0.013, 0.62, 5), HANDLE, 0, 0.015, 0, 0, 0, H);
+      put(g, new THREE.TorusGeometry(0.018, 0.004, 4, 8), 0x3a3a3a, -0.2, 0.02, 0.015, H, 0, 0);
+      return true;
+    case 'axe_iron':
+      handleAlongX(g, 0.34);
+      put(g, new THREE.BoxGeometry(0.06, 0.02, 0.1), IRON, 0.15, 0.03, 0.04, 0, 0, 0, { metal: 0.5, rough: 0.5 });
+      return true;
+    case 'pickaxe_iron':
+      handleAlongX(g, 0.34);
+      for (const sgn of [1, -1]) {
+        put(g, new THREE.ConeGeometry(0.022, 0.18, 4), IRON, 0.16, 0.03, sgn * 0.09, sgn * H, 0, 0, { metal: 0.5, rough: 0.5 });
+      }
+      return true;
+    case 'knife_iron':
+      put(g, new THREE.CylinderGeometry(0.014, 0.017, 0.12, 6), 0x4f3420, -0.07, 0.02, 0, 0, 0, H);
+      put(g, new THREE.ConeGeometry(0.025, 0.18, 4), IRON, 0.08, 0.02, 0, 0, 0, -H, { metal: 0.5, rough: 0.4 }).scale.set(1, 1, 0.25);
+      return true;
+    case 'machete':
+      put(g, new THREE.CylinderGeometry(0.014, 0.017, 0.12, 6), 0x4f3420, -0.12, 0.02, 0, 0, 0, H);
+      put(g, new THREE.BoxGeometry(0.34, 0.006, 0.05), IRON, 0.11, 0.02, 0.005, 0, 0, 0, { metal: 0.5, rough: 0.4 });
+      return true;
+    case 'repair_kit':
+      put(g, new THREE.BoxGeometry(0.16, 0.07, 0.1), 0x8a6a42, 0, 0.035, 0);
+      put(g, new THREE.TorusGeometry(0.025, 0.005, 4, 8, Math.PI), IRON, 0, 0.07, 0, 0, 0, 0, { metal: 0.5 });
+      return true;
+    case 'raft':
+      for (let i = 0; i < 4; i++) put(g, new THREE.CylinderGeometry(0.022, 0.022, 0.3, 6), 0x6b4a2b, 0, 0.022, (i - 1.5) * 0.045, 0, 0, H);
+      put(g, new THREE.BoxGeometry(0.02, 0.01, 0.2), 0xa98653, 0.1, 0.045, 0);
+      return true;
+    case 'paddle':
+      handleAlongX(g, 0.4);
+      put(g, new THREE.BoxGeometry(0.14, 0.012, 0.07), 0xa98257, 0.24, 0.025, 0);
+      return true;
+    case 'sail':
+      put(g, new THREE.BoxGeometry(0.18, 0.03, 0.12), 0xe2dccb, 0, 0.015, 0);
+      handleAlongX(g, 0.36);
+      return true;
+  }
+  return false;
+}
+
 export function buildItemUnit(itemId: ItemId): THREE.Group {
   const model = cloneItemModel(itemId);
   if (model) {
@@ -161,6 +362,7 @@ export function buildItemUnit(itemId: ItemId): THREE.Group {
     return model;
   }
   const g = new THREE.Group();
+  if (buildTradeItem(g, itemId)) return g;
   switch (itemId) {
     case 'log': {
       const log = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.4, 7), mat(0x6b4a2b));

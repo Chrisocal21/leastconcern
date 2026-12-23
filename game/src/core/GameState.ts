@@ -4,6 +4,7 @@
  * recreated from this state (+ the world seed) on load.
  */
 import type { ItemId } from '../survival/items';
+import type { TradeId } from '../survival/trades';
 
 export interface PlayerState {
   pos: [number, number, number];
@@ -36,7 +37,16 @@ export type PlacedObjectType =
   | 'floor'
   | 'stairs'
   | 'chest'
-  | 'bed';
+  | 'bed'
+  // Workspaces and placeables from kits (trades pass).
+  | 'garden_plot'
+  | 'workbench'
+  | 'drying_rack'
+  | 'forge'
+  | 'fish_trap'
+  | 'barricade'
+  | 'electronics_bench'
+  | 'radio';
 
 export interface PlacedObject {
   id: string;
@@ -62,6 +72,10 @@ export interface WorldState {
   structureDamage: Record<string, number>;
   /** Day a bush was harvested — bushes regrow BUSH_REGROW_DAYS later. */
   removedAtDay: Record<string, number>;
+  /** What grows in each garden plot, and the day it was planted. */
+  plots: Record<string, { crop: ItemId; plantedDay: number }>;
+  /** Day each fish trap was last emptied (it fills one fish a day, up to 3). */
+  traps: Record<string, number>;
 }
 
 export interface ProgressState {
@@ -95,11 +109,13 @@ export interface GameState {
   lore: LoreState;
   progress: ProgressState;
   /** Knowledge the player has learned (recipe ids etc). Present = known. */
-  knowledge: Record<string, { uses: number }>;
+  knowledge: Record<string, { uses: number; fromManual?: boolean }>;
+  /** Trade XP (survival, cooking, carpentry...). Level comes from XP. */
+  trades: Partial<Record<TradeId, number>>;
 }
 
 /** Total bag capacity (materials & everything — shown on the Σακίδιο cloth). */
-export const INVENTORY_SLOTS = 24;
+export const INVENTORY_SLOTS = 32;
 /** Hotbar slots — a FILTERED view of the bag: only usable items claim one. */
 export const HOTBAR_SLOTS = 8;
 export const CONTAINER_SLOTS = 12;
@@ -123,10 +139,13 @@ export function createInitialState(seed: number): GameState {
       containers: {},
       structureDamage: {},
       removedAtDay: {},
+      plots: {},
+      traps: {},
     },
     lore: { collectedFindings: [] },
     progress: { xp: 0, level: 1, counters: { day: 1 }, completedQuests: [] },
     knowledge: {},
+    trades: {},
   };
 }
 

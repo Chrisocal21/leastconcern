@@ -18,7 +18,7 @@ import type { System } from '../core/loop';
 import type { Terrain } from '../world/terrain';
 import type { Structures } from '../building/structures';
 import { mulberry32 } from '../world/rng';
-import { SKINNING_KNIFE, type ItemId } from '../survival/items';
+import { isSkinningBlade, type ItemId } from '../survival/items';
 import { HealthBar } from './healthBar';
 import { disposeObject3D } from '../core/three-utils';
 
@@ -340,7 +340,7 @@ export class AnimalSystem implements System {
       animal.deadTimer = 0.4; // dawn despawn: quick fade, no loot
       return;
     }
-    const skinning = this.bus.state.player.equippedWeapon === SKINNING_KNIFE;
+    const skinning = isSkinningBlade(this.bus.state.player.equippedWeapon);
     for (const drop of DEFS[animal.kind].loot) {
       // A stone knife in hand doubles the hide yield (skinning).
       const count = drop.itemId === 'hide' && skinning ? drop.count * 2 : drop.count;

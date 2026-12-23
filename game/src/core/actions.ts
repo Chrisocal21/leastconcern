@@ -6,8 +6,9 @@
  */
 import type { GameState, InventorySlot, PlacedObjectType } from './GameState';
 import { CONTAINER_SLOTS, INVENTORY_SLOTS, NIGHT_START } from './GameState';
-import { ITEM_DEFS, armorDamageFactor, type ItemId } from '../survival/items';
-import { RECIPES, canAfford, countItem } from '../survival/crafting';
+import { ITEM_DEFS, KIT_FOR, armorDamageFactor, type ItemId, type KitPlaceable } from '../survival/items';
+import { RECIPES, canAfford, countItem, craftBlocker, recipeXp } from '../survival/crafting';
+import { MANUAL_XP, PRACTICE_XP, harvestBonus, tradeLevel, type TradeId } from '../survival/trades';
 import { isEquippable } from '../survival/items';
 import { MAX_LEVEL, QUESTS, sprintDrainFactor, xpForNextLevel } from '../survival/quests';
 import { BUILD_DEFS, buildDefFor, STRUCTURE_HP, type BuildType } from '../building/pieces';
@@ -38,7 +39,29 @@ export type Action =
   | { type: 'TAKE_ITEM'; containerId: string; itemId: ItemId; count: number }
   | { type: 'SLEEP' }
   | { type: 'RECORD_KILL'; kind: string }
-  | { type: 'RESPAWN' };
+  | { type: 'RESPAWN' }
+  | { type: 'GAIN_TRADE_XP'; trade: TradeId; amount: number }
+  | { type: 'READ_MANUAL'; trade: TradeId }
+  | { type: 'PLANT'; objectId: string; crop: ItemId }
+  | { type: 'HARVEST_PLOT'; objectId: string }
+  | { type: 'COLLECT_TRAP'; objectId: string };
+
+/** Days a garden crop takes to grow. */
+export const GROW_DAYS = 2;
+/** Most fish a trap holds before it must be emptied. */
+export const TRAP_MAX_FISH = 3;
+/** Crops a garden plot accepts: berry seeds grow berries, herb cuttings grow herbs. */
+export const CROPS: Partial<Record<ItemId, { yields: ItemId; base: number; level: number }>> = {
+  berry_seeds: { yields: 'berries', base: 4, level: 1 },
+  herbs: { yields: 'herbs', base: 2, level: 2 },
+};
+
+/** Placed things that are workspaces: repaired with a repair kit, refunded as their kit. */
+const KIT_PIECES = new Set<string>(Object.keys(KIT_FOR).filter((k) => k !== 'campfire'));
+
+function gainTradeXp(state: GameState, trade: TradeId, amount: number): void {
+  state.trades[trade] = (state.trades[trade] ?? 0) + amount;
+}
 
 /** Real seconds per full in-game day (PLAN.md: 20 minutes). */
 export const DAY_LENGTH_SECONDS = 20 * 60;
@@ -97,6 +120,8 @@ function regrowBushes(state: GameState): void {
 
 /** Shared teardown for destroyed/demolished structures. */
 function deleteStructureRecords(state: GameState, objectId: string): void {
+  delete state.world.plots[objectId];
+  delete state.world.traps[objectId];
   delete state.world.doorOpen[objectId];
   delete state.world.containers[objectId];
   delete state.world.structureDamage[objectId];
@@ -222,8 +247,10 @@ export function applyAction(state: GameState, action: Action): void {
     case 'REPAIR_STRUCTURE': {
       const obj = state.world.placedObjects.find((o) => o.id === action.objectId);
       if (!obj || !(state.world.structureDamage[obj.id] > 0)) break;
-      if (countItem(state, 'log') < 1) break;
-      applyAction(state, { type: 'REMOVE_ITEM', itemId: 'log', count: 1 });
+      // Workspaces take a repair kit; wooden pieces take a log.
+      const mend: ItemId = KIT_PIECES.has(obj.type) ? 'repair_kit' : 'log';
+      if (countItem(state, mend) < 1) break;
+      applyAction(state, { type: 'REMOVE_ITEM', itemId: mend, count: 1 });
       delete state.world.structureDamage[obj.id];
       break;
     }
@@ -236,6 +263,11 @@ export function applyAction(state: GameState, action: Action): void {
       if (obj.type === 'chest' && (state.world.containers[obj.id]?.length ?? 0) > 0) return;
       state.world.placedObjects.splice(idx, 1);
       deleteStructureRecords(state, obj.id);
+      // Workspaces fold back into their kit.
+      if (KIT_PIECES.has(obj.type)) {
+        addToSlots(state.inventory, KIT_FOR[obj.type as KitPlaceable], 1, INVENTORY_SLOTS);
+        break;
+      }
       // Refund half the build cost (campfires burn their kit — no refund).
       const def = BUILD_DEFS.find((d) => d.type === obj.type);
       if (def) {
@@ -293,6 +325,8 @@ export function applyAction(state: GameState, action: Action): void {
     case 'CRAFT': {
       const recipe = RECIPES.find((r) => r.id === action.recipeId);
       if (!recipe) break;
+      // Trade level and workspace come first: the reducer is the authority.
+      if (craftBlocker(state, recipe)) return;
       // Validate first — a stale/duplicated action must not half-apply.
       for (const ing of recipe.ingredients) {
         if (countItem(state, ing.itemId) < ing.count) return;
@@ -305,12 +339,62 @@ export function applyAction(state: GameState, action: Action): void {
       // Learned by doing: the first success writes it into the recipe book.
       const known = (state.knowledge[recipe.id] ??= { uses: 0 });
       known.uses += 1;
+      gainTradeXp(state, recipe.trade, recipeXp(recipe));
+      break;
+    }
+
+    case 'GAIN_TRADE_XP':
+      gainTradeXp(state, action.trade, action.amount);
+      break;
+
+    case 'READ_MANUAL': {
+      // A found manual: XP in its trade, and up to two recipes written into
+      // the book that the reader is now skilled enough to follow.
+      gainTradeXp(state, action.trade, MANUAL_XP);
+      const level = tradeLevel(state, action.trade);
+      const fresh = RECIPES.filter(
+        (r) => r.trade === action.trade && r.level <= level && !(r.id in state.knowledge),
+      );
+      for (const r of fresh.slice(0, 2)) state.knowledge[r.id] = { uses: 0, fromManual: true };
+      break;
+    }
+
+    case 'PLANT': {
+      const obj = state.world.placedObjects.find((o) => o.id === action.objectId);
+      const crop = CROPS[action.crop];
+      if (!obj || obj.type !== 'garden_plot' || state.world.plots[obj.id] || !crop) break;
+      if (tradeLevel(state, 'farming') < crop.level || countItem(state, action.crop) < 1) break;
+      applyAction(state, { type: 'REMOVE_ITEM', itemId: action.crop, count: 1 });
+      state.world.plots[obj.id] = { crop: action.crop, plantedDay: state.day };
+      gainTradeXp(state, 'farming', PRACTICE_XP.plant);
+      break;
+    }
+
+    case 'HARVEST_PLOT': {
+      const plot = state.world.plots[action.objectId];
+      const crop = plot && CROPS[plot.crop];
+      if (!plot || !crop || state.day - plot.plantedDay < GROW_DAYS) break;
+      applyAction(state, { type: 'ADD_ITEM', itemId: crop.yields, count: crop.base + harvestBonus(state) });
+      delete state.world.plots[action.objectId];
+      gainTradeXp(state, 'farming', PRACTICE_XP.harvestPlot);
+      break;
+    }
+
+    case 'COLLECT_TRAP': {
+      const last = state.world.traps[action.objectId];
+      if (last === undefined) break;
+      const fish = Math.min(TRAP_MAX_FISH, state.day - last);
+      if (fish <= 0) break;
+      applyAction(state, { type: 'ADD_ITEM', itemId: 'fish_raw', count: fish });
+      state.world.traps[action.objectId] = state.day;
+      gainTradeXp(state, 'fishing', PRACTICE_XP.trap);
       break;
     }
 
     case 'PLACE_OBJECT': {
       const id = `${action.objectType}_p${state.world.nextPlacedId++}`;
       state.world.placedObjects.push({ id, type: action.objectType, pos: action.pos, rotY: action.rotY });
+      if (action.objectType === 'fish_trap') state.world.traps[id] = state.day;
       break;
     }
 
@@ -370,9 +454,16 @@ function bump(state: GameState, counter: string, amount = 1): void {
 function trackProgress(state: GameState, action: Action): void {
   switch (action.type) {
     case 'REMOVE_WORLD_OBJECT':
-      if (action.objectId.startsWith('tree_')) bump(state, 'tree');
-      else if (action.objectId.startsWith('rock_')) bump(state, 'rock');
-      else if (action.objectId.startsWith('bush_')) bump(state, 'bush');
+      if (action.objectId.startsWith('tree_')) {
+        bump(state, 'tree');
+        gainTradeXp(state, 'survival', PRACTICE_XP.tree);
+      } else if (action.objectId.startsWith('rock_')) {
+        bump(state, 'rock');
+        gainTradeXp(state, 'survival', PRACTICE_XP.rock);
+      } else if (action.objectId.startsWith('bush_')) {
+        bump(state, 'bush');
+        gainTradeXp(state, 'survival', PRACTICE_XP.bush);
+      }
       break;
     case 'BUILD':
       bump(state, 'build');
@@ -388,6 +479,7 @@ function trackProgress(state: GameState, action: Action): void {
       if (action.itemId === 'meat_cooked') bump(state, 'cook');
       break;
     case 'RECORD_KILL':
+      if (action.kind !== 'hollow') gainTradeXp(state, 'survival', PRACTICE_XP.kill);
       bump(state, 'kill_any');
       bump(state, `kill_${action.kind}`);
       break;

@@ -1581,3 +1581,11 @@
 #rb-tab:hover { border-color: #C9AF82; }
 #rb-tab .ic { width: 18px; height: 18px; color: #C9AF82; }
 #rb-tab kbd { border: 1px solid #C9AF82; border-radius: 3px; padding: 0 5px; font: inherit; color: #C9AF82; }
+
+#recipe-book .rb-skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 12px; margin-bottom: 12px;
+  padding-bottom: 10px; border-bottom: 1px solid rgba(201, 175, 130, 0.25); }
+#recipe-book .rb-skill { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 6px; font-size: 11px; letter-spacing: 0.06em; }
+#recipe-book .rb-skill b { font-weight: 400; color: #C9AF82; font-variant-numeric: tabular-nums; }
+#recipe-book .rb-skill i { grid-column: 1 / 3; height: 3px; background: rgba(232, 231, 224, 0.12); border-radius: 2px; overflow: hidden; }
+#recipe-book .rb-skill em { display: block; height: 100%; background: #B6C6A0; }
+#recipe-book .rb-sub { margin-top: 6px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #C9AF82; opacity: 0.8; }

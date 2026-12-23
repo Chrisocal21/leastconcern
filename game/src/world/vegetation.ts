@@ -15,7 +15,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { mulberry32 } from './rng';
 import type { Terrain } from './terrain';
 
-export type WorldObjectKind = 'tree' | 'rock' | 'bush';
+export type WorldObjectKind = 'tree' | 'rock' | 'bush' | 'junk';
 
 export interface WorldObject {
   id: string;
@@ -33,6 +33,31 @@ export interface WorldObject {
 const TREE_COUNT = 1100;
 const ROCK_COUNT = 320;
 const BUSH_COUNT = 380;
+/**
+ * Junk piles near the shore: broken crates and drums, the resort's leftovers.
+ * A stand-in source of scrap, cloth, wire and parts until the resort itself
+ * is built (Phase 6). They do not come back once searched.
+ */
+const JUNK_COUNT = 34;
+
+/** A broken crate, a rusty drum and a loose plank, one merged vertex-colored mesh. */
+function buildJunkGeometry(): THREE.BufferGeometry {
+  const crate = colorize(new THREE.BoxGeometry(0.7, 0.5, 0.6), new THREE.Color(0x7a5a38));
+  crate.translate(-0.25, 0.25, 0);
+  const lid = colorize(new THREE.BoxGeometry(0.75, 0.06, 0.3), new THREE.Color(0x5c4329));
+  lid.rotateZ(0.35);
+  lid.translate(-0.2, 0.58, 0.1);
+  const drum = colorize(new THREE.CylinderGeometry(0.24, 0.24, 0.7, 8), new THREE.Color(0x4f5d63));
+  drum.rotateZ(Math.PI / 2);
+  drum.translate(0.4, 0.24, 0.25);
+  const rust = colorize(new THREE.CylinderGeometry(0.245, 0.245, 0.12, 8), new THREE.Color(0x8a4b2a));
+  rust.rotateZ(Math.PI / 2);
+  rust.translate(0.55, 0.24, 0.25);
+  const plank = colorize(new THREE.BoxGeometry(1.1, 0.04, 0.16), new THREE.Color(0x9a8160));
+  plank.rotateY(0.6);
+  plank.translate(0.1, 0.03, -0.35);
+  return mergeGeometries([crate, lid, drum, rust, plank], false)!;
+}
 /** Plants are drawn in square tiles this big, so off-screen tiles can be skipped. */
 const TILE_SIZE = 80;
 /** The fog is solid at 420 m, so anything farther is invisible: do not draw it. */
@@ -221,6 +246,33 @@ export class Vegetation {
     const oliveSlot = this.buildTiles(oliveGeo, mat, olives.map((t) => t.pos), true);
     const rockSlot = this.buildTiles(rockGeo, buildRockMaterial(), rocks, true);
     const bushSlot = this.buildTiles(bushGeo, mat, bushes, false);
+
+    // Junk piles use their own random stream, so adding them never moves an
+    // existing tree, rock or bush (old saves name those by placement order).
+    const junkRand = mulberry32(seed ^ 0x5a1e);
+    const junk: THREE.Vector3[] = [];
+    guard = 0;
+    while (junk.length < JUNK_COUNT && guard++ < JUNK_COUNT * 40) {
+      const a = junkRand() * Math.PI * 2;
+      const d = ISLAND_SCATTER_RADIUS * (0.55 + junkRand() * 0.5);
+      const x = Math.cos(a) * d;
+      const z = Math.sin(a) * d;
+      const h = terrain.heightAt(x, z);
+      if (h < 1.2 || h > 6 || terrain.slopeAt(x, z) > 0.35 || isNearLake(x, z)) continue;
+      junk.push(new THREE.Vector3(x, h, z));
+    }
+    const junkSlot = this.buildTiles(buildJunkGeometry(), mat, junk, true);
+    junk.forEach((pos, i) => {
+      const rotY = junkRand() * Math.PI * 2;
+      const id = `junk_${String(i).padStart(4, '0')}`;
+      const slot = junkSlot(pos);
+      this.setInstance(slot.mesh, slot.instanceIndex, pos, rotY, 1);
+      this.register({
+        id, kind: 'junk', position: pos, rotationY: rotY, scale: 1,
+        meshIndex: slot.meshIndex, instanceIndex: slot.instanceIndex,
+        colliderHandle: this.createJunkCollider(pos, rotY), removed: false,
+      });
+    });
 
     // IDs are assigned in deterministic placement order.
     let treeId = 0;
@@ -434,6 +486,7 @@ export class Vegetation {
       mesh.instanceMatrix.needsUpdate = true;
       if (obj.kind === 'tree') obj.colliderHandle = this.createTrunkCollider(obj.position, obj.scale);
       else if (obj.kind === 'rock') obj.colliderHandle = this.createRockCollider(obj.position, obj.scale, obj.scale <= 0.8);
+      else if (obj.kind === 'junk') obj.colliderHandle = this.createJunkCollider(obj.position, obj.rotationY);
       else obj.colliderHandle = this.createBushSensor(obj.position, obj.scale);
       this.handleToId.set(obj.colliderHandle, obj.id);
     }
@@ -482,6 +535,13 @@ export class Vegetation {
     const desc = this.rapier.ColliderDesc.ball(0.85 * scale)
       .setTranslation(pos.x, pos.y + 0.3 * scale, pos.z)
       .setSensor(sensor);
+    return this.physicsWorld.createCollider(desc).handle;
+  }
+
+  private createJunkCollider(pos: THREE.Vector3, rotY: number): number {
+    const desc = this.rapier.ColliderDesc.cuboid(0.6, 0.3, 0.45)
+      .setTranslation(pos.x, pos.y + 0.3, pos.z)
+      .setRotation({ x: 0, y: Math.sin(rotY / 2), z: 0, w: Math.cos(rotY / 2) });
     return this.physicsWorld.createCollider(desc).handle;
   }
 
