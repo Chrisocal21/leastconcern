@@ -1,0 +1,6 @@
+Models by Quaternius (https://quaternius.com), downloaded from Poly Pizza.
+License: CC0 1.0 Universal (public domain). https://creativecommons.org/publicdomain/zero/1.0/
+
+knife.glb        - Knife, Survival Pack (https://poly.pizza/m/N9bfPFP1hr)
+wooden-torch.glb - Wooden Torch, Survival Pack (https://poly.pizza/m/pNsfJzhXiD)
+wooden-bow.glb   - Wooden Bow (https://poly.pizza/m/QnpqjLSKFU)
