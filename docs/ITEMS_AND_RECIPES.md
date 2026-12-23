@@ -136,3 +136,9 @@ Effect on recipes:
 - Every common thing that can be looted also has a craft recipe from raw materials, so a player is never stuck when loot runs low.
 - Crafted versions are slower or weaker than found ones (a stone knife is worse than a kitchen knife; a clay pot is rougher than a steel pot).
 - Loot is limited. Raw materials on the island renew, so crafting is the long-term way to live.
+
+## 10. Stage 1 build log (Dec 22, 2026)
+
+Built: clay (dig at lake bank, look straight down, E), resin (60 percent chance when a tree falls), bone (every animal kill), raw clay pot, clay pot (fired at a campfire with E), boiling now needs a clay pot, stew (campfire: cooked meat, 2 berries, boiled water), resin bandage, fish hook, bone needle (not used up), hide vest and helmet need the needle.
+
+Held back: charcoal and bone arrows (nothing uses them yet), resin in the torch (no burn-time system yet). Feather waits for birds.

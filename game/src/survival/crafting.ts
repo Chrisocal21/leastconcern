@@ -9,7 +9,7 @@ import { isHotbarItem, type ItemId } from './items';
 
 export interface Recipe {
   id: string;
-  ingredients: Array<{ itemId: ItemId; count: number }>;
+  ingredients: Array<{ itemId: ItemId; count: number; tool?: boolean }>;
   result: { itemId: ItemId; count: number };
 }
 
@@ -74,7 +74,7 @@ export const RECIPES: Recipe[] = [
     id: 'bandage',
     ingredients: [
       { itemId: 'fiber', count: 3 },
-      { itemId: 'hide', count: 1 },
+      { itemId: 'resin', count: 1 },
     ],
     result: { itemId: 'bandage', count: 1 },
   },
@@ -83,6 +83,7 @@ export const RECIPES: Recipe[] = [
     ingredients: [
       { itemId: 'hide', count: 4 },
       { itemId: 'rope', count: 2 },
+      { itemId: 'bone_needle', count: 1, tool: true },
     ],
     result: { itemId: 'hide_vest', count: 1 },
   },
@@ -91,6 +92,7 @@ export const RECIPES: Recipe[] = [
     ingredients: [
       { itemId: 'hide', count: 2 },
       { itemId: 'rope', count: 1 },
+      { itemId: 'bone_needle', count: 1, tool: true },
     ],
     result: { itemId: 'hide_helmet', count: 1 },
   },
@@ -127,6 +129,24 @@ export const RECIPES: Recipe[] = [
       { itemId: 'fiber', count: 2 },
     ],
     result: { itemId: 'spear_wood', count: 1 },
+  },
+  {
+    id: 'clay_pot_raw',
+    ingredients: [{ itemId: 'clay', count: 3 }],
+    result: { itemId: 'clay_pot_raw', count: 1 },
+  },
+  {
+    id: 'fish_hook',
+    ingredients: [
+      { itemId: 'bone', count: 1 },
+      { itemId: 'fiber', count: 1 },
+    ],
+    result: { itemId: 'fish_hook', count: 1 },
+  },
+  {
+    id: 'bone_needle',
+    ingredients: [{ itemId: 'bone', count: 1 }],
+    result: { itemId: 'bone_needle', count: 1 },
   },
   {
     id: 'shield_wood',

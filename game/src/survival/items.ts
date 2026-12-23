@@ -7,7 +7,8 @@ export type ItemId =
   | 'campfire_kit' | 'container_empty' | 'container_water' | 'container_boiled'
   | 'meat_raw' | 'meat_cooked' | 'hide' | 'club_wood' | 'bow_wood' | 'arrow'
   | 'bandage' | 'hide_vest' | 'hide_helmet' | 'knife_stone' | 'torch' | 'shield_wood'
-  | 'pickaxe_stone' | 'spear_wood';
+  | 'pickaxe_stone' | 'spear_wood'
+  | 'clay' | 'resin' | 'bone' | 'clay_pot_raw' | 'clay_pot' | 'stew' | 'fish_hook' | 'bone_needle';
 
 export interface ItemDef {
   id: ItemId;
@@ -71,6 +72,14 @@ export const ITEM_DEFS: Record<ItemId, ItemDef> = {
   shield_wood: { id: 'shield_wood', stack: 1 },
   pickaxe_stone: { id: 'pickaxe_stone', stack: 1 },
   spear_wood: { id: 'spear_wood', stack: 1 },
+  clay: { id: 'clay', stack: 30 },
+  resin: { id: 'resin', stack: 20 },
+  bone: { id: 'bone', stack: 30 },
+  clay_pot_raw: { id: 'clay_pot_raw', stack: 3 },
+  clay_pot: { id: 'clay_pot', stack: 3 },
+  stew: { id: 'stew', stack: 5, consumable: { hunger: 55, thirst: 15 } },
+  fish_hook: { id: 'fish_hook', stack: 10 },
+  bone_needle: { id: 'bone_needle', stack: 3 },
 };
 
 /** Energy spent to absorb one enemy hit with the wooden shield raised. */

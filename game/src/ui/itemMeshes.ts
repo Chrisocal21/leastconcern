@@ -418,6 +418,75 @@ export function buildItemUnit(itemId: ItemId): THREE.Group {
       g.add(wrap);
       break;
     }
+    case 'clay': {
+      const lump = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05, 1), mat(0xa4623a, { rough: 0.95 }));
+      lump.scale.set(1.2, 0.7, 1);
+      lump.position.y = 0.035;
+      g.add(lump);
+      break;
+    }
+    case 'resin': {
+      const drop = new THREE.Mesh(new THREE.IcosahedronGeometry(0.03, 1), mat(0xd29a2c, { rough: 0.25 }));
+      drop.scale.set(1, 0.8, 1);
+      drop.position.y = 0.025;
+      g.add(drop);
+      break;
+    }
+    case 'bone': {
+      const boneM = mat(0xe8dcc0, { rough: 0.7 });
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 6), boneM);
+      shaft.rotation.z = Math.PI / 2;
+      shaft.position.y = 0.014;
+      g.add(shaft);
+      for (const x of [-0.08, 0.08]) {
+        for (const z of [-0.011, 0.011]) {
+          const knob = new THREE.Mesh(new THREE.SphereGeometry(0.017, 6, 5), boneM);
+          knob.position.set(x, 0.014, z);
+          g.add(knob);
+        }
+      }
+      break;
+    }
+    case 'clay_pot_raw':
+    case 'clay_pot':
+    case 'stew': {
+      const fired = itemId !== 'clay_pot_raw';
+      const profile = [
+        new THREE.Vector2(0.001, 0), new THREE.Vector2(0.05, 0), new THREE.Vector2(0.075, 0.05),
+        new THREE.Vector2(0.065, 0.1), new THREE.Vector2(0.05, 0.12),
+      ];
+      const pot = new THREE.Mesh(
+        new THREE.LatheGeometry(profile, 12),
+        mat(fired ? 0xb0522e : 0x9d8467, { rough: 0.9 }),
+      );
+      pot.material.side = THREE.DoubleSide;
+      g.add(pot);
+      if (itemId === 'stew') {
+        const broth = new THREE.Mesh(new THREE.CircleGeometry(0.055, 12), mat(0x6e4a22, { rough: 0.4 }));
+        broth.rotation.x = -Math.PI / 2;
+        broth.position.y = 0.105;
+        g.add(broth);
+      }
+      break;
+    }
+    case 'fish_hook': {
+      const hookM = mat(0xcfc6ae, { rough: 0.6 });
+      const bend = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.005, 5, 10, Math.PI * 1.3), hookM);
+      bend.position.set(0, 0.03, 0);
+      g.add(bend);
+      const shank = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.07, 5), hookM);
+      shank.position.set(0.025, 0.065, 0);
+      g.add(shank);
+      break;
+    }
+    case 'bone_needle': {
+      const nm = mat(0xe8dcc0, { rough: 0.6 });
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.002, 0.13, 5), nm);
+      body.rotation.z = Math.PI / 2;
+      body.position.y = 0.006;
+      g.add(body);
+      break;
+    }
     case 'knife_stone': {
       const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.017, 0.16, 6), mat(0x7a5c39));
       handle.rotation.z = Math.PI / 2;

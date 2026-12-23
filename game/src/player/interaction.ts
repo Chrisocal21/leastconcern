@@ -47,7 +47,11 @@ export type InteractionTarget =
     }
   | { kind: 'drink' }
   | { kind: 'fill' }
-  | { kind: 'campfire'; id: string; canBoil: boolean; canCook: boolean }
+  | { kind: 'dig' }
+  | {
+      kind: 'campfire'; id: string; canBoil: boolean; canCook: boolean;
+      canFire: boolean; canStew: boolean; needsPot: boolean;
+    }
   | { kind: 'animal'; id: string; animal: AnimalKind }
   | { kind: 'hollow'; id: string }
   | { kind: 'door'; id: string; open: boolean }
@@ -171,6 +175,9 @@ export class InteractionSystem implements System {
       case 'drink':
         this.drink();
         break;
+      case 'dig':
+        this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'clay', count: 1 });
+        break;
       case 'fill':
         this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: 'container_empty', count: 1 });
         this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'container_water', count: 1 });
@@ -180,10 +187,21 @@ export class InteractionSystem implements System {
           this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: 'container_water', count: 1 });
           this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'container_boiled', count: 1 });
           this.onNotify?.(STRINGS.toasts.boiled);
+        } else if (target.canStew) {
+          this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: 'meat_cooked', count: 1 });
+          this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: 'berries', count: 2 });
+          this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: 'container_boiled', count: 1 });
+          this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'container_empty', count: 1 });
+          this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'stew', count: 1 });
+          this.onNotify?.(STRINGS.toasts.stewed);
         } else if (target.canCook) {
           this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: 'meat_raw', count: 1 });
           this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'meat_cooked', count: 1 });
           this.onNotify?.(STRINGS.toasts.cooked);
+        } else if (target.canFire) {
+          this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: 'clay_pot_raw', count: 1 });
+          this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'clay_pot', count: 1 });
+          this.onNotify?.(STRINGS.toasts.fired);
         } else {
           return;
         }
@@ -260,8 +278,14 @@ export class InteractionSystem implements System {
             return {
               kind: 'campfire',
               id: structureId,
-              canBoil: hasItem(this.bus.state, 'container_water'),
+              // Water boils in a fired clay pot (a hide skin would burn).
+              canBoil: hasItem(this.bus.state, 'container_water') && hasItem(this.bus.state, 'clay_pot'),
+              needsPot: hasItem(this.bus.state, 'container_water') && !hasItem(this.bus.state, 'clay_pot'),
               canCook: hasItem(this.bus.state, 'meat_raw'),
+              canFire: hasItem(this.bus.state, 'clay_pot_raw'),
+              canStew:
+                hasItem(this.bus.state, 'clay_pot') && hasItem(this.bus.state, 'meat_cooked') &&
+                countItem(this.bus.state, 'berries') >= 2 && hasItem(this.bus.state, 'container_boiled'),
             };
           case 'wall_door':
             return { kind: 'door', id: structureId, open: !!this.bus.state.world.doorOpen[structureId] };
@@ -289,6 +313,8 @@ export class InteractionSystem implements System {
     const [px, , pz] = this.bus.state.player.pos;
     const lakeDist = Math.hypot(px - this.terrain.lakeCenter.x, pz - this.terrain.lakeCenter.y);
     if (lakeDist < this.terrain.lakeRadius + 2.5 && this.player.pitch < -0.25) {
+      // Looking steeply down at the bank: dig clay.
+      if (this.player.pitch < -1.0) return { kind: 'dig' };
       // An empty container takes priority over risky hand-drinking.
       if (hasItem(this.bus.state, 'container_empty')) return { kind: 'fill' };
       return { kind: 'drink' };
@@ -304,6 +330,10 @@ export class InteractionSystem implements System {
     if ((this.bus.state.world.objectDamage[objectId] ?? 0) >= rule.hp) {
       for (const drop of rule.loot) {
         this.bus.dispatch({ type: 'ADD_ITEM', itemId: drop.itemId, count: pick ? drop.count * 2 : drop.count });
+      }
+      // Chopping a tree sometimes yields a lump of sticky resin.
+      if (kind === 'tree' && Math.random() < 0.6) {
+        this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'resin', count: 1 });
       }
       this.bus.dispatch({ type: 'REMOVE_WORLD_OBJECT', objectId });
     }

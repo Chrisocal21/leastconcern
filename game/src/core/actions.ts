@@ -298,6 +298,7 @@ export function applyAction(state: GameState, action: Action): void {
         if (countItem(state, ing.itemId) < ing.count) return;
       }
       for (const ing of recipe.ingredients) {
+        if (ing.tool) continue; // a needle is not used up by sewing
         applyAction(state, { type: 'REMOVE_ITEM', itemId: ing.itemId, count: ing.count });
       }
       applyAction(state, { type: 'ADD_ITEM', itemId: recipe.result.itemId, count: recipe.result.count });

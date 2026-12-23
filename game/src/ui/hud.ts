@@ -575,9 +575,14 @@ export class Hud {
         return `E — ${STRINGS.prompts.drink}`;
       case 'fill':
         return `E — ${STRINGS.prompts.fill}`;
+      case 'dig':
+        return `E — ${STRINGS.prompts.dig}`;
       case 'campfire':
         if (target.canBoil) return `E — ${STRINGS.prompts.boil} · ${STRINGS.prompts.demolish}`;
+        if (target.canStew) return `E — ${STRINGS.prompts.stew} · ${STRINGS.prompts.demolish}`;
         if (target.canCook) return `E — ${STRINGS.prompts.cook} · ${STRINGS.prompts.demolish}`;
+        if (target.canFire) return `E — ${STRINGS.prompts.firePot} · ${STRINGS.prompts.demolish}`;
+        if (target.needsPot) return `${STRINGS.prompts.needPot} · ${STRINGS.prompts.demolish}`;
         return canSleep ? STRINGS.prompts.sleep : `${STRINGS.prompts.campfire} · ${STRINGS.prompts.demolish}`;
       case 'animal':
         return `E/${STRINGS.keys.click} — ${STRINGS.prompts.attack} ${STRINGS.animals[target.animal]}`;

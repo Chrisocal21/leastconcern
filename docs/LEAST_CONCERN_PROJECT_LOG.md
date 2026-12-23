@@ -147,3 +147,11 @@ The Forge has not run the game or any of the parts.
 - Pickaxe: held, it breaks rocks in half the hits and gives double stone. Damage 16. Spear: damage 24.
 - Found: cooking, boiling water, and the water container already existed, so no water bottle was added.
 - Next: play a full night and see what is missing (wolves, Hollow Ones, fire, sleep all exist).
+
+## Dec 22, 2026, Session 4 (later still): recipes Stage 1, Vercel fix
+
+- Vercel was failing because it built from the repo root. Added a root vercel.json that builds from the game folder with pinned pnpm 11.10.0. Latest deployment is Ready. Vercel Authentication is still on (Chris can turn it off for testers).
+- Waterskin now made from hide and fiber, not log and rope.
+- Items and recipes list written (docs/ITEMS_AND_RECIPES.md). Rule: loot first, craft when it runs out.
+- Stage 1 built: clay, resin, bone, clay pot (fired in campfire), boiling in a pot, stew, resin bandage, fish hook, bone needle.
+- Next: playtest a night; resort loot comes with Phase 6.
