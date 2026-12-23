@@ -151,3 +151,9 @@ and the business lounge. It is the village's shared memory.
   recipe book on K while the backpack is open (`ui/recipebook.ts`), tarp hints
   switched off. Notebook (B) and Help (H) no longer list recipes, they point
   to the book. Old saves start with an empty book.
+
+## Decisions (Dec 22, 2026, Chris)
+
+- Skills are learned as the game progresses, in step with the story ladder (pantry, scrounge, repair, defend, reconnect). Ways to learn: practice, teachers (staff and survivors), found manuals and books.
+- Trades are not just unlocked once. The player levels the character in certain trades, and higher levels unlock better recipes.
+- Which trades exist, and what each level unlocks, is still open. Not built.
