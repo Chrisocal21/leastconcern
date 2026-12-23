@@ -6,7 +6,8 @@ export type ItemId =
   | 'log' | 'stick' | 'stone' | 'berries' | 'fiber' | 'rope' | 'axe_stone'
   | 'campfire_kit' | 'container_empty' | 'container_water' | 'container_boiled'
   | 'meat_raw' | 'meat_cooked' | 'hide' | 'club_wood' | 'bow_wood' | 'arrow'
-  | 'bandage' | 'hide_vest' | 'hide_helmet' | 'knife_stone' | 'torch' | 'shield_wood';
+  | 'bandage' | 'hide_vest' | 'hide_helmet' | 'knife_stone' | 'torch' | 'shield_wood'
+  | 'pickaxe_stone' | 'spear_wood';
 
 export interface ItemDef {
   id: ItemId;
@@ -68,6 +69,8 @@ export const ITEM_DEFS: Record<ItemId, ItemDef> = {
   knife_stone: { id: 'knife_stone', stack: 1 },
   torch: { id: 'torch', stack: 5 },
   shield_wood: { id: 'shield_wood', stack: 1 },
+  pickaxe_stone: { id: 'pickaxe_stone', stack: 1 },
+  spear_wood: { id: 'spear_wood', stack: 1 },
 };
 
 /** Energy spent to absorb one enemy hit with the wooden shield raised. */
@@ -96,10 +99,15 @@ export const ARROW_SPEED = 30;
 /** Melee damage by best weapon in inventory (checked in this order). */
 export const WEAPON_DAMAGE: Array<{ itemId: ItemId; damage: number }> = [
   { itemId: 'axe_stone', damage: 30 },
+  { itemId: 'spear_wood', damage: 24 },
   { itemId: 'club_wood', damage: 20 },
+  { itemId: 'pickaxe_stone', damage: 16 },
   { itemId: 'knife_stone', damage: 14 },
 ];
 export const BARE_HANDS_DAMAGE = 8;
+
+/** Held pickaxe: each hit on a rock counts double, and a rock gives double stone. */
+export const PICKAXE: ItemId = 'pickaxe_stone';
 
 /** Equippable weapons: melee list + the bow (ranged, handled separately). */
 export function isWeapon(itemId: ItemId): boolean {

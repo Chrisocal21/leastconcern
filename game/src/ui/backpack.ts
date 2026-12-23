@@ -68,6 +68,8 @@ const ITEM_ANCHORS: Partial<Record<ItemId, [number, number]>> = {
   // tools & weapons — inner ring + right column
   axe_stone: [-0.55, -0.3],
   club_wood: [0.55, -0.3],
+  pickaxe_stone: [-0.3, -0.05],
+  spear_wood: [0.3, -0.05],
   bow_wood: [-0.55, 0.3],
   arrow: [0.55, 0.3],
   container_empty: [1.05, -0.25],

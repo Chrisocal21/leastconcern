@@ -111,6 +111,24 @@ export const RECIPES: Recipe[] = [
     result: { itemId: 'torch', count: 1 },
   },
   {
+    id: 'pickaxe_stone',
+    ingredients: [
+      { itemId: 'stick', count: 2 },
+      { itemId: 'stone', count: 2 },
+      { itemId: 'rope', count: 1 },
+    ],
+    result: { itemId: 'pickaxe_stone', count: 1 },
+  },
+  {
+    id: 'spear_wood',
+    ingredients: [
+      { itemId: 'stick', count: 2 },
+      { itemId: 'stone', count: 1 },
+      { itemId: 'fiber', count: 2 },
+    ],
+    result: { itemId: 'spear_wood', count: 1 },
+  },
+  {
     id: 'shield_wood',
     ingredients: [
       { itemId: 'log', count: 2 },

@@ -139,3 +139,11 @@ The Forge has not run the game or any of the parts.
 ## Dec 22, 2026: Quaternius item models shipped
 
 - Pushed the knife, torch, bow, license and game asset credits to main (`9ff1953`). Verified all three in hand and on the tarp, including torch flame and bow arrow count. TypeScript passed; headless F9 averaged 110.2 fps with placeholders and 109.8 fps with the new models. Both runs completed with the same WebGPU `depthTexture` shadow error. No pose changes needed.
+
+## Dec 22, 2026, Session 4 (later): clouds, pickaxe, spear
+
+- Clouds redrawn: lumpy tops, flat shaded bases, three shapes (big, small, thin streak). Same 14 sprites, no extra cost.
+- New tarp recipes: stone pickaxe (2 sticks, 2 stones, 1 rope) and wooden spear (2 sticks, 1 stone, 2 fiber). Both are learned by crafting and held like other weapons.
+- Pickaxe: held, it breaks rocks in half the hits and gives double stone. Damage 16. Spear: damage 24.
+- Found: cooking, boiling water, and the water container already existed, so no water bottle was added.
+- Next: play a full night and see what is missing (wolves, Hollow Ones, fire, sleep all exist).

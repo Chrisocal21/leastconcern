@@ -40,6 +40,8 @@ const BODIES: Record<string, string> = {
   bandage: '<rect x="2" y="9" width="20" height="6" rx="3" transform="rotate(-35 12 12)"/><path d="M10 10l4 4"/>',
   hide_vest: '<path d="M8 3l4 3 4-3 4 4-2 3v11H6V10L4 7z"/>',
   hide_helmet: '<path d="M4 15a8 8 0 0 1 16 0v3H4z"/><path d="M4 18h16"/>',
+  pickaxe_stone: '<path d="M5 20L16 9"/><path d="M7 6c5-3 11-1 13 5-3-3-8-4-13-5z"/>',
+  spear_wood: '<path d="M4 20L17 7"/><path d="M17 7l1-5 4 4z" transform="rotate(0)"/>',
   knife_stone: '<path d="M5 19l11-14 3 3-14 11z"/>',
   torch: '<path d="M12 3c2 2 3 3 3 5a3 3 0 0 1-6 0c0-1 1-2 1-3z"/><path d="M10 12h4l-1 9h-2z"/>',
   book: '<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>',

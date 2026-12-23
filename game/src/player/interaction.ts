@@ -17,7 +17,7 @@ import type { AnimalSystem, AnimalKind } from '../enemies/animals';
 import type { HollowSystem } from '../enemies/hollows';
 import type { PlayerController } from './controller';
 import {
-  BARE_HANDS_DAMAGE, HARVEST_RULES, ITEM_DEFS, WEAPON_DAMAGE, isEquippable, type ItemId,
+  BARE_HANDS_DAMAGE, HARVEST_RULES, PICKAXE, ITEM_DEFS, WEAPON_DAMAGE, isEquippable, type ItemId,
 } from '../survival/items';
 import { countItem, getHotbarStacks, hasItem } from '../survival/crafting';
 import { meleeBonus } from '../survival/quests';
@@ -297,11 +297,13 @@ export class InteractionSystem implements System {
   }
 
   private harvest(objectId: string, kind: WorldObjectKind): void {
-    this.bus.dispatch({ type: 'DAMAGE_WORLD_OBJECT', objectId, damage: 1 });
+    // A held pickaxe makes rocks break in half the hits and give double stone.
+    const pick = kind === 'rock' && this.bus.state.player.equippedWeapon === PICKAXE;
+    this.bus.dispatch({ type: 'DAMAGE_WORLD_OBJECT', objectId, damage: pick ? 2 : 1 });
     const rule = HARVEST_RULES[kind];
     if ((this.bus.state.world.objectDamage[objectId] ?? 0) >= rule.hp) {
       for (const drop of rule.loot) {
-        this.bus.dispatch({ type: 'ADD_ITEM', itemId: drop.itemId, count: drop.count });
+        this.bus.dispatch({ type: 'ADD_ITEM', itemId: drop.itemId, count: pick ? drop.count * 2 : drop.count });
       }
       this.bus.dispatch({ type: 'REMOVE_WORLD_OBJECT', objectId });
     }

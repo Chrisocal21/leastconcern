@@ -38,33 +38,81 @@ function glowTexture(): THREE.CanvasTexture {
   return t;
 }
 
-/** A flat-bottomed cloud: overlapping soft puffs on a canvas. */
-function cloudTexture(rand: () => number): THREE.CanvasTexture {
+/**
+ * A cumulus cloud: a lumpy bright top, a flat shaded base, soft edges.
+ * Two passes of puffs: a blue-grey shadow layer, then a white lit layer
+ * shifted up and in, so the cloud reads as a solid shape with volume.
+ * kind 0 = big cumulus, 1 = small cumulus, 2 = long thin stratus.
+ */
+function cloudTexture(rand: () => number, kind: number): THREE.CanvasTexture {
+  const W = 512;
+  const H = 192;
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 96;
+  c.width = W;
+  c.height = H;
   const g = c.getContext('2d')!;
-  const puffs = 9 + Math.floor(rand() * 5);
-  for (let i = 0; i < puffs; i++) {
-    const x = 40 + rand() * 176;
-    const r = 18 + rand() * 26;
-    const y = 62 - r * 0.55 - rand() * 14;
-    const grad = g.createRadialGradient(x, y, 0, x, y, r);
-    grad.addColorStop(0, 'rgba(255,255,255,0.95)');
-    grad.addColorStop(0.6, 'rgba(255,255,255,0.55)');
-    grad.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = grad;
-    g.fillRect(x - r, y - r, r * 2, r * 2);
+  const base = H * 0.72;
+  const puffs: { x: number; y: number; r: number }[] = [];
+  if (kind === 2) {
+    // Long, thin, flat streak made of low wide puffs.
+    const n = 16;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1);
+      const r = 14 + Math.sin(t * Math.PI) * 14 * (0.6 + rand() * 0.8);
+      puffs.push({ x: 50 + t * (W - 100), y: base - r * 0.5 - rand() * 6, r });
+    }
+  } else {
+    const span = kind === 0 ? W - 130 : W * 0.55;
+    const x0 = (W - span) / 2;
+    const n = kind === 0 ? 14 : 8;
+    const maxR = kind === 0 ? 62 : 40;
+    for (let i = 0; i < n; i++) {
+      const t = 0.06 + 0.88 * ((i + rand() * 0.6) / n);
+      // Taller in the middle, so the outline is a dome of bumps.
+      const dome = Math.sin(Math.min(1, t) * Math.PI);
+      const r = 26 + dome * maxR * (0.5 + rand() * 0.5);
+      puffs.push({ x: x0 + t * span, y: base - r * 0.55 - rand() * dome * 14, r });
+    }
+    // A few small bumps stacked on top, clustered on the body (never alone).
+    const tops = kind === 0 ? 5 : 2;
+    for (let i = 0; i < tops; i++) {
+      const p = puffs[2 + Math.floor(rand() * (puffs.length - 4))];
+      const r = p.r * (0.45 + rand() * 0.25);
+      puffs.push({ x: p.x + (rand() - 0.5) * p.r, y: p.y - p.r * 0.65, r });
+    }
   }
-  // Slightly shaded underside.
-  const under = g.createLinearGradient(0, 40, 0, 80);
-  under.addColorStop(0, 'rgba(0,0,0,0)');
-  under.addColorStop(1, 'rgba(70,85,110,0.35)');
+  const draw = (dx: number, dy: number, shrink: number, rgb: string, edge: number) => {
+    for (const p of puffs) {
+      const r = p.r * shrink;
+      const x = p.x + dx * p.r;
+      const y = p.y + dy * p.r;
+      const grad = g.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, 'rgba(' + rgb + ',1)');
+      grad.addColorStop(edge, 'rgba(' + rgb + ',0.9)');
+      grad.addColorStop(1, 'rgba(' + rgb + ',0)');
+      g.fillStyle = grad;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+  };
+  draw(0, 0.12, 1.0, '120,138,170', 0.7); // shadow layer (the whole body)
+  draw(-0.1, -0.12, 0.8, '255,255,255', 0.55); // lit layer, up and toward the sun
+  // Soft warm-white highlight on top, only on the upper puffs.
   g.globalCompositeOperation = 'source-atop';
-  g.fillStyle = under;
-  g.fillRect(0, 0, 256, 96);
+  const shade = g.createLinearGradient(0, base - 70, 0, base + 4);
+  shade.addColorStop(0, 'rgba(255,255,255,0)');
+  shade.addColorStop(1, 'rgba(110,125,155,0.45)');
+  g.fillStyle = shade;
+  g.fillRect(0, 0, W, H);
+  // Flat base: fade everything out just under the base line.
+  g.globalCompositeOperation = 'destination-out';
+  const cut = g.createLinearGradient(0, base - 6, 0, base + 14);
+  cut.addColorStop(0, 'rgba(0,0,0,0)');
+  cut.addColorStop(1, 'rgba(0,0,0,1)');
+  g.fillStyle = cut;
+  g.fillRect(0, base - 6, W, H);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
   return t;
 }
 
@@ -149,18 +197,22 @@ export class DayNightCycle implements System {
 
     // A few clouds drifting slowly across the sky.
     const cloudRand = mulberry32(seed ^ 0xc10ad);
-    const cloudTex = [cloudTexture(cloudRand), cloudTexture(cloudRand), cloudTexture(cloudRand)];
+    const cloudTex = [0, 0, 0, 1, 1, 2].map((k) => cloudTexture(cloudRand, k));
+    const cloudKind = [0, 0, 0, 1, 1, 2];
     for (let i = 0; i < 14; i++) {
+      const ti = i % cloudTex.length;
       const mat = new THREE.SpriteMaterial({
-        map: cloudTex[i % 3], transparent: true, depthWrite: false, fog: false, opacity: 0.9,
+        map: cloudTex[ti], transparent: true, depthWrite: false, fog: false, opacity: 0.95,
       });
       this.cloudMats.push(mat);
       const sp = new THREE.Sprite(mat);
       const az = cloudRand() * Math.PI * 2;
-      const el = THREE.MathUtils.degToRad(10 + cloudRand() * 48);
+      const kind = cloudKind[ti];
+      // Thin streaks sit higher; big cumulus sit lower and nearer the horizon.
+      const el = THREE.MathUtils.degToRad(kind === 2 ? 32 + cloudRand() * 26 : 8 + cloudRand() * 34);
       const r = 650;
       sp.position.set(Math.cos(az) * Math.cos(el) * r, Math.sin(el) * r, Math.sin(az) * Math.cos(el) * r);
-      const w = 240 + cloudRand() * 220;
+      const w = (kind === 0 ? 300 : kind === 1 ? 190 : 420) + cloudRand() * 140;
       sp.scale.set(w, w * 0.375, 1);
       sp.frustumCulled = false;
       sp.renderOrder = -800;

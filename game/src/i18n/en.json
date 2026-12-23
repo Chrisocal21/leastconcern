@@ -77,7 +77,9 @@
     "hide_helmet": "Hide helmet",
     "knife_stone": "Stone knife",
     "torch": "Torch",
-    "shield_wood": "Wooden shield"
+    "shield_wood": "Wooden shield",
+    "pickaxe_stone": "Stone pickaxe",
+    "spear_wood": "Wooden spear"
   },
 
   "animals": {
@@ -306,7 +308,9 @@
       "hide_helmet": "Hide shaped to the head and tied. Light, takes some of every hit.",
       "knife_stone": "A sharp stone edge set in a stick. Cuts hide and meat.",
       "torch": "Fiber wrapped round a stick. Burns for light.",
-      "shield_wood": "Logs bound together and covered in hide. Hold right-click to block."
+      "shield_wood": "Logs bound together and covered in hide. Hold right-click to block.",
+      "pickaxe_stone": "A stone head lashed to a long handle. Breaks rock twice as fast and gives twice the stone. Hold it to use it.",
+      "spear_wood": "A sharpened stick with a stone point bound on. Hits harder than a club and reaches the same."
     }
   },
   "backpack": {

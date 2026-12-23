@@ -382,6 +382,42 @@ export function buildItemUnit(itemId: ItemId): THREE.Group {
       g.add(boss);
       break;
     }
+    case 'pickaxe_stone': {
+      // Long handle, a stone head lashed across the top (curved, pointed both ways).
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.34, 6), mat(0x7a5c39));
+      handle.rotation.z = Math.PI / 2;
+      handle.position.set(0, 0.03, 0);
+      g.add(handle);
+      const stoneM = mat(0x8b8578);
+      for (const s of [1, -1]) {
+        const pick = new THREE.Mesh(new THREE.ConeGeometry(0.034, 0.2, 4), stoneM);
+        pick.rotation.x = s * Math.PI / 2;
+        pick.position.set(0.16, 0.03, s * 0.1);
+        g.add(pick);
+      }
+      const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.008, 5, 8), mat(0xa98653));
+      wrap.rotation.y = Math.PI / 2;
+      wrap.position.set(0.16, 0.03, 0);
+      g.add(wrap);
+      break;
+    }
+    case 'spear_wood': {
+      // A long straight shaft with a knapped stone point bound on with fiber.
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.62, 6), mat(0x7a5c39));
+      shaft.rotation.z = Math.PI / 2;
+      shaft.position.set(0, 0.03, 0);
+      g.add(shaft);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.12, 4), mat(0x8b8578));
+      tip.rotation.z = -Math.PI / 2;
+      tip.scale.set(1, 1, 0.45);
+      tip.position.set(0.34, 0.03, 0);
+      g.add(tip);
+      const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.017, 0.006, 5, 8), mat(0xc9b46a));
+      wrap.rotation.y = Math.PI / 2;
+      wrap.position.set(0.285, 0.03, 0);
+      g.add(wrap);
+      break;
+    }
     case 'knife_stone': {
       const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.017, 0.16, 6), mat(0x7a5c39));
       handle.rotation.z = Math.PI / 2;
