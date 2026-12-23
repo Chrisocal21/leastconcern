@@ -1,6 +1,6 @@
 {
-  "installCommand": "corepack enable && cd game && pnpm install --frozen-lockfile",
-  "buildCommand": "cd game && pnpm build",
+  "installCommand": "cd game && npx --yes pnpm@11.10.0 install --frozen-lockfile",
+  "buildCommand": "cd game && npx --yes pnpm@11.10.0 build",
   "outputDirectory": "game/dist",
   "framework": null
 }
