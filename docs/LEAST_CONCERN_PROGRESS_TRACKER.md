@@ -70,7 +70,7 @@ Percent is finished tasks divided by all tasks. Tick a box only when it works in
 
 ### New look: 11%
 
-- [x] Held tools and weapons (axe, knife, bow, torch are free models; club is still code-made)
+- [x] Held tools and weapons (Quaternius knife, torch and bow shipped and checked in hand and on the tarp; Kenney axe; code-made club)
 - [x] Ground
 - [x] Rocks
 - [ ] Bushes, ferns, stumps and logs

@@ -135,3 +135,7 @@ The Forge has not run the game or any of the parts.
 - **Open:** which workspaces exist, which NPC roles teach what, can every skill be learned by anyone.
 - **Not pushed.** Repo still public. Make it private first.
 - **Next:** Chris runs F9. Then pause-screen Knowledge tab, more crafting recipes (pickaxe and others), Phase 1B.
+
+## Dec 22, 2026: Quaternius item models shipped
+
+- Pushed the knife, torch, bow, license and game asset credits to main (`9ff1953`). Verified all three in hand and on the tarp, including torch flame and bow arrow count. TypeScript passed; headless F9 averaged 110.2 fps with placeholders and 109.8 fps with the new models. Both runs completed with the same WebGPU `depthTexture` shadow error. No pose changes needed.
