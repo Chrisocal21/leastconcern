@@ -60,6 +60,9 @@ export class Hud {
   private lastEquipKey = '';
   private lastNav = '';
   private lastHeading = -1;
+  /** A place the compass points to (the current story goal), or null. */
+  navTarget: { x: number; z: number } | null = null;
+  private navMarker!: HTMLElement;
   private lastHotItems: Array<string | null> = [];
   private lastEquipped: string | null = null;
   private lastVal: Record<string, number> = {};
@@ -130,7 +133,7 @@ export class Hud {
           .map((deg) => deg % 45 === 0
             ? `<span class="nt-label" data-deg="${deg}">${STRINGS.compass[deg / 45]}</span>`
             : `<span class="nt-tick" data-deg="${deg}"></span>`)
-          .join('')}</div>
+          .join('')}<span id="nav-marker" class="nt-label nt-marker"></span></div>
         </div>
       </div>
       <div id="prompt"></div>
@@ -269,6 +272,7 @@ export class Hud {
     this.hotbarIcons = this.hotbarSlots.map((s) => s.querySelector<HTMLElement>('.slot-icon')!);
     this.hotbarCounts = this.hotbarSlots.map((s) => s.querySelector<HTMLElement>('.slot-count')!);
     this.compassLabels = [...hud.querySelectorAll<HTMLElement>('#nav-tape [data-deg]')];
+    this.navMarker = hud.querySelector('#nav-marker')!;
     this.buildRows = [...hud.querySelectorAll<HTMLElement>('.build-row')].map((el) => ({
       el,
       type: el.dataset.type!,
@@ -412,6 +416,7 @@ export class Hud {
       this.navText.textContent = `${STRINGS.day} ${state.day} · ${clockText}`;
     }
     this.renderCompass(state.player.yaw);
+    this.renderMarker(state.player.yaw, state.player.pos[0], state.player.pos[2]);
     this.renderChips(state, night, nearFire);
     this.renderLevel(state);
 
@@ -494,6 +499,23 @@ export class Hud {
     }
     this.equipSub.textContent = sub;
     this.equipSub.classList.toggle('warn', eq === 'bow_wood' && arrows === 0);
+  }
+
+  /** The story marker on the compass tape: a small diamond, no distance. */
+  private renderMarker(yaw: number, px: number, pz: number): void {
+    const t = this.navTarget;
+    if (!t || Math.hypot(t.x - px, t.z - pz) < 8) {
+      this.navMarker.style.opacity = '0';
+      return;
+    }
+    const heading = (((-yaw * 180) / Math.PI) % 360 + 360) % 360;
+    const targetYaw = Math.atan2(-(t.x - px), -(t.z - pz));
+    const bearing = (((-targetYaw * 180) / Math.PI) % 360 + 360) % 360;
+    const rel = ((bearing - heading + 540) % 360) - 180;
+    // Off the tape: pin to the nearest edge so the player knows which way to turn.
+    const shown = Math.max(-46, Math.min(46, rel));
+    this.navMarker.style.transform = `translateX(${shown * 2}px)`;
+    this.navMarker.style.opacity = Math.abs(rel) > 46 ? '0.45' : '1';
   }
 
   /** Sliding cardinal tape driven by the player's heading. */

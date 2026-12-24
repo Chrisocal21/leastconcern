@@ -1648,3 +1648,7 @@
 #tutor.done .tutor-text { text-decoration: line-through; color: rgba(232, 231, 224, 0.6); }
 #tutor.done .tutor-label::after { content: ' \2713'; color: #8fb37a; }
 .reduce-motion #tutor, body:has(.reduce-motion) #tutor { transition: none; }
+
+/* ---- compass story marker ---- */
+#nav-marker { top: 2px; width: 10px; height: 10px; margin-left: -5px; padding: 0; opacity: 0; }
+#nav-marker::before { content: ''; position: absolute; inset: 1px; background: #E4AA48; transform: rotate(45deg); box-shadow: 0 0 4px rgba(0, 0, 0, 0.8); }

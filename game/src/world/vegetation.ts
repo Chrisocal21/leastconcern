@@ -473,6 +473,19 @@ export class Vegetation {
   }
 
   /**
+   * Take every object within `r` of (x, z) out of the world for good (a
+   * hand-placed building stands there). They leave the map, so they never
+   * regrow and old saves keep their ids.
+   */
+  clearAround(x: number, z: number, r: number): void {
+    for (const obj of [...this.objects.values()]) {
+      if (Math.hypot(obj.position.x - x, obj.position.z - z) > r) continue;
+      this.removeObject(obj.id);
+      this.objects.delete(obj.id);
+    }
+  }
+
+  /**
    * Restore objects whose IDs left the removed list (bush regrowth):
    * re-show the instance and recreate its collider.
    */

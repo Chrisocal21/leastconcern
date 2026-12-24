@@ -26,6 +26,7 @@ import { preloadItemModels } from './ui/itemMeshes';
 import { TorchSystem } from './player/torch';
 import { Journal } from './ui/journal';
 import { Tutorial } from './ui/tutorial';
+import { Landing } from './world/landing';
 import { STAGES } from './survival/story';
 import { StatsSystem } from './survival/stats';
 import { Structures } from './building/structures';
@@ -100,6 +101,12 @@ async function main(): Promise<void> {
   vegetation.upgradeTrees().catch((e) => console.warn("Tree models failed to load, keeping simple trees", e));
   scene.add(vegetation.group);
   vegetation.applyRemovedIds(state.world.removedObjectIds);
+  const landing = new Landing(terrain, rapier, physicsWorld);
+  scene.add(landing.group);
+  vegetation.clearAround(landing.group.position.x, landing.group.position.z, 7);
+  vegetation.clearAround(landing.center.x, landing.center.z, 4);
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__landing = landing;
+  if (import.meta.env.DEV) setTimeout(() => ((window as unknown as Record<string, unknown>).__player = player), 0);
   bus.subscribe((action) => {
     if (action.type === 'REMOVE_WORLD_OBJECT') vegetation.removeObject(action.objectId);
   });
