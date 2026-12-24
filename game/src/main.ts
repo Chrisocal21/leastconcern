@@ -24,8 +24,8 @@ import { ArrowSystem } from './player/archery';
 import { Viewmodel } from './player/viewmodel';
 import { preloadItemModels } from './ui/itemMeshes';
 import { TorchSystem } from './player/torch';
-import { QuestsPanel } from './ui/questsPanel';
-import { QUESTS } from './survival/quests';
+import { Journal } from './ui/journal';
+import { STAGES } from './survival/story';
 import { StatsSystem } from './survival/stats';
 import { Structures } from './building/structures';
 import { PlacementSystem } from './building/placement';
@@ -191,7 +191,7 @@ async function main(): Promise<void> {
   scene.add(camera); // the held item is a child of the camera
   const viewmodel = new Viewmodel(camera);
   const torch = new TorchSystem(camera, bus);
-  const questsPanel = new QuestsPanel();
+  const journal = new Journal();
   interaction.onSwing = () => {
     viewmodel.swing();
     audio.play(state.player.equippedWeapon === 'bow_wood' ? 'bow_release' : 'swing', 0.6);
@@ -206,7 +206,7 @@ async function main(): Promise<void> {
     audio.play('hollow_dissolve');
   };
   // Quest completion & level-up toasts: compare progress after every action.
-  let questCount = state.progress.completedQuests.length;
+  let storyCount = state.story.done.length;
   let knownLevel = state.progress.level;
   const tradeLevels = Object.fromEntries(TRADES.map((t) => [t, tradeLevel(state, t)])) as Record<string, number>;
 
@@ -230,12 +230,17 @@ async function main(): Promise<void> {
     scene.add(raftMesh);
   }
   bus.subscribe(() => {
-    while (questCount < state.progress.completedQuests.length) {
-      const id = state.progress.completedQuests[questCount++];
-      const quest = QUESTS.find((q) => q.id === id);
-      if (quest) {
-        const title = STRINGS.quests.defs[quest.id].title;
-        hud.showToast(`✓ ${STRINGS.quests.questDone} ${title} (+${quest.xp} XP)`);
+    // Story beats: the journal quietly updates; some beats play a moment.
+    // (The old objectives list is replaced by the journal, so no quest toasts.)
+    if (storyCount > state.story.done.length) storyCount = state.story.done.length;
+    while (storyCount < state.story.done.length) {
+      const id = state.story.done[storyCount++];
+      const beat = STAGES.flatMap((s) => s.beats).find((b) => b.id === id);
+      if (beat?.moment) {
+        journal.showMoment(beat.moment, 2);
+        audio.play('morning', 0.8);
+      } else {
+        journal.noteUpdated();
       }
     }
     if (state.progress.level > knownLevel) {
@@ -474,6 +479,7 @@ async function main(): Promise<void> {
         renderDt, dayNight.clockText, state, interaction.target,
         interaction.canSleep, placement.hudInfo(), nearFire,
       );
+      journal.update(renderDt, state, inGame && !backpack.isOpen && !menus.anyOpen);
 
       if (input.consumeKey('F3')) physicsDebug.toggle();
       if (input.consumeKey('F4')) hud.toggleDevStats();
@@ -486,7 +492,7 @@ async function main(): Promise<void> {
         input.requestPointerLock();
       }
       if (input.consumeKey('KeyH')) hud.toggleHelp();
-      if (input.consumeKey('KeyJ')) questsPanel.toggle(state);
+      if (input.consumeKey('KeyJ')) journal.toggle(state);
 
       viewmodel.setItem(state.player.equippedWeapon);
       viewmodel.update(
@@ -584,10 +590,10 @@ async function main(): Promise<void> {
       // Player feedback: Esc should CANCEL whatever is active — the pause
       // menu only appears when nothing was open. (Esc always drops pointer
       // lock at browser level; a click resumes, as with the Σακίδιο.)
-      const hadActivity = placement.isBusy || hud.helpOpen || questsPanel.isOpen;
+      const hadActivity = placement.isBusy || hud.helpOpen || journal.isOpen;
       if (placement.isBusy) placement.cancel();
       hud.closeHelp();
-      questsPanel.close();
+      journal.close();
       if (hadActivity || backpack.isOpen || chestPanel.isOpen || menus.anyOpen || modMenu.isOpen) return;
     }
     loop.paused = !locked;

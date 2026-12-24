@@ -1589,3 +1589,39 @@
 #recipe-book .rb-skill i { grid-column: 1 / 3; height: 3px; background: rgba(232, 231, 224, 0.12); border-radius: 2px; overflow: hidden; }
 #recipe-book .rb-skill em { display: block; height: 100%; background: #B6C6A0; }
 #recipe-book .rb-sub { margin-top: 6px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #C9AF82; opacity: 0.8; }
+
+/* ---- Journal (J), current intention line, scripted moments ---- */
+#journal {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 440px; max-height: 78vh; overflow-y: auto;
+  background: rgba(23, 27, 24, 0.94); color: #E8E7E0;
+  border: 1px solid rgba(201, 175, 130, 0.35); border-radius: 6px;
+  padding: 18px 22px; z-index: 40; font-weight: 300; font-family: system-ui, -apple-system, sans-serif;
+}
+#journal.hidden { display: none; }
+#journal h2 { margin: 0 0 12px; font-size: 15px; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 400; color: #C9AF82; }
+#journal h3 { margin: 0 0 6px; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 400; }
+#journal .j-entry { margin: 0 0 12px; font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 15px; line-height: 1.5; color: #EDE6D6; }
+#journal .j-beats { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#journal .j-beats li { font-family: Georgia, 'Times New Roman', serif; font-size: 15px; padding-left: 16px; position: relative; }
+#journal .j-beats li::before { content: ''; position: absolute; left: 2px; top: 0.6em; width: 6px; height: 1px; background: #C9AF82; }
+#journal .j-beats li.done { text-decoration: line-through; text-decoration-color: rgba(201, 175, 130, 0.8); opacity: 0.5; }
+#journal .j-side { margin: 0; font-size: 12px; opacity: 0.7; line-height: 1.5; }
+#journal .j-side span { display: block; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.8; margin-bottom: 2px; }
+#journal .j-page.past { opacity: 0.55; margin-top: 8px; }
+#journal .j-earlier { margin: 18px 0 6px; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 400; opacity: 0.5; border-top: 1px solid rgba(232, 231, 224, 0.12); padding-top: 12px; }
+#journal .j-end { font-family: Georgia, serif; font-style: italic; opacity: 0.6; margin: 0 0 14px; }
+#journal .j-hint { margin-top: 14px; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.5; }
+
+#intention {
+  position: fixed; left: 28px; top: 70px; pointer-events: none; z-index: 6;
+  opacity: 0; transition: opacity 0.2s linear; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+#intention .intent-note { font-family: system-ui, -apple-system, sans-serif; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: #C9AF82; min-height: 1em; }
+#intention .intent-text { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 17px; color: #EDE6D6; margin-top: 2px; }
+
+#moment {
+  position: fixed; left: 0; right: 0; top: 38%; text-align: center; pointer-events: none; z-index: 7;
+  font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 34px; color: #F2ECDD;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); opacity: 0;
+}

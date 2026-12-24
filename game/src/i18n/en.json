@@ -20,7 +20,7 @@
     ["R", "Sleep (at night, near a fire)"],
     ["B", "Notebook: structures & recipes"],
     ["H", "Help: recipes & materials"],
-    ["J", "Objectives & progress (XP)"],
+    ["J", "Journal"],
     ["Esc", "Cancel / close — pauses only when nothing else is open"],
     ["F3", "Physics debug (dev)"],
     ["F4", "Speed readout (dev)"],
@@ -234,6 +234,32 @@
     "cast": "Cast the line"
   },
 
+  "journal": {
+    "title": "Journal",
+    "sideNotes": "Side notes",
+    "earlier": "Earlier",
+    "updated": "Journal updated",
+    "closeHint": "J — close"
+  },
+  "story": {
+    "stages": {
+      "first_night": {
+        "title": "First Night",
+        "entry": "Everyone else is gone or hiding. It will be dark soon. Fire first. Then think.",
+        "beats": {
+          "water": "Find water.",
+          "fire": "Make a fire before dark.",
+          "hot_meal": "Eat something hot.",
+          "night": "Get through the night."
+        },
+        "side": "A sharp stone and an axe would make everything faster."
+      }
+    },
+    "moments": {
+      "first_morning": "Still here."
+    },
+    "end": "That is all for now. More pages soon."
+  },
   "quests": {
     "title": "Objectives",
     "level": "Level",

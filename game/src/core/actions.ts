@@ -11,6 +11,7 @@ import { RECIPES, canAfford, countItem, craftBlocker, recipeXp } from '../surviv
 import { MANUAL_XP, PRACTICE_XP, harvestBonus, tradeLevel, type TradeId } from '../survival/trades';
 import { isEquippable } from '../survival/items';
 import { MAX_LEVEL, QUESTS, sprintDrainFactor, xpForNextLevel } from '../survival/quests';
+import { advanceStory } from '../survival/story';
 import { BUILD_DEFS, buildDefFor, STRUCTURE_HP, type BuildType } from '../building/pieces';
 import { BUSH_REGROW_DAYS } from './GameState';
 import { cheats } from '../dev/cheats';
@@ -44,7 +45,9 @@ export type Action =
   | { type: 'READ_MANUAL'; trade: TradeId }
   | { type: 'PLANT'; objectId: string; crop: ItemId }
   | { type: 'HARVEST_PLOT'; objectId: string }
-  | { type: 'COLLECT_TRAP'; objectId: string };
+  | { type: 'COLLECT_TRAP'; objectId: string }
+  /** A player event with no state change of its own (drank, ate something hot): counted for the story. */
+  | { type: 'NOTE'; counter: 'drink' | 'eat_hot' };
 
 /** Days a garden crop takes to grow. */
 export const GROW_DAYS = 2;
@@ -478,6 +481,9 @@ function trackProgress(state: GameState, action: Action): void {
       bump(state, 'items', action.count);
       if (action.itemId === 'meat_cooked') bump(state, 'cook');
       break;
+    case 'NOTE':
+      bump(state, action.counter);
+      break;
     case 'RECORD_KILL':
       if (action.kind !== 'hollow') gainTradeXp(state, 'survival', PRACTICE_XP.kill);
       bump(state, 'kill_any');
@@ -486,6 +492,9 @@ function trackProgress(state: GameState, action: Action): void {
   }
   // Day high-water mark for the survive quests.
   if (state.day > (state.progress.counters.day ?? 1)) state.progress.counters.day = state.day;
+
+  // Story beats: quiet skill XP, never shown as a number.
+  for (const beat of advanceStory(state)) gainTradeXp(state, beat.reward.trade, beat.reward.xp);
 
   for (const quest of QUESTS) {
     if (state.progress.completedQuests.includes(quest.id)) continue;

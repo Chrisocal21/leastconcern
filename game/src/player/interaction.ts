@@ -25,6 +25,7 @@ import { PRACTICE_XP, TRADES, biteTime, healFactor, tradeLevel, type TradeId } f
 import type { PlacedObjectType } from '../core/GameState';
 import { SEA_LEVEL } from '../world/terrain';
 import { meleeBonus } from '../survival/quests';
+import { HOT_FOODS } from '../survival/story';
 import type { ArrowSystem } from './archery';
 import { STRINGS } from '../i18n';
 
@@ -515,6 +516,7 @@ export class InteractionSystem implements System {
     // the boiled-container route is the safe one. (Client-side roll for now;
     // an authoritative server would own this in co-op.)
     this.bus.dispatch({ type: 'MODIFY_STATS', thirst: DRINK_THIRST });
+    this.bus.dispatch({ type: 'NOTE', counter: 'drink' });
     if (Math.random() < RAW_WATER_SICK_CHANCE) {
       this.bus.dispatch({ type: 'MODIFY_STATS', health: SICK_HEALTH_HIT });
       this.onNotify?.(STRINGS.toasts.sick);
@@ -552,6 +554,8 @@ export class InteractionSystem implements System {
         health: heal,
       });
       if (heal > 0) this.bus.dispatch({ type: 'GAIN_TRADE_XP', trade: 'medicine', amount: PRACTICE_XP.heal });
+      if ((c.thirst ?? 0) > 0) this.bus.dispatch({ type: 'NOTE', counter: 'drink' });
+      if (HOT_FOODS.has(slot.itemId)) this.bus.dispatch({ type: 'NOTE', counter: 'eat_hot' });
       this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: slot.itemId, count: 1 });
       if (c.returnsItem) this.bus.dispatch({ type: 'ADD_ITEM', itemId: c.returnsItem, count: 1 });
       if (c.sickChance && Math.random() < c.sickChance) {

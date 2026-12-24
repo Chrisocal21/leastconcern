@@ -1,9 +1,9 @@
 # Least Concern: Story
 
-**Updated:** Dec 21, 2026
+**Updated:** Dec 22, 2026
 **Owner:** Chris decides. The Forge writes it down. Claude Code never invents story.
 
-This is the short version for building the first game. The full version is `LEAST_CONCERN_STORY_AND_WORLD_HANDOFF.md`.
+This is the short version for building the first game. The full version is `LEAST_CONCERN_STORY_AND_WORLD_HANDOFF.md`. A design review with more PROPOSED ideas and a list of open decisions is in `LEAST_CONCERN_STORY_REVIEW.md` (Dec 22, 2026).
 
 **APPROVED** means Chris decided it. **PROPOSED** means someone suggested it and Chris has not said yes. Do not build anything PROPOSED. Approved story still waits for its phase.
 
@@ -46,6 +46,17 @@ The people on the island are the least concern of a world with much bigger probl
 - They attack the base every fifth night
 - **The resort has guns and ammo (APPROVED, Dec 22, 2026).** The supply is limited. The resort gains some ammo after each attack, from what the raiders leave behind. Not built yet: it belongs with the resort and defense phases.
 
+### The resort site (APPROVED, Dec 22, 2026)
+
+The resort is more than guest rooms. It has three layers:
+
+1. **The guest side:** rooms, restaurant, pool, the parts tourists saw.
+2. **The service yard:** the island is too remote to call for help, so the resort ran itself. Generator house, water plant, tool shop, boat shed, fuel store, warehouse, staff housing.
+3. **The old tuna cannery:** before the resort, the island had a tuna cannery and a small fishing village. It sits on the far side of the island, completely separate from the resort, with its own dock. Its rusted machines and buildings are still there. This explains the heavy machinery.
+
+- Not an iron mine. Chris ruled that out: it does not fit a remote ocean island.
+- Not built yet: the resort is Phase 6. Until then, the junk piles on the coast stand in for its loot.
+
 ### First news from outside
 
 A raider carries a newspaper from the day it happened. A surviving raider talks. The player learns something terrible happened, but not the full truth, and not the 82% figure.
@@ -55,9 +66,20 @@ A raider carries a newspaper from the day it happened. A surviving raider talks.
 - The player cannot leave in the first game, and escape is not the goal
 - Later expansions can add travel. Do not write anything that makes leaving impossible forever.
 
+### Chapter one beats (APPROVED, Dec 22, 2026)
+
+1. **The boat is late.** The supply boat does not come.
+2. **Nobody answers.** The radio and phones are dead. A fixed radio only finds static.
+3. **Loot runs low.** What the resort had is running out, so you have to make things.
+4. **Alone or with others.** You choose to stay alone or help the group. Waits for people (Phase 10).
+5. **First raiders.** They come every fifth night.
+
 ### Knowledge
 
-People, manuals, old AI modules and practice all teach you things. How it works in the game is not designed yet.
+People, manuals, old AI modules and practice all teach you things.
+
+- **Built (Dec 22, 2026):** you learn a recipe by making it. You level up nine skills (survival, cooking, carpentry, metalwork, medicine, farming, fishing, electronics, boats) by crafting and doing chores. Found manuals teach recipes. Details are in `KNOWLEDGE_SYSTEM.md`.
+- Not built yet: teaching from people (Phase 10) and from old AI modules.
 
 ---
 
@@ -67,6 +89,7 @@ People, manuals, old AI modules and practice all teach you things. How it works 
    - PROPOSED: the resort was already old and half closed, and a storm finished it. The sickness reached the animals too, which is why some behave strangely. Big factions wait for expansions, when more time has passed.
 2. **What stops a raft or a long swim?**
    - PROPOSED: rafts are not in the first game. Swim too far and the cold and your energy turn you back.
+   - Conflict (Dec 22, 2026): a raft is now built. It only works close to the island, so you still cannot leave. Chris to decide whether it stays.
 3. **Where are the raiders' boats?** Players will look.
    - PROPOSED: raiders get dropped off in the dark and the boat leaves. In the morning you find drag marks and boot prints on the beach.
 4. **Why every fifth night?** It can stay a game rhythm. It does not need a reason.

@@ -112,6 +112,8 @@ export interface GameState {
   knowledge: Record<string, { uses: number; fromManual?: boolean }>;
   /** Trade XP (survival, cooking, carpentry...). Level comes from XP. */
   trades: Partial<Record<TradeId, number>>;
+  /** Story stage index (survival/story.ts STAGES) and finished beat ids. */
+  story: { stage: number; done: string[] };
 }
 
 /** Total bag capacity (materials & everything — shown on the Σακίδιο cloth). */
@@ -146,6 +148,7 @@ export function createInitialState(seed: number): GameState {
     progress: { xp: 0, level: 1, counters: { day: 1 }, completedQuests: [] },
     knowledge: {},
     trades: {},
+    story: { stage: 0, done: [] },
   };
 }
 
