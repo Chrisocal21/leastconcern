@@ -1625,3 +1625,26 @@
   font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 34px; color: #F2ECDD;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); opacity: 0;
 }
+
+/* ---- tutorial key, top right (ui/tutorial.ts) ---- */
+#tutor {
+  position: fixed; right: 28px; top: 70px; z-index: 6; pointer-events: none;
+  max-width: 260px; padding: 10px 14px 11px; border-radius: 4px;
+  background: linear-gradient(270deg, rgba(23, 27, 24, 0.8), rgba(23, 27, 24, 0.55));
+  border-right: 2px solid rgba(201, 175, 130, 0.7);
+  color: #E8E7E0; font-family: system-ui, -apple-system, sans-serif; font-size: 13px; line-height: 1.35; text-align: right;
+  opacity: 0; transform: translateX(10px);
+  transition: opacity 0.45s ease, transform 0.45s ease, border-color 0.3s ease;
+}
+#tutor.on { opacity: 1; transform: none; }
+#tutor .tutor-label { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: #C9AF82; margin-bottom: 6px; }
+#tutor .tutor-keys { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+#tutor .tutor-key {
+  min-width: 14px; padding: 2px 7px; border-radius: 3px; text-align: center;
+  border: 1px solid rgba(232, 231, 224, 0.55); border-bottom-width: 2px;
+  background: rgba(232, 231, 224, 0.08); font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+}
+#tutor.done { border-right-color: #8fb37a; }
+#tutor.done .tutor-text { text-decoration: line-through; color: rgba(232, 231, 224, 0.6); }
+#tutor.done .tutor-label::after { content: ' \2713'; color: #8fb37a; }
+.reduce-motion #tutor, body:has(.reduce-motion) #tutor { transition: none; }

@@ -47,7 +47,9 @@ export type Action =
   | { type: 'HARVEST_PLOT'; objectId: string }
   | { type: 'COLLECT_TRAP'; objectId: string }
   /** A player event with no state change of its own (drank, ate something hot): counted for the story. */
-  | { type: 'NOTE'; counter: 'drink' | 'eat_hot' };
+  | { type: 'NOTE'; counter: 'drink' | 'eat_hot' }
+  /** The corner tutorial key saw the player use a control: stop showing that tip. */
+  | { type: 'LEARN_TIP'; id: string };
 
 /** Days a garden crop takes to grow. */
 export const GROW_DAYS = 2;
@@ -414,6 +416,9 @@ export function applyAction(state: GameState, action: Action): void {
       break;
     }
 
+    case 'LEARN_TIP':
+      if (!state.tutorial.includes(action.id)) state.tutorial.push(action.id);
+      break;
     case 'SLEEP': {
       // Only valid at night; sleeping always crosses midnight → next morning.
       if (state.timeOfDay < NIGHT_START) break;
@@ -479,7 +484,7 @@ function trackProgress(state: GameState, action: Action): void {
       break;
     case 'ADD_ITEM':
       bump(state, 'items', action.count);
-      if (action.itemId === 'meat_cooked') bump(state, 'cook');
+      if (action.itemId === 'meat_cooked' || action.itemId === 'fish_cooked') bump(state, 'cook');
       break;
     case 'NOTE':
       bump(state, action.counter);

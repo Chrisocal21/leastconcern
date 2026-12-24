@@ -241,6 +241,24 @@
     "updated": "Journal updated",
     "closeHint": "J — close"
   },
+  "tutorial": {
+    "label": "How to",
+    "keyNames": { "Click": "Left click" },
+    "tips": {
+      "move": "Move. Hold Shift to run, Space to jump.",
+      "gather": "Pick up and gather what you look at. Bushes give sticks and fiber by hand.",
+      "drink": "Drink. Lake water is risky until it has been boiled.",
+      "backpack": "Open your backpack. The tarp is where you craft everything.",
+      "place": "Place your campfire from the hotbar, then press E to set it down.",
+      "cook": "Cook raw meat or fish on the fire.",
+      "eat": "Eat from the hotbar with its number key.",
+      "sleep": "Sleep by the fire until morning.",
+      "strike": "Strike with what you hold. Trees only fall to an axe.",
+      "journal": "Open your journal to see what you mean to do next.",
+      "build": "Build a shelter: foundation, walls, roof.",
+      "help": "Help: where every material comes from."
+    }
+  },
   "story": {
     "stages": {
       "first_night": {
@@ -317,6 +335,7 @@
     "hudScale": "HUD size",
     "hudOpacity": "HUD opacity",
     "reducedMotion": "Reduce HUD motion",
+    "tutorialHints": "Tutorial hints",
     "language": "Language",
     "languageAuto": "Automatic (browser)",
     "close": "Close"

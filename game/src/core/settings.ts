@@ -21,6 +21,8 @@ export interface Settings {
   hudOpacity: number;
   /** Turn off HUD transitions and pulses. */
   reducedMotion: boolean;
+  /** Show the corner tutorial key (control hints for new players). */
+  tutorialHints: boolean;
   /** UI language; 'auto' follows the browser. */
   language: LocalePreference;
 }
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hudScale: 1,
   hudOpacity: 1,
   reducedMotion: false,
+  tutorialHints: true,
   language: 'auto',
 };
 

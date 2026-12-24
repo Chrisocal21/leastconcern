@@ -121,6 +121,9 @@ export class Menus {
           <label>${STRINGS.menu.reducedMotion}
             <input id="set-motion" type="checkbox" ${settings.reducedMotion ? 'checked' : ''}>
           </label>
+          <label>${STRINGS.menu.tutorialHints}
+            <input id="set-tutor" type="checkbox" ${settings.tutorialHints ? 'checked' : ''}>
+          </label>
           <label>${STRINGS.menu.volume}
             <input id="set-vol" type="range" min="0" max="1" step="0.05" value="${settings.volume}">
             <span id="set-vol-v"></span>
@@ -198,6 +201,7 @@ export class Menus {
     const hudOp = this.settingsEl.querySelector('#set-hudop') as HTMLInputElement;
     const hudOpV = this.settingsEl.querySelector('#set-hudop-v') as HTMLElement;
     const motion = this.settingsEl.querySelector('#set-motion') as HTMLInputElement;
+    const tutor = this.settingsEl.querySelector('#set-tutor') as HTMLInputElement;
     const vol = this.settingsEl.querySelector('#set-vol') as HTMLInputElement;
     const volV = this.settingsEl.querySelector('#set-vol-v') as HTMLElement;
 
@@ -242,6 +246,10 @@ export class Menus {
     });
     motion.addEventListener('change', () => {
       this.settings.reducedMotion = motion.checked;
+      commit();
+    });
+    tutor.addEventListener('change', () => {
+      this.settings.tutorialHints = tutor.checked;
       commit();
     });
     vol.addEventListener('input', () => {

@@ -114,6 +114,8 @@ export interface GameState {
   trades: Partial<Record<TradeId, number>>;
   /** Story stage index (survival/story.ts STAGES) and finished beat ids. */
   story: { stage: number; done: string[] };
+  /** Tutorial key tips the player has already learned (ui/tutorial.ts). */
+  tutorial: string[];
 }
 
 /** Total bag capacity (materials & everything — shown on the Σακίδιο cloth). */
@@ -149,6 +151,7 @@ export function createInitialState(seed: number): GameState {
     knowledge: {},
     trades: {},
     story: { stage: 0, done: [] },
+    tutorial: [],
   };
 }
 

@@ -25,6 +25,7 @@ import { Viewmodel } from './player/viewmodel';
 import { preloadItemModels } from './ui/itemMeshes';
 import { TorchSystem } from './player/torch';
 import { Journal } from './ui/journal';
+import { Tutorial } from './ui/tutorial';
 import { STAGES } from './survival/story';
 import { StatsSystem } from './survival/stats';
 import { Structures } from './building/structures';
@@ -155,7 +156,12 @@ async function main(): Promise<void> {
   // ---- Game shell: settings + title/intro/death screens ----
   const audio = new AudioSystem(settings.volume);
   let fovKick = 0; // sprint FOV offset, in degrees
+  const tutorial = new Tutorial(bus);
+  let walked = 0; // metres this session, for the tutorial key
+  let lastX = state.player.pos[0];
+  let lastZ = state.player.pos[2];
   const applySettings = (s: Settings) => {
+    tutorial.enabled = s.tutorialHints;
     player.sensitivity = s.sensitivity;
     camera.fov = s.fov;
     fovKick = 0;
@@ -480,6 +486,20 @@ async function main(): Promise<void> {
         interaction.canSleep, placement.hudInfo(), nearFire,
       );
       journal.update(renderDt, state, inGame && !backpack.isOpen && !menus.anyOpen);
+      {
+        const p = bus.state.player.pos;
+        const step = Math.hypot(p[0] - lastX, p[2] - lastZ);
+        if (step < 5) walked += step; // ignore teleports (load, respawn)
+        lastX = p[0];
+        lastZ = p[2];
+        const t = interaction.target?.kind;
+        tutorial.update(renderDt, {
+          moved: walked,
+          nearFire,
+          canSleep: interaction.canSleep,
+          lookingAtWater: t === 'drink' || t === 'fill',
+        }, inGame && !backpack.isOpen && !menus.anyOpen && !journal.isOpen && !hud.helpOpen && !placement.isBusy);
+      }
 
       if (input.consumeKey('F3')) physicsDebug.toggle();
       if (input.consumeKey('F4')) hud.toggleDevStats();
@@ -491,8 +511,15 @@ async function main(): Promise<void> {
         modMenu.close();
         input.requestPointerLock();
       }
-      if (input.consumeKey('KeyH')) hud.toggleHelp();
-      if (input.consumeKey('KeyJ')) journal.toggle(state);
+      if (input.consumeKey('KeyH')) {
+        hud.toggleHelp();
+        tutorial.learn('help');
+      }
+      if (input.consumeKey('KeyJ')) {
+        journal.toggle(state);
+        tutorial.learn('journal');
+      }
+      if (placement.menuOpen) tutorial.learn('build');
 
       viewmodel.setItem(state.player.equippedWeapon);
       viewmodel.update(
@@ -514,6 +541,7 @@ async function main(): Promise<void> {
       if (input.consumeKey('Tab') && (input.pointerLocked || backpack.isOpen)) {
         backpack.toggle(camera);
         audio.play(backpack.isOpen ? 'backpack_open' : 'backpack_close', 0.7);
+        if (backpack.isOpen) tutorial.learn('backpack');
       }
       if (backpack.isOpen && input.consumeKey('KeyK')) recipeBook.toggle();
       if (!backpack.isOpen && recipeBook.isOpen) recipeBook.close();
