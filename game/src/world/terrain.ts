@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { attribute, mix, positionWorld, texture, vec2, vec3, clamp, float, sin, abs, time } from 'three/tsl';
+import { attribute, mix, positionWorld, texture, vec2, vec3, clamp, float, sin, abs, time, dot } from 'three/tsl';
 import { SimplexNoise2D } from './noise';
 import { mulberry32 } from './rng';
 
@@ -18,9 +18,9 @@ const SEGMENTS = 200;
 const ISLAND_RADIUS = ISLAND_SIZE / 2;
 
 const COLOR_SAND = new THREE.Color(0xd9c58f);
-const COLOR_GRASS = new THREE.Color(0x5f9c4a);
-const COLOR_DRY_GRASS = new THREE.Color(0x8faa50);
-const COLOR_ROCK = new THREE.Color(0x8d8579);
+const COLOR_GRASS = new THREE.Color(0x6f8a40);
+const COLOR_DRY_GRASS = new THREE.Color(0xbcab6c);
+const COLOR_ROCK = new THREE.Color(0x9a958c);
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
@@ -46,10 +46,17 @@ function buildGroundMaterial(): MeshStandardNodeMaterial {
   // needs no UVs.
   const uv = positionWorld.xz.mul(vec2(0.16, 0.16));
   const w = attribute('splat', 'vec4');
-  const blend = texture(sand, uv).rgb.mul(vec3(1.45, 1.3, 1.02)).mul(w.x)
-    .add(texture(grass, uv).rgb.mul(w.y))
-    .add(texture(dirt, uv).rgb.mul(w.z))
-    .add(texture(rock, uv).rgb.mul(w.w));
+  const sandTex = texture(sand, uv).rgb;
+  // "rock.jpg" is really a green mossy grass, so it is the green layer.
+  const green = texture(rock, uv).rgb.mul(vec3(1.05, 1.0, 0.78));
+  // Golden dry grass: two textures at different scales, so the repeat is harder to spot.
+  const golden = texture(grass, uv).rgb.add(texture(dirt, uv.mul(0.37)).rgb).mul(vec3(0.5, 0.5, 0.36));
+  // Grey stone made from the sand texture's light and dark, so no extra file is needed.
+  const stone = vec3(dot(sandTex, vec3(0.299, 0.587, 0.114))).mul(vec3(1.3, 1.27, 1.2));
+  const blend = sandTex.mul(vec3(1.45, 1.3, 1.02)).mul(w.x)
+    .add(green.mul(w.y))
+    .add(golden.mul(w.z))
+    .add(stone.mul(w.w));
   // The old vertex color still carries the large soft patches of color.
   const macro = attribute('color', 'vec3').mul(2.0);
 
@@ -147,11 +154,18 @@ export class Terrain {
       // in places and grass reaches down to the beach in others.
       const patch = this.detailNoise.noise(x * 0.028 + 41, z * 0.028 - 17) * 2.2;
       const grassMix = smoothstep(1.7 + patch, 2.9 + patch, h);
-      const dryMix = smoothstep(0.05, 0.45, this.detailNoise.noise(x * 0.022, z * 0.022));
+      // Mostly golden dry grass, with green in scattered patches and around the lake.
+      const lakeNear = 1 - smoothstep(1.3, 2.4, Math.hypot(x - this.lakeCenter.x, z - this.lakeCenter.y) / this.lakeRadius);
+      const greenMix = Math.max(smoothstep(-0.05, 0.4, this.detailNoise.noise(x * 0.018 + 7, z * 0.018 + 3)), lakeNear);
+      const dryMix = 1 - greenMix;
       const grass = COLOR_GRASS.clone().lerp(COLOR_DRY_GRASS, dryMix);
       tint.lerp(grass, grassMix);
-      const rockMix = Math.max(smoothstep(0.55, 0.9, slope), smoothstep(24, 34, h));
+      // Bare stone on steep ground, in scattered outcrops, and on the high peak.
+      const outcrop = smoothstep(0.5, 0.8, this.noise.noise(x * 0.03 - 9, z * 0.03 + 21)) * smoothstep(3, 7, h);
+      const rockMix = Math.max(smoothstep(0.38, 0.7, slope), outcrop, smoothstep(30, 40, h));
       tint.lerp(COLOR_ROCK, rockMix);
+      // Small light and dark changes so large areas do not look flat.
+      tint.multiplyScalar(0.88 + 0.24 * (0.5 + 0.5 * this.noise.noise(x * 0.07 + 3, z * 0.07 - 5)));
 
       // Texture weights follow the same rules as the tint above.
       const wRock = rockMix;

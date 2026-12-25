@@ -176,3 +176,13 @@ The Forge has not run the game or any of the parts.
 - Speed: rings only change when a number changes. Not yet measured on the laptop.
 - Next: Chris plays with it, then title, pause and settings menus.
 - Chris asked that all rings start full. New game now starts food and water at 100 (were 90 and 85, from the original). Respawn after death still uses 60/55/55/70. Game/src/core/GameState.ts.
+
+## Dec 24, 2026 (evening): ground colour pass
+
+- Chris asked for slight changes to the land so it looks more like the mockup. Shape left as is, so the jetty, resort and story spots still sit right. Reshaping stays in Phase 1B.
+- Ground in game/src/world/terrain.ts: mostly golden dry grass, olive-green patches (and greener around the lake), grey stone on steep slopes, in scattered outcrops and on the high peak. Small light and dark variation so big fields are not flat.
+- Found: the file named rock.jpg is really a green mossy grass. It is now used as the green layer. The grey stone is made from the sand texture in grey, so no new files.
+- Golden grass mixes two textures at different sizes so the repeat is harder to see.
+- Shots: docs/art-reference/land/.
+- Speed: one extra texture read per ground pixel. Ground build cost at load is about the same. Not yet measured on the laptop.
+- Next: Chris walks it and runs F9. Then water and beach, then bushes, ferns and dry grass.
