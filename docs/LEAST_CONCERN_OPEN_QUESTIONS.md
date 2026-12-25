@@ -91,3 +91,4 @@ Built Dec 24 with a default: four rings (health, food, water, energy), number on
 - **Old saves after the Dec 24 island reshape (coast, coves, lake):** bigger change than the hills. Saved buildings, player spot and removed trees or rocks may be in the wrong place. Simplest: start a new game. Waiting for Chris.
 - **Shore boulders:** scenery only for now. Should they be mineable for stone?
 - **Harbour mouth (north-west cove):** is it wide enough for boats later, once the fishing village is approved to build?
+- **Dirt paths (Dec 24):** ground texture step 2 is done without paths. Where should worn trails go (for example beach to lake, landing to the high ground)? Waiting for Chris.

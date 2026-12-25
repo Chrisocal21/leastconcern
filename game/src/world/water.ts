@@ -38,6 +38,7 @@ export class Water {
     const n = floorGeo.attributes.position.count;
     floorGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
     floorGeo.setAttribute('splat', new THREE.BufferAttribute(new Float32Array(n * 4), 4));
+    floorGeo.setAttribute('extra', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
     const floor = new THREE.Mesh(floorGeo, terrain.mesh.material);
     floor.position.y = -14.6;
     floor.name = 'seafloor';

@@ -7,8 +7,8 @@
  */
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { attribute, mix, positionWorld, texture, vec2, vec3, clamp, float, sin, abs, time, dot } from 'three/tsl';
+import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
+import { attribute, mix, positionWorld, texture, vec2, vec3, clamp, float, sin, abs, time, dot, max } from 'three/tsl';
 import { SimplexNoise2D } from './noise';
 import { mulberry32 } from './rng';
 
@@ -35,6 +35,9 @@ const COLOR_SAND = new THREE.Color(0xd9c58f);
 const COLOR_GRASS = new THREE.Color(0x6f8a40);
 const COLOR_DRY_GRASS = new THREE.Color(0xbcab6c);
 const COLOR_ROCK = new THREE.Color(0x9a958c);
+const COLOR_EARTH = new THREE.Color(0x9c8160);
+const COLOR_MOTTLE_GREEN = new THREE.Color(0x8c9150);
+const COLOR_MOTTLE_BROWN = new THREE.Color(0xa8875a);
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
@@ -48,7 +51,7 @@ function buildGroundMaterial(): MeshStandardNodeMaterial {
     const t = loader.load(`/assets/textures/ground/${name}.jpg`);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
+    t.anisotropy = 16;
     return t;
   };
   const sand = load('sand');
@@ -60,17 +63,45 @@ function buildGroundMaterial(): MeshStandardNodeMaterial {
   // needs no UVs.
   const uv = positionWorld.xz.mul(vec2(0.16, 0.16));
   const w = attribute('splat', 'vec4');
-  const sandTex = texture(sand, uv).rgb;
+  // x: which of two texture sizes shows (large soft patches), y: bare earth weight.
+  const extra = attribute('extra', 'vec2');
+  // A second, larger and rotated copy of each texture. Blending the two in big
+  // patches hides the repeat.
+  const ca = Math.cos(0.83), sa = Math.sin(0.83);
+  const uvB = vec2(uv.x.mul(ca).sub(uv.y.mul(sa)), uv.x.mul(sa).add(uv.y.mul(ca))).mul(0.47).add(vec2(0.31, 0.77));
+  const pick = (t: THREE.Texture) => mix(texture(t, uv).rgb, texture(t, uvB).rgb, extra.x);
+  const sandTex = pick(sand);
   // "rock.jpg" is really a green mossy grass, so it is the green layer.
-  const green = texture(rock, uv).rgb.mul(vec3(1.05, 1.0, 0.78));
+  const green = pick(rock).mul(vec3(1.05, 1.0, 0.78));
   // Golden dry grass: two textures at different scales, so the repeat is harder to spot.
-  const golden = texture(grass, uv).rgb.add(texture(dirt, uv.mul(0.37)).rgb).mul(vec3(0.5, 0.5, 0.36));
+  const golden = pick(grass).add(texture(dirt, uv.mul(0.37)).rgb).mul(vec3(0.5, 0.5, 0.36));
+  const luma = vec3(0.299, 0.587, 0.114);
   // Grey stone made from the sand texture's light and dark, so no extra file is needed.
-  const stone = vec3(dot(sandTex, vec3(0.299, 0.587, 0.114))).mul(vec3(1.3, 1.27, 1.2));
-  const blend = sandTex.mul(vec3(1.45, 1.3, 1.02)).mul(w.x)
-    .add(green.mul(w.y))
-    .add(golden.mul(w.z))
-    .add(stone.mul(w.w));
+  const stone = vec3(dot(sandTex, luma)).mul(vec3(1.3, 1.27, 1.2));
+  const beach = sandTex.mul(vec3(1.45, 1.3, 1.02));
+  // Worn bare earth: the sand texture, darker and browner.
+  const earth = sandTex.mul(vec3(0.92, 0.74, 0.54));
+  // Height blending: where two layers meet, the brighter bits of each texture
+  // (pebbles, grass tufts) win, so edges look ragged instead of smeared.
+  const layers: [Node<'vec3'>, Node<'float'>][] = [
+    [beach, w.x],
+    [green, w.y],
+    [golden, w.z.mul(float(1).sub(extra.y))],
+    [stone, w.w],
+    [earth, w.z.mul(extra.y)],
+  ];
+  const heights = layers.map(([c, wt]) => wt.add(dot(c, luma).mul(0.9)));
+  let top = heights[0];
+  for (const h of heights.slice(1)) top = max(top, h);
+  const floor = top.sub(0.2);
+  const parts = heights.map((h) => max(h.sub(floor), 0));
+  let sum = parts[0];
+  let blend = layers[0][0].mul(parts[0]);
+  for (let i = 1; i < parts.length; i++) {
+    sum = sum.add(parts[i]);
+    blend = blend.add(layers[i][0].mul(parts[i]));
+  }
+  blend = blend.div(max(sum, 0.0001));
   // The old vertex color still carries the large soft patches of color.
   const macro = attribute('color', 'vec3').mul(2.0);
 
@@ -215,6 +246,7 @@ export class Terrain {
     const pos = geo.attributes.position as THREE.BufferAttribute;
     const colors = new Float32Array(pos.count * 3);
     const splat = new Float32Array(pos.count * 4); // sand, grass, dry grass, rock
+    const extra = new Float32Array(pos.count * 2); // texture size mix, bare earth
     const tint = new THREE.Color();
 
     for (let i = 0; i < pos.count; i++) {
@@ -245,9 +277,17 @@ export class Terrain {
       // Stone instead of sand along the rocky stretches of coast.
       const shoreStone = this.rockyShoreAt(x, z) * (1 - smoothstep(2, 4, h)) * smoothstep(-3, -1, h);
       const rockMix = Math.max(smoothstep(0.38, 0.7, slope), outcrop, smoothstep(30, 40, h), lakeStone, shoreStone);
+      // Worn bare earth in patches of the dry grass, away from the beach. Two noise
+      // sizes so the patches have ragged, uneven outlines.
+      const earthN = this.detailNoise.noise(x * 0.045 - 61, z * 0.045 + 37) * 0.7 + this.noise.noise(x * 0.11 + 17, z * 0.11 - 9) * 0.4;
+      const earth = smoothstep(0.15, 0.45, earthN) * smoothstep(3, 5, h);
+      tint.lerp(COLOR_EARTH, earth * grassMix * dryMix);
+      // Small blotches of greener and browner grass every few metres, like real fields.
+      const mottle = this.noise.noise(x * 0.13 - 7, z * 0.13 + 23);
+      tint.lerp(mottle > 0 ? COLOR_MOTTLE_GREEN : COLOR_MOTTLE_BROWN, Math.abs(mottle) * 0.45 * grassMix);
       tint.lerp(COLOR_ROCK, rockMix);
-      // Small light and dark changes so large areas do not look flat.
-      tint.multiplyScalar(0.88 + 0.24 * (0.5 + 0.5 * this.noise.noise(x * 0.07 + 3, z * 0.07 - 5)));
+      // Light and dark changes so large areas do not look flat.
+      tint.multiplyScalar(0.84 + 0.32 * (0.5 + 0.5 * this.noise.noise(x * 0.07 + 3, z * 0.07 - 5)));
 
       // Texture weights follow the same rules as the tint above.
       const wRock = rockMix;
@@ -258,6 +298,8 @@ export class Terrain {
       splat[i * 4 + 1] = wGrass;
       splat[i * 4 + 2] = wDry;
       splat[i * 4 + 3] = wRock;
+      extra[i * 2] = smoothstep(-0.3, 0.3, this.noise.noise(x * 0.021 - 13, z * 0.021 + 29));
+      extra[i * 2 + 1] = earth;
 
       colors[i * 3] = tint.r;
       colors[i * 3 + 1] = tint.g;
@@ -266,6 +308,7 @@ export class Terrain {
 
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geo.setAttribute('splat', new THREE.BufferAttribute(splat, 4));
+    geo.setAttribute('extra', new THREE.BufferAttribute(extra, 2));
     geo.computeVertexNormals();
 
     const mat = buildGroundMaterial();

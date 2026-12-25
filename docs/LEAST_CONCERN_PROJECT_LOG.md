@@ -211,3 +211,17 @@ The Forge has not run the game or any of the parts.
 - Breaks: old saves. Buildings, the player position and removed trees/rocks may not line up with the new ground. New games are fine.
 - Speed: a height lookup costs about 2 microseconds on this PC. Not yet measured on the laptop.
 - Next: step 2, ground texture. Then step 3, plants.
+
+## Dec 24, 2026 (night, later): ground texture, step 2 of 3
+
+- Chris asked for step 2: better ground texture. Changes in game/src/world/terrain.ts (ground material and colours).
+- Less repeat: each ground texture is also drawn at a second size and angle, and the two swap in large patches.
+- Natural edges: where grass, sand, stone and earth meet, the texture detail decides which shows (height blending), so edges are ragged instead of smeared.
+- Bare earth: worn brown patches with ragged outlines in the dry grass, inland only. Made from the sand texture, no new files.
+- Colour variety: greener and browner blotches every few metres in the grass, and stronger light and dark changes.
+- Sharper ground far away (texture anisotropy 4 to 16).
+- Fixed: the sea floor shares the ground material and needed the new data too (game/src/world/water.ts).
+- Not done: dirt paths. The open questions say to ask before placing trails.
+- Image: docs/art-reference/land/ground-texture-before-after.png (before left, after right).
+- Speed: the ground now reads 7 textures per pixel instead of 4. Fine on this PC. Not yet measured on the laptop. If it is slow there, the second texture size is the first thing to cut.
+- Next: step 3, plants.
