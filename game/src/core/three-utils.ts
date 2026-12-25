@@ -13,17 +13,18 @@ import * as THREE from 'three';
  * Dispose every geometry and material under `root`. Materials listed in
  * `keep` are left alone — pass shared/cached materials (piece materials,
  * the backpack ghost material) so instances that reuse them don't tear down
- * a material still in use elsewhere. Geometries are always per-instance here,
- * so they are always disposed.
+ * a material still in use elsewhere. A geometry or material whose
+ * userData.shared is set belongs to a loaded model that many copies use
+ * (ui/propModels), so it is never disposed here either.
  */
 export function disposeObject3D(root: THREE.Object3D, keep?: Set<THREE.Material>): void {
   root.traverse((n) => {
     const mesh = n as Partial<THREE.Mesh>;
-    mesh.geometry?.dispose?.();
+    if (mesh.geometry && !mesh.geometry.userData.shared) mesh.geometry.dispose();
     const mat = mesh.material;
     if (Array.isArray(mat)) {
-      for (const m of mat) if (!keep?.has(m)) m.dispose();
-    } else if (mat && !keep?.has(mat)) {
+      for (const m of mat) if (!keep?.has(m) && !m.userData.shared) m.dispose();
+    } else if (mat && !keep?.has(mat) && !mat.userData.shared) {
       mat.dispose();
     }
   });

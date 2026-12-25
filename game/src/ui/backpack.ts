@@ -24,7 +24,8 @@ import type { Terrain } from '../world/terrain';
 import type { PlayerController } from '../player/controller';
 import type { ItemId } from '../survival/items';
 import { craftBlocker, matchRecipe, type Recipe } from '../survival/crafting';
-import { buildItemUnit, pilePlacement } from './itemMeshes';
+import { buildItemUnit, pilePlacement, pileShown } from './itemMeshes';
+import { buildBlanket, buildCog } from './propModels';
 import { STRINGS } from '../i18n';
 import { disposeObject3D } from '../core/three-utils';
 
@@ -33,6 +34,8 @@ interface Tween {
   dur: number;
   apply: (k: number) => void;
   onDone?: () => void;
+  /** Set on position tweens, so a newer move of the same thing replaces an older one. */
+  moves?: THREE.Object3D;
 }
 
 interface Pick {
@@ -47,6 +50,20 @@ const MAX_VISIBLE_UNITS = 6;
 /** Big recipes (raft, forge, barricade) lay up to ten things in the middle. */
 const MAX_CENTER_ITEMS = 10;
 const CENTER_RADIUS = 0.16;
+/** The craft cog sits just in front of the crafting circle, on the player's side. */
+const GEAR_Z = CENTER_RADIUS + 0.26;
+/** Furthest toward the player the cog may move to stay clear of a crowded circle (food row starts at 0.72). */
+const GEAR_MAX_Z = 0.58;
+const GEAR_HALF = 0.1;
+/** Gap left between things laid in the circle, and the most the ring may widen to fit them. */
+const CENTER_GAP = 0.015;
+const CENTER_MAX_RADIUS = 0.42;
+/** Cloth surface height when the model has not loaded (the built cloth rumples up to 1.2 cm). */
+const FLAT_SURFACE = 0.017;
+/** Items rest this far above the measured fabric so creases never poke through. */
+const REST_LIFT = 0.003;
+/** Spacing of the fabric height grid. */
+const SURFACE_STEP = 0.1;
 /** Narrower FOV while the cloth is open — leaning in over the backpack. */
 const OPEN_FOV = 58;
 
@@ -161,6 +178,14 @@ export class BackpackView {
   private centerGroup = new THREE.Group();
   private ghostGroup = new THREE.Group();
   private gear: THREE.Group;
+  private cloth: THREE.Group;
+  private ring: THREE.Mesh;
+  private clothIsModel = false;
+  private gearIsModel = false;
+  /** Fabric height on a grid over the cloth, measured once the model loads. */
+  private surface: Float32Array | null = null;
+  private surfaceCols = 0;
+  private surfaceRows = 0;
   private stacks = new Map<ItemId, THREE.Group>();
   private freeAnchors = new Map<ItemId, [number, number]>();
   /** Says why a recognised mix cannot be made here (level or workspace). */
@@ -190,7 +215,9 @@ export class BackpackView {
     private input: Input,
     private bus: ActionBus,
   ) {
-    this.root.add(this.buildCloth(), this.itemsGroup, this.centerGroup, this.ghostGroup);
+    this.cloth = this.buildCloth();
+    this.ring = this.buildRing();
+    this.root.add(this.cloth, this.ring, this.itemsGroup, this.centerGroup, this.ghostGroup);
 
     this.gear = this.buildGear();
     this.gear.visible = false;
@@ -244,6 +271,7 @@ export class BackpackView {
     // now so first-frame cursor picks don't hit stale transforms.
     this.root.updateMatrixWorld(true);
 
+    this.useLoadedModels();
     this.clearCenter();
     this.rebuildStacks();
     this.refreshCraftState();
@@ -387,6 +415,7 @@ export class BackpackView {
     unit.userData.pick = { type: 'center', itemId } satisfies Pick;
     unit.position.copy(stack ? stack.position : new THREE.Vector3());
     unit.position.y += 0.05;
+    this.footprint(unit);
     this.centerGroup.add(unit);
     this.centerUnits.push({ itemId, mesh: unit });
 
@@ -403,7 +432,7 @@ export class BackpackView {
     delete mesh.userData.pick; // no longer clickable mid-flight
 
     const anchor = this.anchorFor(itemId);
-    this.tweenPos(mesh, new THREE.Vector3(anchor[0], 0.02, anchor[1]), 0.3, () => {
+    this.tweenPos(mesh, new THREE.Vector3(anchor[0], this.restY(anchor[0], anchor[1], 0.08), anchor[1]), 0.3, () => {
       disposeObject3D(mesh);
       this.centerGroup.remove(mesh);
       this.rebuildStacks();
@@ -478,8 +507,8 @@ export class BackpackView {
       const [ax, az] = this.anchorFor(itemId);
       const group = new THREE.Group();
       group.userData.pick = { type: 'stack', itemId } satisfies Pick;
-      group.position.set(ax, 0.02, az);
-      for (let i = 0; i < Math.min(count, MAX_VISIBLE_UNITS); i++) {
+      group.position.set(ax, this.restY(ax, az, 0.08), az);
+      for (let i = 0; i < pileShown(itemId, count, MAX_VISIBLE_UNITS); i++) {
         const unit = buildItemUnit(itemId);
         const p = pilePlacement(itemId, i);
         unit.position.set(p.x, p.y, p.z);
@@ -493,14 +522,138 @@ export class BackpackView {
 
   private layoutCenter(): void {
     const n = this.centerUnits.length;
-    // Up to six sit on the ring; more spread a little wider.
-    const radius = n <= 1 ? 0 : n <= 6 ? CENTER_RADIUS : CENTER_RADIUS + 0.06;
-    const slots = Math.max(6, n);
+    // Spread evenly round the circle, long side along the ring like a clock
+    // face. The ring widens just enough that neighbours never touch (each
+    // thing counts as the circle round its footprint).
+    const feet = this.centerUnits.map(({ mesh }) => this.footprint(mesh));
+    let radius = 0;
+    if (n > 1) {
+      const sin = Math.sin(Math.PI / n);
+      radius = CENTER_RADIUS;
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        radius = Math.max(radius, (feet[i].r + feet[j].r + CENTER_GAP) / (2 * sin));
+      }
+      radius = Math.min(radius, CENTER_MAX_RADIUS);
+    }
+    // An even count turns half a slot, so nothing sits straight in front where the cog is.
+    const turn = n % 2 === 0 ? 0.5 : 0;
+    let front = 0;
     this.centerUnits.forEach(({ mesh }, i) => {
-      const a = (i / slots) * Math.PI * 2 - Math.PI / 2;
-      const target = new THREE.Vector3(Math.cos(a) * radius, 0.02, Math.sin(a) * radius);
-      this.tweenPos(mesh, target, 0.3);
+      const a = ((i + turn) / Math.max(n, 1)) * Math.PI * 2 - Math.PI / 2;
+      const x = Math.cos(a) * radius;
+      const z = Math.sin(a) * radius;
+      if (Math.abs(x) < feet[i].r + GEAR_HALF) front = Math.max(front, z + feet[i].r);
+      mesh.rotation.y = feet[i].longX ? -(a + Math.PI / 2) : -a;
+      this.tweenPos(mesh, new THREE.Vector3(x, this.restY(x, z, feet[i].r * 0.7), z), 0.3);
     });
+    // The cog sits just in front of whatever is in the circle.
+    const gz = Math.min(GEAR_MAX_Z, Math.max(GEAR_Z, front + GEAR_HALF + CENTER_GAP));
+    this.gear.position.set(0, this.restY(0, gz, GEAR_HALF * 0.9), gz);
+  }
+
+  /** Size of a thing lying on the cloth, measured once before it is turned: its footprint circle and long side. */
+  private footprint(mesh: THREE.Group): { r: number; longX: boolean } {
+    let foot = mesh.userData.foot as { r: number; longX: boolean } | undefined;
+    if (!foot) {
+      const keepRot = mesh.rotation.y;
+      const keepScale = mesh.scale.x;
+      mesh.rotation.y = 0;
+      mesh.scale.setScalar(1);
+      const holder = mesh.parent;
+      mesh.removeFromParent();
+      const keepPos = mesh.position.clone();
+      mesh.position.set(0, 0, 0);
+      const box = new THREE.Box3().setFromObject(mesh);
+      mesh.position.copy(keepPos);
+      holder?.add(mesh);
+      mesh.rotation.y = keepRot;
+      mesh.scale.setScalar(keepScale);
+      const sx = box.max.x - box.min.x;
+      const sz = box.max.z - box.min.z;
+      foot = { r: Math.hypot(sx, sz) / 2, longX: sx >= sz };
+      mesh.userData.foot = foot;
+    }
+    return foot;
+  }
+
+  /** Fabric height at a cloth-local spot (the measured grid, or the built cloth's flat height). */
+  private surfaceAt(x: number, z: number): number {
+    const grid = this.surface;
+    if (!grid) return FLAT_SURFACE;
+    const fx = Math.min(this.surfaceCols - 1.001, Math.max(0, (x + CLOTH_W / 2) / SURFACE_STEP));
+    const fz = Math.min(this.surfaceRows - 1.001, Math.max(0, (z + CLOTH_H / 2) / SURFACE_STEP));
+    const i = Math.floor(fx);
+    const j = Math.floor(fz);
+    const tx = fx - i;
+    const tz = fz - j;
+    const at = (a: number, b: number) => grid[b * this.surfaceCols + a];
+    return (at(i, j) * (1 - tx) + at(i + 1, j) * tx) * (1 - tz)
+      + (at(i, j + 1) * (1 - tx) + at(i + 1, j + 1) * tx) * tz;
+  }
+
+  /** Height to rest a thing of about `spread` half-width at a spot: its highest fabric point plus a hair. */
+  private restY(x: number, z: number, spread: number): number {
+    let y = this.surfaceAt(x, z);
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      y = Math.max(y, this.surfaceAt(x + dx * spread, z + dz * spread));
+    }
+    return y + REST_LIFT;
+  }
+
+  /** Measure the loaded cloth's fabric height on a grid, once, by casting straight down onto it. */
+  private measureSurface(model: THREE.Group): void {
+    model.updateMatrixWorld(true);
+    this.surfaceCols = Math.round(CLOTH_W / SURFACE_STEP) + 1;
+    this.surfaceRows = Math.round(CLOTH_H / SURFACE_STEP) + 1;
+    const grid = new Float32Array(this.surfaceCols * this.surfaceRows);
+    const ray = new THREE.Raycaster();
+    const down = new THREE.Vector3(0, -1, 0);
+    const from = new THREE.Vector3();
+    for (let j = 0; j < this.surfaceRows; j++) {
+      for (let i = 0; i < this.surfaceCols; i++) {
+        // Edge samples step a hair inside, so they land on the fabric, not past its hem.
+        const x = Math.min(CLOTH_W / 2 - 0.01, Math.max(-CLOTH_W / 2 + 0.01, i * SURFACE_STEP - CLOTH_W / 2));
+        const z = Math.min(CLOTH_H / 2 - 0.01, Math.max(-CLOTH_H / 2 + 0.01, j * SURFACE_STEP - CLOTH_H / 2));
+        ray.set(from.set(x, 1, z), down);
+        const hit = ray.intersectObject(model, true)[0];
+        grid[j * this.surfaceCols + i] = hit ? hit.point.y : 0;
+      }
+    }
+    this.surface = grid;
+  }
+
+  /**
+   * Swap in the cloth and cog models once their files have loaded (checked
+   * each time the cloth opens; the built ones stand in until then).
+   */
+  private useLoadedModels(): void {
+    if (!this.clothIsModel) {
+      const blanket = buildBlanket(CLOTH_W, CLOTH_H);
+      if (blanket) {
+        this.measureSurface(blanket);
+        this.root.remove(this.cloth);
+        this.cloth.traverse((n) => ((n as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined)?.map?.dispose());
+        disposeObject3D(this.cloth);
+        this.cloth = blanket;
+        this.clothIsModel = true;
+        // The circle mark follows the new fabric (measured before the cloth joins the root, in its own frame).
+        this.root.remove(this.ring);
+        disposeObject3D(this.ring);
+        this.ring = this.buildRing();
+        this.root.add(blanket, this.ring);
+      }
+    }
+    if (!this.gearIsModel) {
+      const cog = buildCog();
+      if (cog) {
+        for (const c of this.gear.children) disposeObject3D(c);
+        this.gear.clear();
+        this.gear.add(cog);
+        this.gearIsModel = true;
+      }
+    }
+    this.gear.position.set(0, this.restY(0, GEAR_Z, 0.09), GEAR_Z);
   }
 
   /** Dispose a group's item meshes (sparing the shared ghost material) then detach them. */
@@ -548,20 +701,49 @@ export class BackpackView {
     );
     base.receiveShadow = true;
     cloth.add(base);
-
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(CENTER_RADIUS + 0.045, CENTER_RADIUS + 0.06, 40),
-      new THREE.MeshStandardMaterial({ color: 0x3f2f1f, transparent: true, opacity: 0.85 }),
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.018;
-    cloth.add(ring);
-
     return cloth;
   }
 
+  /**
+   * The crafting circle's mark: flat, just above the highest fabric under it.
+   * Draping it over the tarp's centre fold bent it out of round, so it stays
+   * level and reads as a circle; the fold dips at most a centimetre below.
+   */
+  private buildRing(): THREE.Mesh {
+    const geo = new THREE.RingGeometry(CENTER_RADIUS + 0.045, CENTER_RADIUS + 0.06, 48, 1);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position as THREE.BufferAttribute;
+    // The ring is small next to the height grid, so the fabric under each of
+    // its points is measured directly.
+    const ray = new THREE.Raycaster();
+    const down = new THREE.Vector3(0, -1, 0);
+    const from = new THREE.Vector3();
+    if (this.clothIsModel) this.cloth.updateMatrixWorld(true);
+    let top = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      let y = this.surfaceAt(x, z);
+      if (this.clothIsModel) {
+        ray.set(from.set(x, 1, z), down);
+        const hit = ray.intersectObject(this.cloth, true)[0];
+        if (hit) y = hit.point.y;
+      }
+      top = Math.max(top, y);
+    }
+    geo.translate(0, top + 0.002, 0);
+    return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+      color: 0x3f2f1f, transparent: true, opacity: 0.85,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    }));
+  }
+
+  /** The built cog, until the model loads. Its parts rest on y=0. */
   private buildGear(): THREE.Group {
+    const holder = new THREE.Group();
     const g = new THREE.Group();
+    g.position.y = 0.015;
+    holder.add(g);
     const metal = new THREE.MeshStandardMaterial({
       color: 0xc9a227,
       roughness: 0.4,
@@ -580,16 +762,24 @@ export class BackpackView {
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.03, 8),
       new THREE.MeshStandardMaterial({ color: 0x3a2f10, roughness: 0.6 }));
     g.add(hub);
-    g.position.set(0, 0.06, CENTER_RADIUS + 0.19);
-    g.userData.pick = { type: 'gear' } satisfies Pick;
-    return g;
+    holder.position.set(0, FLAT_SURFACE + REST_LIFT, GEAR_Z);
+    holder.userData.pick = { type: 'gear' } satisfies Pick;
+    return holder;
   }
 
   // ---------- tween helpers ----------
 
   private tweenPos(obj: THREE.Object3D, to: THREE.Vector3, dur: number, onDone?: () => void): void {
+    // A newer move replaces an older one (a slow frame could otherwise finish
+    // both at once and leave the thing at the old spot). Its onDone still runs.
+    for (let i = this.tweens.length - 1; i >= 0; i--) {
+      const old = this.tweens[i];
+      if (old.moves !== obj) continue;
+      this.tweens.splice(i, 1);
+      old.onDone?.();
+    }
     const from = obj.position.clone();
-    this.tweens.push({ t: 0, dur, apply: (k) => obj.position.lerpVectors(from, to, k), onDone });
+    this.tweens.push({ t: 0, dur, moves: obj, apply: (k) => obj.position.lerpVectors(from, to, k), onDone });
   }
 
   private tweenPitch(to: number): void {

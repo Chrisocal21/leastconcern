@@ -310,3 +310,16 @@ The Forge has not run the game or any of the parts.
 - Replaced the old shipwreck intro in Greek with a translation of the new story; a Greek speaker should review it.
 - No gameplay or world changes; this is text only. No new performance cost expected. The game build and translation check passed; all four English and Greek slides were checked in a browser, including clicking through into play. The existing translation report still lists missing Greek keys elsewhere.
 - Open: the intro says boats stopped during isolation, while Chapter One has the player wait for a supply boat on day 3. Decide how the timing fits. Next: Chris can review the wording in game.
+
+## Dec 25, 2026: Crafting tarp, cogwheel and item models
+
+- Backpack cloth (game/src/ui/backpack.ts, new game/src/ui/propModels.ts): the flat cloth is now Chris's Meshy tarp, with folds, stitched edges and grommets. Items rest on its real surface. The crafting circle is a flat ring on top of the tarp.
+- Cogwheel: the iron cog from Meshy replaces the old gear. It lies flat and spins in place while a recipe matches. Clicking it still crafts.
+- Item piles: logs, sticks, bones, cloth, leather, fiber, rope and sharp stone use the new models. One model stands for a few items, so six logs show as two crossed bundles like a woodpile.
+- Crafting circle: items in the centre are spaced so they never touch, and the cog moves forward when the circle is crowded.
+- Fixed: a quick double move could leave an item in the wrong spot (game/src/ui/backpack.ts). Shared models are no longer thrown away when the cloth closes (game/src/core/three-utils.ts).
+- Files: the "2" Meshy files are the same models at real size, so those were used. Textures were shrunk to 512-1024 px (tarp 2048); 33 MB of originals became 1.6 MB.
+- Not done: no berry pile model exists yet, so berries keep the old shapes. Tinder has a model but no item. Hide still has no shape on the cloth (it was missing before this change too). The game has no dropped items or world pickups to use the models on yet.
+- Spec conflict: the spec asked for a 1.4 m tarp; it is stretched to the existing 2.6 x 1.9 m cloth so the layout still fits.
+- Speed: the open cloth is about 39-43k triangles. Crafting, spinning, close and reopen all checked in the test browser; no new errors. Laptop FPS not measured yet.
+- Next: Chris to try it with Tab in game. Bow, crafted bow and sport arrow files are in the library but not added yet.

@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { ITEM_DEFS, type ItemId } from '../survival/items';
 import { buildPieceMesh, type PieceType } from '../building/pieces';
 import { buildArrow, buildShield, buildTool, layFlat } from './toolKit';
+import { buildItemProp, propPileSize, propPlacement } from './propModels';
 
 function mat(color: number, opts: { rough?: number; metal?: number } = {}): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
@@ -193,6 +194,8 @@ export function buildItemUnit(itemId: ItemId): THREE.Group {
   if (tool) return layFlat(tool);
   if (itemId === 'shield_wood') return buildShield();
   if (itemId === 'arrow') return buildArrow();
+  const prop = buildItemProp(itemId);
+  if (prop) return prop;
   const g = new THREE.Group();
   if (buildTradeItem(g, itemId)) return g;
   switch (itemId) {
@@ -394,8 +397,14 @@ export function buildItemUnit(itemId: ItemId): THREE.Group {
   return g;
 }
 
+/** How many units a pile of `count` shows: model bundles stand for several items each. */
+export function pileShown(itemId: ItemId, count: number, maxUnits: number): number {
+  return propPileSize(itemId, count) ?? Math.min(count, maxUnits);
+}
+
 /** Where the i-th visible unit of a stack sits (cloth-local offsets). */
 export function pilePlacement(itemId: ItemId, i: number): { x: number; y: number; z: number; rotY: number } {
+  if (propPileSize(itemId, 1) !== null) return propPlacement(itemId, i);
   if (itemId === 'log') {
     // Two neat layers of logs.
     if (i < 3) return { x: 0, y: 0, z: (i - 1) * 0.115, rotY: 0 };

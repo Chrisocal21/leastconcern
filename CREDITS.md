@@ -19,8 +19,9 @@
 | Chicken (`game/public/assets/models/animals/chicken.glb`) | Made for Least Concern, supplied by Chris (source still to note) | - | Our own. One solid piece, no bones; the game moves the whole body. Textures shrunk from 41 MB to 1024 px JPEG, from `assets-library/leastconcern/chicken.glb`. |
 | Raider A with Idle, Walking, Running, Attack, Hit and Death clips (`game/public/assets/models/characters/raider_a.glb`) | Made for Least Concern with ChatGPT, supplied by Chris | - | Our own. Texture shrunk to 1024 px JPEG, from `assets-library/leastconcern/raider_a.glb` (equipment notes in `raider_a_equipment.json`). |
 | Resort arrival lobby (`game/public/assets/models/resort/arrival_lobby.glb`) | Made for Least Concern with ChatGPT, supplied by Chris | - | Our own. Texture shrunk to 2048 px JPEG, from `assets-library/leastconcern/arrival lobby.glb` (`arrival lobby2.glb` is the same building at 1/20 scale, not used). |
+| Crafting tarp, cogwheel and item piles: bones, cloth, fiber, leather, logs, rope, sharp stone, sticks (`game/public/assets/models/props/lc-*.glb`, ten files) | Made for Least Concern with Meshy, supplied by Chris | - | Our own. Shown on the backpack cloth. Textures shrunk to 512-1024 px JPEG (tarp 2048), from the real-size "2" files in `assets-library/leastconcern/` (the plain files are the same models at 1 m; tinder is in the library but has no item yet). |
 
-Note: since the tool rebuild, the four models above are no longer loaded by the game. Tools are now built in code (`game/src/ui/toolKit.ts`). The files stay in the repo for now.
+Note: since the tool rebuild, the first four models (Kenney axe, Quaternius knife, torch and bow) are no longer loaded by the game. Tools are now built in code (`game/src/ui/toolKit.ts`). The files stay in the repo for now.
 
 Every part added later gets a line here.
 
