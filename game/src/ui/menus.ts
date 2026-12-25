@@ -12,9 +12,23 @@ import {
   LOCALES, STRINGS, onLocaleChange, resolveLocale, setLocale, type LocaleId, type LocalePreference,
 } from '../i18n';
 
+/** A frame faster than this counts as smooth (20 fps, kind to slow laptops). */
+const SMOOTH_FRAME_MS = 50;
+/** Smooth frames in a row before the intro fades into play. */
+const SETTLE_FRAMES = 5;
+/** Never hold the loading screen longer than this. */
+const SETTLE_MAX_MS = 12000;
+/** How long the loading bar shows before the camera drops to the player. */
+const BAR_FIRST_MS = 450;
+
 export class Menus {
   onPlay: (() => void) | null = null;
   onNewGame: (() => void) | null = null;
+  /**
+   * Background shader warm-up for the first gameplay view (set by main).
+   * Only its progress is read, to start the loading bar part-way.
+   */
+  warmup: { progress: number } | null = null;
 
   private titleEl!: HTMLElement;
   private introEl!: HTMLElement;
@@ -31,6 +45,8 @@ export class Menus {
   private introBusy = false;
   private introLeaving = false;
   private introTimers: number[] = [];
+  /** Keeps the orbit camera for a moment after the last line, so the loading bar paints before the heavy first gameplay frame. */
+  private holdOrbit = false;
 
   constructor(
     private settings: Settings,
@@ -122,6 +138,10 @@ export class Menus {
           <p class="intro-hint">${STRINGS.menu.introContinue}</p>
         </div>
         <p class="intro-skip"><kbd>Esc</kbd> ${STRINGS.menu.introSkip}</p>
+        <div class="intro-load" aria-live="polite">
+          <div class="load-bar"><i></i></div>
+          <p class="load-label">${STRINGS.loadingWorld}</p>
+        </div>
       </div>`);
     this.deathEl = this.mount(`
       <div id="death-screen" class="menu-overlay hidden">
@@ -204,7 +224,7 @@ export class Menus {
 
   /** Title/intro run the slow island-orbit camera. */
   get cinematic(): boolean {
-    return !this.titleEl.classList.contains('hidden') || this.introOpen;
+    return !this.titleEl.classList.contains('hidden') || this.introOpen || this.holdOrbit;
   }
 
   showTitle(hasSave: boolean): void {
@@ -281,19 +301,35 @@ export class Menus {
     this.introTimers.push(window.setTimeout(() => this.renderBeat(this.introBeat + 1, false), 700));
   }
 
-  /** Play starts at once (the click is needed for pointer lock); the screen fades off. */
+  /**
+   * Play starts at once (the click is needed for pointer lock). The loading
+   * bar comes up first, then the camera drops to the player, which is when
+   * the first gameplay frames can stall. The screen fades off once frames
+   * come smoothly again.
+   */
   private leaveIntro(): void {
     this.clearIntroTimers();
     const el = this.introEl;
     this.introLeaving = true;
-    el.classList.add('leaving');
+    this.holdOrbit = true;
+    el.classList.add('leaving', 'loading');
     this.setCinematicChrome(false);
     this.introDone?.();
+    const alive = (): boolean => el === this.introEl && this.introLeaving;
+    const fill = el.querySelector('.load-bar i') as HTMLElement;
+    const setFill = (f: number): void => {
+      fill.style.transform = `scaleX(${Math.max(0.04, Math.min(1, f)).toFixed(3)})`;
+    };
+    // A finished warm-up means less is left to build, so the bar starts further on.
+    const base = 0.15 + 0.5 * (this.warmup?.progress ?? 1);
+    setFill(base);
     const finish = (): void => {
-      if (el !== this.introEl || !this.introLeaving) return;
+      this.holdOrbit = false;
+      if (!alive()) return;
       this.clearIntroTimers();
       el.classList.add('hidden');
-      el.classList.remove('leaving', 'fading');
+      el.classList.remove('leaving', 'loading', 'fading');
+      fill.style.transform = '';
       this.introLeaving = false;
     };
     el.addEventListener('animationend', function onEnd(e: AnimationEvent) {
@@ -301,19 +337,34 @@ export class Menus {
       el.removeEventListener('animationend', onEnd);
       finish();
     });
-    // The first gameplay frames can stall (shader warm-up), which would eat a
-    // fade started right away. Stay dark until a few frames have drawn.
-    let frames = 0;
     const startFade = (): void => {
-      if (el !== this.introEl || !this.introLeaving) return;
-      if (++frames < 4) {
-        requestAnimationFrame(startFade);
-        return;
-      }
+      if (!alive()) return;
+      setFill(1);
       el.classList.add('fading');
       this.introTimers.push(window.setTimeout(finish, 3000));
     };
-    requestAnimationFrame(startFade);
+    let frames = 0;
+    let smooth = 0;
+    let settleStart = 0;
+    let last = 0;
+    const tick = (now: number): void => {
+      if (!alive()) return;
+      if (!settleStart) settleStart = now;
+      else {
+        frames++;
+        smooth = now - last < SMOOTH_FRAME_MS ? smooth + 1 : 0;
+      }
+      last = now;
+      setFill(base + (1 - base) * Math.min(1, smooth / SETTLE_FRAMES));
+      if ((frames > 4 && smooth >= SETTLE_FRAMES) || now - settleStart > SETTLE_MAX_MS) startFade();
+      else requestAnimationFrame(tick);
+    };
+    // Its own timer (not introTimers) so nothing can cancel the release and
+    // leave the camera stuck in the orbit.
+    window.setTimeout(() => {
+      this.holdOrbit = false;
+      if (alive()) requestAnimationFrame(tick);
+    }, BAR_FIRST_MS);
   }
 
   showDeath(day: number, onRespawn: () => void): void {

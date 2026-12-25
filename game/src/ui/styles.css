@@ -2185,6 +2185,83 @@ body.cinematic > *:not(#app):not(.menu-overlay):not(#loading) {
   border-radius: 3px;
 }
 
+/* Loading stage: after the last line, until the game runs smoothly. The last
+   line stays, dimmed; the bar takes the place of "click to continue". Only
+   transform and opacity animate, so the shimmer keeps moving even when a
+   heavy first frame holds up the page. */
+#intro-screen .intro-load {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: calc(9vh + 34px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+
+/* Shown at once: menus.ts holds the camera until it has painted. */
+#intro-screen.loading .intro-load {
+  opacity: 1;
+  transition-duration: 0.35s;
+}
+
+#intro-screen.loading .intro-foot {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+#intro-screen.loading .intro-line {
+  opacity: 0.55;
+}
+
+#intro-screen .load-bar {
+  position: relative;
+  width: min(240px, 40vw);
+  height: 2px;
+  overflow: hidden;
+  background: rgba(233, 228, 216, 0.14);
+}
+
+#intro-screen .load-bar i {
+  position: absolute;
+  inset: 0;
+  background: var(--cine-accent);
+  transform: scaleX(0.04);
+  transform-origin: left center;
+  transition: transform 0.4s ease;
+}
+
+#intro-screen .load-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 244, 220, 0.55), transparent);
+  transform: translateX(-100%);
+  animation: load-sweep 1.6s ease-in-out infinite;
+}
+
+@keyframes load-sweep {
+  to { transform: translateX(250%); }
+}
+
+#intro-screen .load-label {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.38em;
+  text-transform: uppercase;
+  color: var(--cine-dim);
+  animation: hint-breathe 2.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cine::after { animation: none; }
+  #intro-screen .load-bar::after,
+  #intro-screen .load-label { animation: none; }
 }

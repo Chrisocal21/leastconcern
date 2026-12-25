@@ -323,3 +323,12 @@ The Forge has not run the game or any of the parts.
 - Spec conflict: the spec asked for a 1.4 m tarp; it is stretched to the existing 2.6 x 1.9 m cloth so the layout still fits.
 - Speed: the open cloth is about 39-43k triangles. Crafting, spinning, close and reopen all checked in the test browser; no new errors. Laptop FPS not measured yet.
 - Next: Chris to try it with Tab in game. Bow, crafted bow and sport arrow files are in the library but not added yet.
+
+## Dec 25, 2026: Loading screen after the story
+
+- Problem: after the last story line the screen froze. Measured on a desktop graphics card: about 8 s with no new frames. The first view from the player's eyes had to build GPU programs for hundreds of pieces (ground, plants, rocks, props) that the title camera never sees up close.
+- Warm-up (game/src/main.ts): one second after the title appears, the game quietly builds those programs in the background, looking all four ways from where the player stands. It takes about 35 s and barely touches the title (3 small hitches in 45 s).
+- Loading screen (game/src/ui/menus.ts, game/src/ui/styles.css): after the last click, the last line stays, dimmed, and a slim amber bar with "Building the island..." takes the place of "click to continue". The bar appears first, then the camera drops to the player, so it covers any freeze. The game fades in only once five smooth frames come in a row, never longer than 12 s.
+- Result: fade-in after the last click went from 8.6 s to 2.9 s when the story was read normally, and 4.2 s when skipped fast.
+- Not changed: Continue from the title still goes straight to play with no loading screen (it benefits from the warm-up if you wait on the title a while).
+- Next: Chris to try it on the laptop.

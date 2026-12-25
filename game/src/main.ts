@@ -720,6 +720,54 @@ async function main(): Promise<void> {
   loop.start();
   loadingEl.classList.add('hidden');
   setTimeout(() => loadingEl.remove(), 600); // gone for good after the fade
+
+  // Shader warm-up. The title orbit never sees the ground up close, so the
+  // first gameplay frame used to build GPU programs for hundreds of pieces and
+  // freeze. Build them in the background while the title and story are up,
+  // looking all four ways from the player's eyes. The intro holds a loading
+  // bar while the first frames settle (menus.ts); it does not wait for the
+  // warm-up, since the real frame builds whatever is still missing anyway.
+  // Measured on a desktop GPU: the freeze after the last line drops from
+  // about 8 s to about 2 s once the warm-up has finished (it takes ~35 s,
+  // so it is usually done by the end of the story).
+  const warmup = { progress: 0 };
+  menus.warmup = warmup;
+  const warmFirstView = async (): Promise<void> => {
+    const savedPos = camera.position.clone();
+    const savedRot = camera.rotation.clone();
+    const eye = player.getEyePosition(1, new THREE.Vector3());
+    vegetation.updateCulling(eye.x, eye.z); // the next frame restores the orbit's
+    camera.position.copy(eye);
+    const loaded = [0, 0, 0, 0];
+    const totals = [0, 0, 0, 0];
+    const sum = (a: number[]): number => a.reduce((s, v) => s + v, 0);
+    const jobs: Promise<void>[] = [];
+    for (let i = 0; i < 4; i++) {
+      camera.rotation.set(0, player.yaw + (i * Math.PI) / 2, 0);
+      camera.updateMatrixWorld(true);
+      // compileAsync gathers what this view sees right away, then builds it
+      // a piece at a time, so moving the camera for the next view is safe.
+      jobs.push(
+        renderer.compileAsync(scene, camera, null, (e) => {
+          loaded[i] = e.loaded;
+          totals[i] = e.total;
+          warmup.progress = Math.min(0.99, sum(loaded) / Math.max(1, sum(totals)));
+        }),
+      );
+    }
+    camera.position.copy(savedPos);
+    camera.rotation.copy(savedRot);
+    camera.updateMatrixWorld(true);
+    await Promise.all(jobs);
+  };
+  const warmStart = performance.now();
+  void new Promise<void>((resolve) => setTimeout(resolve, 1000)) // let the title settle first
+    .then(warmFirstView)
+    .catch((err) => console.warn('[warmup] skipped:', err))
+    .finally(() => {
+      warmup.progress = 1;
+      if (import.meta.env.DEV) console.info(`[warmup] done in ${Math.round(performance.now() - warmStart)} ms`);
+    });
 }
 
 main().catch((err) => {
