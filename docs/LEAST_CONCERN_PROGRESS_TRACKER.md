@@ -71,7 +71,7 @@ Percent is finished tasks divided by all tasks. Tick a box only when it works in
 ### New look: 11%
 
 - [x] Held tools and weapons (Quaternius knife, torch and bow shipped and checked in hand and on the tarp; Kenney axe; code-made club)
-- [x] Ground (Dec 24 colour pass: golden dry grass, olive patches, grey stone on slopes and outcrops; shape unchanged)
+- [x] Ground (Dec 24 colour pass: golden dry grass, olive patches, grey stone on slopes and outcrops. Dec 24 texture pass: less repeat, ragged edges, bare earth patches, colour blotches)
 - [x] Rocks
 - [ ] Bushes, ferns, stumps and logs
 - [x] Trees
