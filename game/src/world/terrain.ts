@@ -239,6 +239,23 @@ export class Terrain {
     return Math.hypot(dx, dz);
   }
 
+  /**
+   * Ground tint and cover at the nearest mesh point (3 m grid), so plants can
+   * match the ground they stand on. Weights are 0 to 1.
+   */
+  groundAt(x: number, z: number, outColor?: THREE.Color): { sand: number; grass: number; dry: number; rock: number; earth: number } {
+    const step = ISLAND_SIZE / SEGMENTS;
+    const ix = THREE.MathUtils.clamp(Math.round((x + ISLAND_SIZE / 2) / step), 0, SEGMENTS);
+    const iz = THREE.MathUtils.clamp(Math.round((z + ISLAND_SIZE / 2) / step), 0, SEGMENTS);
+    const i = iz * (SEGMENTS + 1) + ix;
+    const g = this.mesh.geometry;
+    const c = g.attributes.color as THREE.BufferAttribute;
+    const s = g.attributes.splat as THREE.BufferAttribute;
+    const e = g.attributes.extra as THREE.BufferAttribute;
+    if (outColor) outColor.setRGB(c.getX(i), c.getY(i), c.getZ(i));
+    return { sand: s.getX(i), grass: s.getY(i), dry: s.getZ(i), rock: s.getW(i), earth: e.getY(i) };
+  }
+
   private buildMesh(): THREE.Mesh {
     const geo = new THREE.PlaneGeometry(ISLAND_SIZE, ISLAND_SIZE, SEGMENTS, SEGMENTS);
     geo.rotateX(-Math.PI / 2);

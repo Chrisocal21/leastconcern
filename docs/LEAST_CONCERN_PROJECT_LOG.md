@@ -225,3 +225,21 @@ The Forge has not run the game or any of the parts.
 - Image: docs/art-reference/land/ground-texture-before-after.png (before left, after right).
 - Speed: the ground now reads 7 textures per pixel instead of 4. Fine on this PC. Not yet measured on the laptop. If it is slow there, the second texture size is the first thing to cut.
 - Next: step 3, plants.
+
+## Dec 24, 2026 (night, last): plants, step 3 of 3
+
+- Chris asked for step 3: plants. All made in code from pictures already in the project. No new downloads, so nothing new for CREDITS.md.
+- Bushes (game/src/world/vegetation.ts): the chunky green lumps are now a small core wrapped in 30 leaf cards using the Quaternius leaf picture. Same spots, same ids, foraging unchanged.
+- New file game/src/world/groundCover.ts, scenery only (no colliders, nothing saved):
+  - Grass tufts in clumps, coloured from the ground under them, so they are golden on dry grass and green on green grass.
+  - Sparse pale dune grass on the upper beach.
+  - Ferns near trees, using the Quaternius pine frond picture as the leaf.
+  - Reeds in the shallows and wet bank of the lake.
+  - Everything sways a little in the wind. Grass is drawn only within about 50 m and sinks into the ground at the edge, so it does not pop in.
+- Fixed along the way: blades looked dark because the back of each blade was lit as if it faced the ground. Both sides now light the same.
+- The terrain can now say what ground is at a spot (groundAt), used to colour and place plants.
+- Plants are cleared around the landing like trees are. Player-built floors can still have grass poking through (see open questions).
+- Dev only: window.__vegetation added for testing.
+- Images: docs/art-reference/land/plants-before-after.png and plants-closeups.png.
+- Speed: 12.8 ms to 14.1 ms per frame at the lake view on this PC. Not yet measured on the laptop. If it is slow, lower GRASS_CLUMP_TRIES or the grass fade distance in groundCover.ts first.
+- Next: Chris to pick the next pass (stumps and logs, water and beach, or dirt paths).

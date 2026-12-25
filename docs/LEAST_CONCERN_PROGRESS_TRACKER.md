@@ -73,12 +73,12 @@ Percent is finished tasks divided by all tasks. Tick a box only when it works in
 - [x] Held tools and weapons (Quaternius knife, torch and bow shipped and checked in hand and on the tarp; Kenney axe; code-made club)
 - [x] Ground (Dec 24 colour pass: golden dry grass, olive patches, grey stone on slopes and outcrops. Dec 24 texture pass: less repeat, ragged edges, bare earth patches, colour blotches)
 - [x] Rocks
-- [ ] Bushes, ferns, stumps and logs
+- [ ] Bushes, ferns, stumps and logs (Dec 24: bushes now leaf cards, ferns added near trees. Stumps and logs still to do)
 - [x] Trees
 - [ ] Water and beach
 - [ ] Sky and time of day (golden-hour pass done Dec 24; laptop F9 still to run)
 - [x] Building pieces (plank-grain wood texture; shapes unchanged. Sons of the Forest style still a later wish)
-- [ ] Grass, if it passes
+- [x] Grass, if it passes (Dec 24: grass tufts in the ground's colour, beach grass, lake reeds, wind sway. Laptop speed still to check)
 
 ### Settings: 0%
 

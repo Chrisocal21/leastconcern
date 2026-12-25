@@ -14,6 +14,7 @@ import { attribute, dot, mix, normalWorld, positionWorld, texture, vec3 } from '
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { mulberry32 } from './rng';
 import type { Terrain } from './terrain';
+import { GroundCover, swayMaterial } from './groundCover';
 
 export type WorldObjectKind = 'tree' | 'rock' | 'bush' | 'junk';
 
@@ -166,18 +167,65 @@ function buildRockMaterial(): MeshStandardNodeMaterial {
   return mat;
 }
 
-/** Bush: a cluster of small leafy lumps in different greens, so it reads as foliage and not a rock. */
+/**
+ * Bush: a small dark core (so you cannot see through it) wrapped in leaf cards
+ * that carry a photo of real leaves. Two material groups: core, then leaves.
+ */
 function buildBushGeometry(): THREE.BufferGeometry {
   const lump = (r: number, x: number, y: number, z: number, c: number) =>
-    shade(colorize(roughen(new THREE.IcosahedronGeometry(r, 0).scale(1, 0.8, 1).translate(x, y, z), 0.3), new THREE.Color(c)), 0.45, 0.95);
-  return mergeGeometries([
-    lump(0.5, 0, 0.4, 0, 0x4f8a35),
-    lump(0.42, 0.45, 0.3, 0.2, 0x5d9a3a),
-    lump(0.4, -0.42, 0.3, 0.15, 0x447c30),
-    lump(0.38, 0.1, 0.3, -0.45, 0x6aa63f),
-    lump(0.34, -0.1, 0.62, 0.15, 0x79b246),
-    lump(0.3, 0.3, 0.25, -0.3, 0x3f7a2e),
+    shade(colorize(roughen(new THREE.IcosahedronGeometry(r, 0).scale(1, 0.8, 1).translate(x, y, z), 0.3), new THREE.Color(c)), 0.55, 0.9);
+  const core = mergeGeometries([
+    lump(0.3, 0, 0.42, 0, 0x4a7a32),
+    lump(0.22, 0.2, 0.36, 0.08, 0x557f36),
+    lump(0.2, -0.18, 0.34, 0.06, 0x46722e),
+    lump(0.2, 0.03, 0.36, -0.2, 0x4f7c34),
   ]);
+  return mergeGeometries([core, buildBushLeaves()], true);
+}
+
+function buildBushLeaves(): THREE.BufferGeometry {
+  const rand = mulberry32(0xb05);
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const uv: number[] = [];
+  const col: number[] = [];
+  const center = new THREE.Vector3(0, 0.38, 0);
+  const tints = [new THREE.Color(1.35, 1.4, 1.05), new THREE.Color(1.15, 1.3, 0.95), new THREE.Color(1.5, 1.45, 0.95)];
+  const corners: Array<[number, number]> = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const v = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  for (let c = 0; c < 30; c++) {
+    const dir = new THREE.Vector3(rand() * 2 - 1, rand() * 1.1 - 0.35, rand() * 2 - 1).normalize();
+    const at = dir.clone().multiplyScalar(0.42 + rand() * 0.22).multiply(new THREE.Vector3(1, 0.8, 1)).add(center);
+    const size = 0.5 + rand() * 0.3;
+    q.setFromEuler(e.set(rand() * Math.PI, rand() * Math.PI * 2, rand() * Math.PI));
+    const tint = tints[Math.floor(rand() * tints.length)];
+    for (const [cx, cy] of corners) {
+      v.set(cx * size, cy * size, 0).applyQuaternion(q).add(at);
+      pos.push(v.x, Math.max(v.y, 0.02), v.z);
+      // Normals point away from the middle, so the bush lights like one soft round shape.
+      n.copy(v).sub(center).normalize().add(dir).normalize();
+      nor.push(n.x, n.y, n.z);
+      uv.push(cx + 0.5, cy + 0.5);
+      // Darker low and inside, brighter on top.
+      const k = 0.55 + 0.5 * THREE.MathUtils.clamp(v.y / 0.9, 0, 1);
+      col.push(tint.r * k, tint.g * k, tint.b * k);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return geo;
+}
+
+function buildBushLeafMaterial(): THREE.Material {
+  const leaves = new THREE.TextureLoader().load('/assets/models/quaternius-nature/Leaves_NormalTree_C.png');
+  leaves.colorSpace = THREE.SRGBColorSpace;
+  return swayMaterial({ map: leaves, sway: 0.05, fade: [DRAW_DISTANCE, DRAW_DISTANCE + 20] });
 }
 
 export class Vegetation {
@@ -192,6 +240,7 @@ export class Vegetation {
   private nearDirty = true;
   private lastNearX = 1e9;
   private lastNearZ = 1e9;
+  private cover: GroundCover;
 
   constructor(
     seed: number,
@@ -247,7 +296,9 @@ export class Vegetation {
     const pineSlot = this.buildTiles(pineGeo, mat, pines.map((t) => t.pos), true);
     const oliveSlot = this.buildTiles(oliveGeo, mat, olives.map((t) => t.pos), true);
     const rockSlot = this.buildTiles(rockGeo, buildRockMaterial(), rocks, true);
-    const bushSlot = this.buildTiles(bushGeo, mat, bushes, false);
+    const bushSlot = this.buildTiles(bushGeo, [mat, buildBushLeafMaterial()], bushes, false);
+    this.cover = new GroundCover(seed, terrain, trees.map((t) => t.pos));
+    this.group.add(this.cover.group);
 
     // Junk piles use their own random stream, so adding them never moves an
     // existing tree, rock or bush (old saves name those by placement order).
@@ -340,6 +391,7 @@ export class Vegetation {
       if (!b) continue;
       mesh.visible = Math.hypot(b.center.x - px, b.center.z - pz) - b.radius < DRAW_DISTANCE;
     }
+    this.cover.update(px, pz);
     this.updateNear(px, pz);
   }
 
@@ -471,7 +523,7 @@ export class Vegetation {
    */
   private buildTiles(
     geo: THREE.BufferGeometry,
-    mat: THREE.Material,
+    mat: THREE.Material | THREE.Material[],
     positions: THREE.Vector3[],
     castShadow: boolean,
   ): (pos: THREE.Vector3) => { mesh: THREE.InstancedMesh; meshIndex: number; instanceIndex: number } {
@@ -516,6 +568,7 @@ export class Vegetation {
    * regrow and old saves keep their ids.
    */
   clearAround(x: number, z: number, r: number): void {
+    this.cover.clearAround(x, z, r);
     for (const obj of [...this.objects.values()]) {
       if (Math.hypot(obj.position.x - x, obj.position.z - z) > r) continue;
       this.removeObject(obj.id);
@@ -556,7 +609,7 @@ export class Vegetation {
 
   private createInstancedMesh(
     geo: THREE.BufferGeometry,
-    mat: THREE.Material,
+    mat: THREE.Material | THREE.Material[],
     count: number,
     castShadow: boolean,
   ): THREE.InstancedMesh {

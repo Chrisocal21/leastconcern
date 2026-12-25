@@ -78,7 +78,7 @@ Open: where each goes, and whether the dock and airstrip fit the approved story.
 - Plus the dock and airstrip wishes above.
 
 ## Revisit later (Dec 22, 2026)
-- Bushes are chunky green lumps up close. Chris said it works for now. Improve later (leaf cards or a real model).
+- Bushes are chunky green lumps up close. Chris said it works for now. Improve later (leaf cards or a real model). Done Dec 24: leaf cards.
 
 ## Fishing (Dec 22, 2026), wish only
 Chris plans fishing later. The island now has a wading limit (waist-deep water) so players cannot walk out to sea. Fishing needs a spot to cast from (shore or the dock wish). Not approved to build yet.
@@ -92,3 +92,5 @@ Built Dec 24 with a default: four rings (health, food, water, energy), number on
 - **Shore boulders:** scenery only for now. Should they be mineable for stone?
 - **Harbour mouth (north-west cove):** is it wide enough for boats later, once the fishing village is approved to build?
 - **Dirt paths (Dec 24):** ground texture step 2 is done without paths. Where should worn trails go (for example beach to lake, landing to the high ground)? Waiting for Chris.
+- **Grass through floors (Dec 24):** new grass tufts can poke through player-built floors and foundations. Hide grass under buildings when they are placed, or leave it? Waiting for Chris.
+- **Plant density (Dec 24):** grass is patchy clumps, not a full lawn, to stay fast. More or less? Check on the laptop first.
