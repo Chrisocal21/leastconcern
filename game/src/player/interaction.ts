@@ -17,7 +17,7 @@ import type { AnimalSystem, AnimalKind } from '../enemies/animals';
 import type { HollowSystem } from '../enemies/hollows';
 import type { PlayerController } from './controller';
 import {
-  BARE_HANDS_DAMAGE, BIG_ROCK, BIG_ROCK_SCALE, HARVEST_RULES, PICKAXES, ITEM_DEFS, WEAPON_DAMAGE, isEquippable, toolPower, type ItemId,
+  BARE_HANDS_DAMAGE, BIG_ROCK, BIG_ROCK_SCALE, HARVEST_RULES, PICKAXES, SICKLE_BUSH, ITEM_DEFS, WEAPON_DAMAGE, isEquippable, toolPower, type ItemId,
 } from '../survival/items';
 import { countItem, getHotbarStacks, hasItem } from '../survival/crafting';
 import { CROPS, GROW_DAYS, TRAP_MAX_FISH } from '../core/actions';
@@ -464,6 +464,8 @@ export class InteractionSystem implements System {
     // or an axe; the axe takes more swings and gets less stone out.
     const held = this.bus.state.player.equippedWeapon;
     const pick = kind === 'rock' && !!held && PICKAXES.includes(held);
+    // A held sickle cuts a bush for more than grabbing it by hand.
+    const sickle = kind === 'bush' && held === 'sickle_stone';
     if (big && !(held && BIG_ROCK.tools.includes(held))) return;
     const damage = pick ? toolPower(held) : (kind === 'tree' || big) && held === 'axe_iron' ? 2 : 1;
     this.bus.dispatch({ type: 'DAMAGE_WORLD_OBJECT', objectId, damage });
@@ -474,7 +476,7 @@ export class InteractionSystem implements System {
           : held === 'pickaxe_iron' ? BIG_ROCK.stone.pickaxe_iron : BIG_ROCK.stone.pickaxe_stone;
         this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'stone', count });
       } else {
-        for (const drop of rule.loot) {
+        for (const drop of sickle ? SICKLE_BUSH.loot : rule.loot) {
           this.bus.dispatch({ type: 'ADD_ITEM', itemId: drop.itemId, count: pick ? drop.count * 2 : drop.count });
         }
       }
@@ -487,7 +489,7 @@ export class InteractionSystem implements System {
         this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'iron_ore', count: 1 + (Math.random() < 0.4 ? 1 : 0) });
       }
       // Bushes often hide useful herbs.
-      if (kind === 'bush' && Math.random() < 0.4) {
+      if (kind === 'bush' && Math.random() < (sickle ? SICKLE_BUSH.herbChance : 0.4)) {
         this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'herbs', count: 1 });
       }
       if (kind === 'junk') this.salvage();

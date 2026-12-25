@@ -30,6 +30,7 @@ const HELD_POSES: Partial<Record<ItemId, HeldPose>> = {
   torch: { rot: [-0.15, 0, 0.22], pos: [0, -0.2, 0], scale: 1.25 },
   bow_wood: { rot: [0.05, 0.3, 0.3], pos: [-0.04, 0.02, 0], scale: 1.25 },
   pickaxe_stone: { rot: [-0.3, -0.4, 0.3], pos: [0, -0.18, 0], scale: 1.1 },
+  sickle_stone: { rot: [-0.35, -0.7, 0.25], pos: [0, -0.16, 0], scale: 1.35 },
   spear_wood: { rot: [-0.2, -0.3, 0.2], pos: [0, -0.2, 0], scale: 0.95 },
   club_wood: { rot: [-0.3, -0.4, 0.3], pos: [0, -0.18, 0], scale: 1.1 },
   axe_iron: { rot: [-0.3, -0.4, 0.3], pos: [0, -0.18, 0], scale: 1.1 },

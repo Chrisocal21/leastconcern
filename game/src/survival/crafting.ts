@@ -64,6 +64,8 @@ export const RECIPES: Recipe[] = [
   r('knife_stone', [n('stick'), n('sharp_stone'), n('fiber')], 'knife_stone', 1, 'survival'),
   r('torch', [n('stick'), n('fiber', 2)], 'torch', 1, 'survival'),
   r('pickaxe_stone', [n('stick', 2), n('sharp_stone', 2), n('rope')], 'pickaxe_stone', 1, 'survival'),
+  // Stone chips set along a curved stick and lashed, like the oldest farm sickles.
+  r('sickle_stone', [n('stick'), n('sharp_stone', 2), n('fiber', 2)], 'sickle_stone', 1, 'survival'),
   r('spear_wood', [n('stick', 2), n('sharp_stone'), n('fiber', 2)], 'spear_wood', 1, 'survival'),
   r('bone_needle', [n('bone')], 'bone_needle', 1, 'survival'),
   r('shield_wood', [n('log', 2), n('hide'), n('rope')], 'shield_wood', 1, 'survival'),

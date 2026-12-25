@@ -7,7 +7,7 @@ export type ItemId =
   | 'campfire_kit' | 'container_empty' | 'container_water' | 'container_boiled'
   | 'meat_raw' | 'meat_cooked' | 'hide' | 'club_wood' | 'bow_wood' | 'arrow'
   | 'bandage' | 'hide_vest' | 'hide_helmet' | 'knife_stone' | 'torch' | 'shield_wood'
-  | 'pickaxe_stone' | 'spear_wood'
+  | 'pickaxe_stone' | 'spear_wood' | 'sickle_stone'
   | 'clay' | 'resin' | 'bone' | 'clay_pot_raw' | 'clay_pot' | 'stew' | 'fish_hook' | 'bone_needle' | 'sharp_stone'
   // Trades pass (Dec 22, 2026): food, medicine, metal, salvage, tools, workspaces.
   | 'herbs' | 'berry_seeds' | 'fish_raw' | 'fish_cooked' | 'dried_fish' | 'jerky' | 'hearty_meal'
@@ -86,6 +86,7 @@ export const ITEM_DEFS: Record<ItemId, ItemDef> = {
   torch: { id: 'torch', stack: 5 },
   shield_wood: { id: 'shield_wood', stack: 1 },
   pickaxe_stone: { id: 'pickaxe_stone', stack: 1 },
+  sickle_stone: { id: 'sickle_stone', stack: 1 },
   spear_wood: { id: 'spear_wood', stack: 1 },
   clay: { id: 'clay', stack: 30 },
   resin: { id: 'resin', stack: 20 },
@@ -206,6 +207,7 @@ export const WEAPON_DAMAGE: Array<{ itemId: ItemId; damage: number }> = [
   { itemId: 'club_wood', damage: 20 },
   { itemId: 'pickaxe_stone', damage: 16 },
   { itemId: 'knife_stone', damage: 14 },
+  { itemId: 'sickle_stone', damage: 12 },
 ];
 export const BARE_HANDS_DAMAGE = 8;
 
@@ -251,6 +253,15 @@ export const HARVEST_RULES: Record<'tree' | 'rock' | 'bush' | 'junk', HarvestRul
     hp: 1,
     loot: [{ itemId: 'stick', count: 2 }, { itemId: 'berries', count: 2 }, { itemId: 'fiber', count: 2 }],
   },
+};
+
+/**
+ * A bush cut with a held sickle instead of grabbed by hand: more fiber and
+ * berries, and herbs turn up more often.
+ */
+export const SICKLE_BUSH = {
+  loot: [{ itemId: 'stick', count: 2 }, { itemId: 'berries', count: 3 }, { itemId: 'fiber', count: 5 }] as Array<{ itemId: ItemId; count: number }>,
+  herbChance: 0.7,
 };
 
 /** Rocks bigger than this need a held pickaxe or axe. Smaller ones break by hand. */

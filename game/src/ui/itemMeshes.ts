@@ -611,6 +611,24 @@ export function buildItemUnit(itemId: ItemId): THREE.Group {
       g.add(wrap);
       break;
     }
+    case 'sickle_stone': {
+      // Placeholder until the real model: a short handle and a curved row of
+      // stone chips bound on with fiber.
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.16, 6), mat(0x7a5c39));
+      handle.rotation.z = Math.PI / 2;
+      handle.position.set(-0.06, 0.02, 0);
+      g.add(handle);
+      const blade = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 4, 12, Math.PI * 1.1), mat(0x8b8578));
+      blade.rotation.x = -Math.PI / 2;
+      blade.scale.set(1, 1, 0.5);
+      blade.position.set(0.09, 0.02, 0);
+      g.add(blade);
+      const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.006, 5, 8), mat(0xa98653));
+      wrap.rotation.y = Math.PI / 2;
+      wrap.position.set(0.02, 0.02, 0);
+      g.add(wrap);
+      break;
+    }
     case 'spear_wood': {
       // A long straight shaft with a knapped stone point bound on with fiber.
       const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.62, 6), mat(0x7a5c39));

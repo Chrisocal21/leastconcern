@@ -52,6 +52,7 @@ const BODIES: Record<string, string> = {
   sharp_stone: '<path d="M4 15l6-10 4 3 6 8-6 3z"/><path d="M10 5l3 9"/>',
   bone_needle: '<path d="M5 20L19 4"/><ellipse cx="17" cy="6" rx="1" ry="2" transform="rotate(45 17 6)"/>',
   knife_stone: '<path d="M5 19l11-14 3 3-14 11z"/>',
+  sickle_stone: '<path d="M4 20l5-5"/><path d="M9 15c-3-5 0-11 7-11 2 0 4 1 5 2-5-1-9 2-9 7z"/>',
   torch: '<path d="M12 3c2 2 3 3 3 5a3 3 0 0 1-6 0c0-1 1-2 1-3z"/><path d="M10 12h4l-1 9h-2z"/>',
   book: '<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>',
   // structures
