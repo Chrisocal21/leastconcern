@@ -175,3 +175,4 @@ The Forge has not run the game or any of the parts.
 - Left out: the thermometer ring (no temperature stat) and the bottom-left diamonds (no matching screens). See open questions.
 - Speed: rings only change when a number changes. Not yet measured on the laptop.
 - Next: Chris plays with it, then title, pause and settings menus.
+- Chris asked that all rings start full. New game now starts food and water at 100 (were 90 and 85, from the original). Respawn after death still uses 60/55/55/70. Game/src/core/GameState.ts.

@@ -132,7 +132,7 @@ export function createInitialState(seed: number): GameState {
     timeOfDay: 0.08, // early morning
     player: { pos: [0, 5, 0], yaw: 0, pitch: 0, equippedWeapon: null },
     spawn: [0, 5, 0],
-    survival: { health: 100, hunger: 90, thirst: 85, energy: 100 },
+    survival: { health: 100, hunger: 100, thirst: 100, energy: 100 },
     inventory: [],
     world: {
       removedObjectIds: [],
