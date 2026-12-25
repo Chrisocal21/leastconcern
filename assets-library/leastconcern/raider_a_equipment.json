@@ -1,0 +1,109 @@
+{
+  "asset": "raider_a.glb",
+  "skeletonId": "lc_humanoid_01",
+  "orientation": {
+    "up": "+Y",
+    "forward": "+Z",
+    "origin": "ground"
+  },
+  "baseMesh": "Body_Base",
+  "equipmentMeshes": {
+    "Gear_Hoodie": {
+      "slot": "outerwear",
+      "salvageResource": "cloth",
+      "itemId": "raider_hoodie"
+    },
+    "Gear_Shirt": {
+      "slot": "shirt",
+      "salvageResource": "cloth",
+      "itemId": "raider_shirt"
+    },
+    "Gear_FaceCloth": {
+      "slot": "face",
+      "salvageResource": "cloth",
+      "itemId": "raider_facecloth"
+    },
+    "Gear_CargoPants": {
+      "slot": "legs",
+      "salvageResource": "cloth",
+      "itemId": "raider_cargo_pants"
+    },
+    "Gear_WorkBoots": {
+      "slot": "feet",
+      "itemId": "raider_work_boots"
+    }
+  },
+  "clips": [
+    {
+      "name": "Idle",
+      "seconds": 3.0,
+      "loop": true
+    },
+    {
+      "name": "Walking",
+      "seconds": 1.0,
+      "loop": true
+    },
+    {
+      "name": "Running",
+      "seconds": 0.7,
+      "loop": true
+    },
+    {
+      "name": "Attack",
+      "seconds": 0.8,
+      "loop": false
+    },
+    {
+      "name": "Hit",
+      "seconds": 0.4,
+      "loop": false
+    },
+    {
+      "name": "Death",
+      "seconds": 1.8,
+      "loop": false
+    }
+  ],
+  "note": "The base layer is non-salvageable. Cloth yield is deliberately not assigned. Boot salvage material is not assigned. Hide/remove equipped mesh on unequip; apply the same bones and animations on all other characters. This is a modular rig prototype, not a photogrammetric character.",
+  "joints": [
+    "Root",
+    "Hips",
+    "Spine",
+    "Chest",
+    "Clavicle_L",
+    "UpperArm_L",
+    "Forearm_L",
+    "Hand_L",
+    "Clavicle_R",
+    "UpperArm_R",
+    "Forearm_R",
+    "Hand_R",
+    "Neck",
+    "Head",
+    "Thigh_L",
+    "Shin_L",
+    "Foot_L",
+    "Toe_L",
+    "Thigh_R",
+    "Shin_R",
+    "Foot_R",
+    "Toe_R"
+  ],
+  "validated": {
+    "triangles": 14364,
+    "materials": 1,
+    "textureSizePx": 2048,
+    "skinCount": 1,
+    "meshCount": 6,
+    "rootTranslationsConstant": true,
+    "actualClipDurationSeconds": {
+      "Walking": 1.0333333333333334,
+      "Attack": 0.8333333333333334,
+      "Hit": 0.43333333333333335,
+      "Idle": 3.033333333333333,
+      "Death": 1.8333333333333333,
+      "Running": 0.7333333333333333
+    }
+  }
+}
