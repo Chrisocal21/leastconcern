@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import { buildItemUnit } from '../ui/itemMeshes';
-import { buildTool } from '../ui/toolKit';
+import { buildTool, toolModelVersion } from '../ui/toolKit';
 import { disposeObject3D } from '../core/three-utils';
 import type { ItemId } from '../survival/items';
 
@@ -80,6 +80,7 @@ export class Viewmodel {
   private current: ItemId | null = null;
   private swingT = 1; // >= 1 means idle
   private bobPhase = 0;
+  private modelVersion = toolModelVersion();
 
   constructor(camera: THREE.Camera) {
     this.root.position.copy(REST_POS);
@@ -113,6 +114,13 @@ export class Viewmodel {
   }
 
   update(dt: number, moving: boolean): void {
+    if (this.modelVersion !== toolModelVersion()) {
+      // A model file finished loading: rebuild what is in the hand so it shows.
+      this.modelVersion = toolModelVersion();
+      const held = this.current;
+      this.current = null;
+      this.setItem(held);
+    }
     if (this.swingT < 1) {
       this.swingT = Math.min(1, this.swingT + dt / SWING_SECONDS);
       const k = Math.sin(this.swingT * Math.PI);

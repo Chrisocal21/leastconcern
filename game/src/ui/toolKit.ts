@@ -7,9 +7,52 @@
  *
  * Each tool is built upright: handle along +Y, grip at y=0, head at the top,
  * blade or point toward +X, flat faces toward +Z and -Z.
+ *
+ * Some tools also have a hand-made model file, saved in that same upright
+ * pose. Once it loads it replaces the built one; until then (or if it fails)
+ * the built one stands in.
  */
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { ItemId } from '../survival/items';
+
+const MODEL_URLS: Partial<Record<ItemId, string>> = {
+  axe_iron: '/assets/models/tools/axe_iron.glb',
+};
+const models = new Map<ItemId, THREE.Object3D>();
+let modelVersion = 0;
+
+/** Goes up each time a model file finishes loading, so anything holding a tool can swap it in. */
+export function toolModelVersion(): number {
+  return modelVersion;
+}
+
+function loadModels(): void {
+  const loader = new GLTFLoader();
+  for (const [id, url] of Object.entries(MODEL_URLS) as Array<[ItemId, string]>) {
+    loader.loadAsync(url).then((gltf) => {
+      models.set(id, gltf.scene);
+      modelVersion++;
+    }).catch((err) => console.warn(`[tools] ${url} did not load; using the built ${id}`, err));
+  }
+}
+loadModels();
+
+/** A fresh copy of a loaded model: own geometry and materials (callers dispose them), shared textures. */
+function fromModel(itemId: ItemId): THREE.Group | null {
+  const src = models.get(itemId);
+  if (!src) return null;
+  const copy = src.clone(true);
+  copy.traverse((n) => {
+    const mesh = n as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.geometry = mesh.geometry.clone();
+    mesh.material = (mesh.material as THREE.Material).clone();
+  });
+  const g = new THREE.Group();
+  g.add(copy);
+  return g;
+}
 
 const v = (x: number, y: number, z = 0) => new THREE.Vector3(x, y, z);
 
@@ -562,6 +605,8 @@ const BUILDERS: Partial<Record<ItemId, () => THREE.Group>> = {
 
 /** The tool upright in the hand frame, or null if it is not a built tool. */
 export function buildTool(itemId: ItemId): THREE.Group | null {
+  const model = fromModel(itemId);
+  if (model) return model;
   const make = BUILDERS[itemId];
   return make ? make() : null;
 }
