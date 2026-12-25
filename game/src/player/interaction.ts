@@ -17,7 +17,7 @@ import type { AnimalSystem, AnimalKind } from '../enemies/animals';
 import type { HollowSystem } from '../enemies/hollows';
 import type { PlayerController } from './controller';
 import {
-  BARE_HANDS_DAMAGE, HARVEST_RULES, PICKAXES, ITEM_DEFS, WEAPON_DAMAGE, isEquippable, toolPower, type ItemId,
+  BARE_HANDS_DAMAGE, BIG_ROCK, BIG_ROCK_SCALE, HARVEST_RULES, PICKAXES, ITEM_DEFS, WEAPON_DAMAGE, isEquippable, toolPower, type ItemId,
 } from '../survival/items';
 import { countItem, getHotbarStacks, hasItem } from '../survival/crafting';
 import { CROPS, GROW_DAYS, TRAP_MAX_FISH } from '../core/actions';
@@ -49,6 +49,8 @@ export type InteractionTarget =
       hp: number;
       /** Set when a required tool (e.g. axe for trees) is not in the inventory. */
       missingItem?: ItemId;
+      /** A big rock: needs a pickaxe or an axe. */
+      big?: boolean;
     }
   | { kind: 'drink' }
   | { kind: 'fill' }
@@ -261,7 +263,7 @@ export class InteractionSystem implements System {
         break;
       case 'harvest':
         if (target.missingItem) return;
-        this.harvest(target.objectId, target.objectKind);
+        this.harvest(target.objectId, target.objectKind, !!target.big);
         this.onSwing?.();
         break;
       case 'drink':
@@ -354,17 +356,19 @@ export class InteractionSystem implements System {
       const obj = this.vegetation.objectByColliderHandle(hit.collider.handle);
       if (obj && !obj.removed) {
         const rule = HARVEST_RULES[obj.kind];
+        const big = obj.kind === 'rock' && obj.scale > BIG_ROCK_SCALE;
         // The required tool must be HELD (equipped), not just in the bag.
         const held = this.bus.state.player.equippedWeapon;
-        const missing =
-          rule.requiresAny && !(held && rule.requiresAny.includes(held)) ? rule.requiresAny[0] : undefined;
+        const needs = big ? BIG_ROCK.tools : rule.requiresAny;
+        const missing = needs && !(held && needs.includes(held)) ? needs[0] : undefined;
         return {
           kind: 'harvest',
           objectKind: obj.kind,
           objectId: obj.id,
           hits: this.bus.state.world.objectDamage[obj.id] ?? 0,
-          hp: rule.hp,
+          hp: big ? BIG_ROCK.hp : rule.hp,
           missingItem: missing,
+          big,
         };
       }
       const structureId = this.structures.structureIdByColliderHandle(hit.collider.handle);
@@ -454,17 +458,25 @@ export class InteractionSystem implements System {
     return null;
   }
 
-  private harvest(objectId: string, kind: WorldObjectKind): void {
+  private harvest(objectId: string, kind: WorldObjectKind, big: boolean): void {
     // A held pickaxe breaks rock faster (iron fastest) and gives double stone.
-    // An iron axe fells trees in half the swings.
+    // An iron axe fells trees in half the swings. A big rock needs a pickaxe
+    // or an axe; the axe takes more swings and gets less stone out.
     const held = this.bus.state.player.equippedWeapon;
     const pick = kind === 'rock' && !!held && PICKAXES.includes(held);
-    const damage = pick ? toolPower(held) : kind === 'tree' && held === 'axe_iron' ? 2 : 1;
+    if (big && !(held && BIG_ROCK.tools.includes(held))) return;
+    const damage = pick ? toolPower(held) : (kind === 'tree' || big) && held === 'axe_iron' ? 2 : 1;
     this.bus.dispatch({ type: 'DAMAGE_WORLD_OBJECT', objectId, damage });
     const rule = HARVEST_RULES[kind];
-    if ((this.bus.state.world.objectDamage[objectId] ?? 0) >= rule.hp) {
-      for (const drop of rule.loot) {
-        this.bus.dispatch({ type: 'ADD_ITEM', itemId: drop.itemId, count: pick ? drop.count * 2 : drop.count });
+    if ((this.bus.state.world.objectDamage[objectId] ?? 0) >= (big ? BIG_ROCK.hp : rule.hp)) {
+      if (big) {
+        const count = !pick ? BIG_ROCK.stone.axe
+          : held === 'pickaxe_iron' ? BIG_ROCK.stone.pickaxe_iron : BIG_ROCK.stone.pickaxe_stone;
+        this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'stone', count });
+      } else {
+        for (const drop of rule.loot) {
+          this.bus.dispatch({ type: 'ADD_ITEM', itemId: drop.itemId, count: pick ? drop.count * 2 : drop.count });
+        }
       }
       // Chopping a tree sometimes yields a lump of sticky resin.
       if (kind === 'tree' && Math.random() < 0.6) {

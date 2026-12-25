@@ -655,7 +655,9 @@ export class Hud {
       case 'fish':
         return target.casting ? STRINGS.prompts.waitingBite : `E/${STRINGS.keys.click} — ${STRINGS.prompts.cast}`;
       case 'harvest': {
-        if (target.missingItem) return `${STRINGS.prompts.hold} ${STRINGS.items[target.missingItem]}`;
+        if (target.missingItem) {
+          return target.big ? STRINGS.prompts.bigRock : `${STRINGS.prompts.hold} ${STRINGS.items[target.missingItem]}`;
+        }
         const progress = target.hp > 1 ? ` (${target.hits}/${target.hp})` : '';
         return `E — ${STRINGS.prompts[target.objectKind]}${progress}`;
       }

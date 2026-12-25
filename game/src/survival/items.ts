@@ -252,3 +252,17 @@ export const HARVEST_RULES: Record<'tree' | 'rock' | 'bush' | 'junk', HarvestRul
     loot: [{ itemId: 'stick', count: 2 }, { itemId: 'berries', count: 2 }, { itemId: 'fiber', count: 2 }],
   },
 };
+
+/** Rocks bigger than this need a held pickaxe or axe. Smaller ones break by hand. */
+export const BIG_ROCK_SCALE = 0.8;
+
+/**
+ * A big rock: hit points, the tools that can break it (pickaxe named first in
+ * the prompt), and the stone each tool gets out of it. The pickaxe is the
+ * right tool: fewer swings and more stone. An axe works, badly.
+ */
+export const BIG_ROCK = {
+  hp: 6,
+  tools: [...PICKAXES, ...AXES] as ItemId[],
+  stone: { axe: 3, pickaxe_stone: 6, pickaxe_iron: 8 },
+};
