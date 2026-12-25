@@ -116,12 +116,26 @@ export class Terrain {
     const mask = 1 - smoothstep(0.55, 0.98, r);
     h = h * mask - 14 * smoothstep(0.78, 1.05, r);
 
+    // Inland only, so the coast and beaches keep their shape: soft rolling hills,
+    // and low rounded knolls where the stone outcrops are coloured.
+    const inland = (1 - smoothstep(0.5, 0.75, r)) * smoothstep(3, 9, h);
+    if (inland > 0) {
+      h += this.detailNoise.fbm(x * 0.011 + 50, z * 0.011 - 30, 3) * 5 * inland;
+      const k = Math.max(0, this.noise.noise(x * 0.018 - 9, z * 0.018 + 21) - 0.3) / 0.7;
+      h += k * k * 3.5 * inland;
+    }
+
     // Carve the lake basin.
     const lakeDist = Math.hypot(x - this.lakeCenter.x, z - this.lakeCenter.y);
     const lakeInfluence = 1 - smoothstep(0.35, 1, lakeDist / this.lakeRadius);
     h = h * (1 - lakeInfluence) + (this.lakeLevel - 3.2) * lakeInfluence;
 
     return h;
+  }
+
+  /** 0 to 1: where the rocky knolls and stone outcrops are. */
+  private outcropAt(x: number, z: number): number {
+    return smoothstep(0.35, 0.85, this.noise.noise(x * 0.018 - 9, z * 0.018 + 21));
   }
 
   /** Approximate slope (0 = flat, 1 = 45°) via finite differences. */
@@ -161,7 +175,7 @@ export class Terrain {
       const grass = COLOR_GRASS.clone().lerp(COLOR_DRY_GRASS, dryMix);
       tint.lerp(grass, grassMix);
       // Bare stone on steep ground, in scattered outcrops, and on the high peak.
-      const outcrop = smoothstep(0.5, 0.8, this.noise.noise(x * 0.03 - 9, z * 0.03 + 21)) * smoothstep(3, 7, h);
+      const outcrop = this.outcropAt(x, z) * smoothstep(3, 7, h);
       const rockMix = Math.max(smoothstep(0.38, 0.7, slope), outcrop, smoothstep(30, 40, h));
       tint.lerp(COLOR_ROCK, rockMix);
       // Small light and dark changes so large areas do not look flat.

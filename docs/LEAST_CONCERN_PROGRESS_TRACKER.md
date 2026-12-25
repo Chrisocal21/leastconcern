@@ -89,7 +89,7 @@ Percent is finished tasks divided by all tasks. Tick a box only when it works in
 Added by Chris, Dec 21. The base island is the original author's. This makes it ours. Placement of the resort is Phase 6, not here.
 
 - [ ] Walk the island and list what to keep, change or drop
-- [ ] Reshape terrain and coast so it is not the original map
+- [ ] Reshape terrain and coast so it is not the original map (Dec 24: inland rolling hills and rounded rocky knolls added; coast still the original)
 - [ ] Landmarks: a few memorable places that are ours
 - [ ] Trails and a sense of place (beach, forest, lake, highlands)
 - [ ] Reuse our own world work from Chris's other projects, as parts only

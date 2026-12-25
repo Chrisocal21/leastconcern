@@ -86,3 +86,5 @@ Chris plans fishing later. The island now has a wading limit (waist-deep water) 
 ## HUD rings (Dec 24, 2026)
 The picked HUD mockup shows five rings including a thermometer. The game has no temperature stat. Use Energy as the fifth ring, or drop to four? Also: show exact numbers on the rings, or only when low?
 Built Dec 24 with a default: four rings (health, food, water, energy), number only when low. Chris to confirm. Also open: the mockup's bottom-left diamonds (fire, backpack, map) have no matching screens yet, so they were left out. The intention line still fades after a few seconds; should it stay on screen like the mockup?
+
+- **Old saves after the Dec 24 ground reshape:** buildings in saves made before the reshape may float or sink a little inland. Options: ignore (dev saves only), or snap saved buildings to the new ground on load. Waiting for Chris.

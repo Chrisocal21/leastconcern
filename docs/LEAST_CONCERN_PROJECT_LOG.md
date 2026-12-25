@@ -186,3 +186,14 @@ The Forge has not run the game or any of the parts.
 - Shots: docs/art-reference/land/.
 - Speed: one extra texture read per ground pixel. Ground build cost at load is about the same. Not yet measured on the laptop.
 - Next: Chris walks it and runs F9. Then water and beach, then bushes, ferns and dry grass.
+
+## Dec 24, 2026 (evening, later): ground shape, step 1 of 3
+
+- Chris asked for better ground shape, ground texture and plants, step by step. This is step 1: shape.
+- heightAt() in game/src/world/terrain.ts now adds soft rolling hills and low rounded knolls, inland only. Beaches and low ground near the sea are left alone. Checked: 0 shoreline points moved, spawn point identical, biggest inland change about 4 m.
+- The knolls sit where the grey stone outcrops are coloured (shared outcropAt rule), so stone patches now sit on small rises.
+- Tried first: ridged noise and flat-topped knolls. They looked artificial (sharp creases, plateaus) and were dropped.
+- Relief map, old shape next to new: docs/art-reference/land/shape-relief-before-after.png.
+- Breaks: old saves store building heights, so a base built inland may float or sink a little. New games are fine.
+- Speed: two extra noise calls per height lookup. Not yet measured on the laptop.
+- Next: step 2, ground texture. Then step 3, plants.
