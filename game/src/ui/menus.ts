@@ -25,6 +25,12 @@ export class Menus {
   /** Retained so a locale rebuild can restore these screens verbatim. */
   private hasSave = false;
   private deathDay = 0;
+  /** Intro is played one beat (line) per click. */
+  private introBeat = 0;
+  private introReady = false;
+  private introBusy = false;
+  private introLeaving = false;
+  private introTimers: number[] = [];
 
   constructor(
     private settings: Settings,
@@ -32,19 +38,57 @@ export class Menus {
   ) {
     this.build();
     onLocaleChange(() => this.applyLocale());
+    window.addEventListener('keydown', (e) => this.onKey(e));
+  }
+
+  private onKey(e: KeyboardEvent): void {
+    if (this.introOpen) {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        this.advanceIntro();
+      } else if (e.code === 'Escape') {
+        // Jump to the last line; the final click starts play, because a
+        // pointer lock request needs a real click.
+        this.renderBeat(STRINGS.menu.introLines.length - 1, true);
+      }
+      return;
+    }
+    if (this.titleEl.classList.contains('hidden') || !this.settingsEl.classList.contains('hidden')) return;
+    if (e.code !== 'ArrowDown' && e.code !== 'ArrowUp') return;
+    e.preventDefault();
+    const items = [...this.titleEl.querySelectorAll<HTMLButtonElement>('.title-menu button')].filter(
+      (b) => b.style.display !== 'none',
+    );
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    const step = e.code === 'ArrowDown' ? 1 : -1;
+    const next = at < 0 ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length;
+    items[next]?.focus();
+  }
+
+  private get introOpen(): boolean {
+    return !this.introEl.classList.contains('hidden') && !this.introLeaving;
+  }
+
+  private setCinematicChrome(on: boolean): void {
+    document.body.classList.toggle('cinematic', on);
   }
 
   private applyLocale(): void {
     const open = {
       title: !this.titleEl.classList.contains('hidden'),
-      intro: !this.introEl.classList.contains('hidden'),
+      intro: this.introOpen,
       death: !this.deathEl.classList.contains('hidden'),
       settings: !this.settingsEl.classList.contains('hidden'),
     };
+    this.clearIntroTimers();
     for (const el of [this.titleEl, this.introEl, this.deathEl, this.settingsEl]) el.remove();
+    this.introLeaving = false;
     this.build();
     if (open.title) this.showTitle(this.hasSave);
-    if (open.intro) this.introEl.classList.remove('hidden');
+    if (open.intro) {
+      this.introEl.classList.remove('hidden');
+      this.renderBeat(this.introBeat, true);
+    }
     if (open.death) {
       this.deathEl.querySelector('#death-day')!.textContent =
         `${STRINGS.menu.deathSurvived} ${this.deathDay}`;
@@ -56,21 +100,28 @@ export class Menus {
   private build(): void {
     const settings = this.settings;
     this.titleEl = this.mount(`
-      <div id="title-screen" class="menu-overlay hidden">
-        <h1 class="game-title">LEAST CONCERN</h1>
-        <p class="game-subtitle">${STRINGS.menu.subtitle}</p>
-        <div class="menu-buttons">
-          <button id="title-continue">${STRINGS.menu.continue}</button>
-          <button id="title-new">${STRINGS.menu.newGame}</button>
-          <button id="title-settings">${STRINGS.menu.settings}</button>
+      <div id="title-screen" class="menu-overlay cine hidden">
+        <div class="cine-bar top"></div><div class="cine-bar bottom"></div>
+        <div class="title-block">
+          <h1 class="game-title"><span>LEAST</span><span>CONCERN</span></h1>
+          <p class="game-subtitle">${STRINGS.menu.subtitle}</p>
+          <nav class="menu-buttons title-menu">
+            <button id="title-continue">${STRINGS.menu.continue}</button>
+            <button id="title-new">${STRINGS.menu.newGame}</button>
+            <button id="title-settings">${STRINGS.menu.settings}</button>
+          </nav>
         </div>
+        <p class="title-studio">${STRINGS.menu.studio}</p>
       </div>`);
     this.introEl = this.mount(`
-      <div id="intro-screen" class="menu-overlay hidden">
-        <div class="intro-text">
-          ${STRINGS.menu.introLines.map((l, i) => `<p style="animation-delay:${i * 1.1}s">${l}</p>`).join('')}
+      <div id="intro-screen" class="menu-overlay cine hidden">
+        <div class="cine-bar top"></div><div class="cine-bar bottom"></div>
+        <div class="intro-stage"><p class="intro-line"></p></div>
+        <div class="intro-foot">
+          <div class="intro-ticks">${STRINGS.menu.introLines.map(() => '<i></i>').join('')}</div>
+          <p class="intro-hint">${STRINGS.menu.introContinue}</p>
         </div>
-        <p class="menu-hint intro-hint">${STRINGS.menu.introContinue}</p>
+        <p class="intro-skip"><kbd>Esc</kbd> ${STRINGS.menu.introSkip}</p>
       </div>`);
     this.deathEl = this.mount(`
       <div id="death-screen" class="menu-overlay hidden">
@@ -135,10 +186,7 @@ export class Menus {
     this.titleEl.querySelector('#title-continue')!.addEventListener('click', () => this.onPlay?.());
     this.titleEl.querySelector('#title-new')!.addEventListener('click', () => this.onNewGame?.());
     this.titleEl.querySelector('#title-settings')!.addEventListener('click', () => this.toggleSettings());
-    this.introEl.addEventListener('click', () => {
-      this.introEl.classList.add('hidden');
-      this.introDone?.();
-    });
+    this.introEl.addEventListener('click', () => this.advanceIntro());
     this.deathEl.querySelector('#death-respawn')!.addEventListener('click', () => {
       this.deathEl.classList.add('hidden');
       this.deathRespawn?.();
@@ -148,16 +196,15 @@ export class Menus {
   }
 
   get anyOpen(): boolean {
-    return [this.titleEl, this.introEl, this.deathEl, this.settingsEl].some(
-      (el) => !el.classList.contains('hidden'),
+    return (
+      this.introOpen ||
+      [this.titleEl, this.deathEl, this.settingsEl].some((el) => !el.classList.contains('hidden'))
     );
   }
 
   /** Title/intro run the slow island-orbit camera. */
   get cinematic(): boolean {
-    return (
-      !this.titleEl.classList.contains('hidden') || !this.introEl.classList.contains('hidden')
-    );
+    return !this.titleEl.classList.contains('hidden') || this.introOpen;
   }
 
   showTitle(hasSave: boolean): void {
@@ -166,15 +213,88 @@ export class Menus {
       ? ''
       : 'none';
     this.titleEl.classList.remove('hidden');
+    this.setCinematicChrome(true);
   }
 
   hideTitle(): void {
     this.titleEl.classList.add('hidden');
+    if (!this.introOpen) this.setCinematicChrome(false);
   }
 
   showIntro(onDone: () => void): void {
     this.introDone = onDone;
-    this.introEl.classList.remove('hidden');
+    this.introLeaving = false;
+    this.introEl.classList.remove('hidden', 'leaving');
+    this.setCinematicChrome(true);
+    this.renderBeat(0, false);
+  }
+
+  private clearIntroTimers(): void {
+    for (const t of this.introTimers) clearTimeout(t);
+    this.introTimers = [];
+  }
+
+  /** Shows one beat; its sentences fade in one after another. */
+  private renderBeat(index: number, instant: boolean): void {
+    this.clearIntroTimers();
+    this.introBeat = index;
+    this.introBusy = false;
+    const line = this.introEl.querySelector('.intro-line') as HTMLElement;
+    const text = STRINGS.menu.introLines[index] ?? '';
+    const parts = text.match(/[^.!?;]+[.!?;]+["'”’]?\s*|[^.!?;]+$/g) ?? [text];
+    line.classList.remove('out');
+    line.classList.toggle('instant', instant);
+    line.innerHTML = parts
+      .map((p, i) => `<span style="animation-delay:${0.35 + i * 0.95}s">${p.trim()}</span>`)
+      .join(' ');
+    this.introEl.querySelectorAll('.intro-ticks i').forEach((t, i) => t.classList.toggle('on', i <= index));
+    this.introEl.classList.toggle('last', index === STRINGS.menu.introLines.length - 1);
+    this.setIntroReady(instant);
+    if (!instant) {
+      const ms = (0.35 + (parts.length - 1) * 0.95 + 1.6) * 1000;
+      this.introTimers.push(window.setTimeout(() => this.setIntroReady(true), ms));
+    }
+  }
+
+  private setIntroReady(ready: boolean): void {
+    this.introReady = ready;
+    this.introEl.classList.toggle('ready', ready);
+  }
+
+  private advanceIntro(): void {
+    if (!this.introOpen || this.introBusy) return;
+    const line = this.introEl.querySelector('.intro-line') as HTMLElement;
+    if (!this.introReady) {
+      // First click on a beat that is still fading in finishes it.
+      this.clearIntroTimers();
+      line.classList.add('instant');
+      this.setIntroReady(true);
+      return;
+    }
+    if (this.introBeat >= STRINGS.menu.introLines.length - 1) {
+      this.leaveIntro();
+      return;
+    }
+    this.introBusy = true;
+    this.setIntroReady(false);
+    line.classList.add('out');
+    this.introTimers.push(window.setTimeout(() => this.renderBeat(this.introBeat + 1, false), 700));
+  }
+
+  /** Play starts at once (the click is needed for pointer lock); the screen fades off. */
+  private leaveIntro(): void {
+    this.clearIntroTimers();
+    this.introLeaving = true;
+    this.introEl.classList.add('leaving');
+    this.setCinematicChrome(false);
+    this.introDone?.();
+    this.introTimers.push(
+      window.setTimeout(() => {
+        this.introEl.classList.add('hidden');
+        this.introEl.classList.remove('leaving');
+        this.introLeaving = false;
+      }, 1600),
+    );
   }
 
   showDeath(day: number, onRespawn: () => void): void {

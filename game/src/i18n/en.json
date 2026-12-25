@@ -343,6 +343,8 @@
       "Nobody is coming. So you make this place a home."
     ],
     "introContinue": "click to continue",
+    "introSkip": "skip to the end",
+    "studio": "Probably Fine Studios",
     "death": "You didn't make it",
     "deathSurvived": "You lasted until Day",
     "respawn": "Try again",

@@ -291,3 +291,14 @@ The Forge has not run the game or any of the parts.
 - Speed: tools are a few hundred triangles each, only one held at a time. No change seen in the test browser.
 - Image: docs/art-reference/tools/ (sickle in hand, all tools on the cloth).
 - Next: Chris to try the tools in game. Then water and beach.
+
+## Dec 25, 2026: Cinematic title screen and story intro
+
+- Title screen (game/src/ui/menus.ts, game/src/ui/styles.css): black letterbox bars, faint film grain, big serif "LEAST / CONCERN" on the left, "Nobody is coming." in amber under a thin line, and the island left clear on the right. Menu items slide in one by one; hover or arrow keys show an amber line and light the item. "Probably Fine Studios" in the bottom corner. The HUD is hidden behind it now (it used to show through).
+- Story intro: one line at a time instead of all four at once. Each sentence fades in out of a blur. Click, Space or Enter shows the next line; a click while a line is still appearing finishes it. Four small marks show progress. Esc jumps to the last line. The last click starts play and the screen fades into the game.
+- Text: the four approved intro lines are unchanged. New small labels: "skip to the end" and the studio name (game/src/i18n/en.json).
+- Broke and fixed: the first fade-out into the game was instant because a CSS animation overrode it. Fixed.
+- Not changed: pause and settings menus, the death screen.
+- Speed: menus only, nothing added to the game world.
+- Image: docs/art-reference/menus/.
+- Next: Chris to look at it. Then the pause and settings menus in the same style.
