@@ -14,7 +14,7 @@
 | Stone knife (`game/public/assets/models/quaternius/knife.glb`) | Quaternius, Survival Pack | https://poly.pizza/m/N9bfPFP1hr | CC0. See `game/public/assets/models/quaternius/License.txt`. |
 | Torch (`game/public/assets/models/quaternius/wooden-torch.glb`) | Quaternius, Survival Pack | https://poly.pizza/m/pNsfJzhXiD | CC0. See `game/public/assets/models/quaternius/License.txt`. |
 | Wooden bow (`game/public/assets/models/quaternius/wooden-bow.glb`) | Quaternius | https://poly.pizza/m/QnpqjLSKFU | CC0. See `game/public/assets/models/quaternius/License.txt`. |
-| Iron axe (`game/public/assets/models/tools/axe_iron.glb`) | Made for Least Concern, supplied by Chris (source still to note) | - | Our own. Loaded by the game. Texture shrunk to 1024 px and model stood upright from the original in `assets-library/leastconcern/axe.glb`. |
+| Stone and iron axe, knife and pickaxe (`game/public/assets/models/tools/*.glb`, six files) | Made for Least Concern, supplied by Chris (source still to note) | - | Our own. Loaded by the game. Stood upright and textures shrunk to 1024 px from the originals in `assets-library/leastconcern/`. |
 
 Note: since the tool rebuild, the four models above are no longer loaded by the game. Tools are now built in code (`game/src/ui/toolKit.ts`). The files stay in the repo for now.
 

@@ -17,7 +17,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { ItemId } from '../survival/items';
 
 const MODEL_URLS: Partial<Record<ItemId, string>> = {
+  axe_stone: '/assets/models/tools/axe_stone.glb',
+  knife_stone: '/assets/models/tools/knife_stone.glb',
+  pickaxe_stone: '/assets/models/tools/pickaxe_stone.glb',
   axe_iron: '/assets/models/tools/axe_iron.glb',
+  knife_iron: '/assets/models/tools/knife_iron.glb',
+  pickaxe_iron: '/assets/models/tools/pickaxe_iron.glb',
 };
 const models = new Map<ItemId, THREE.Object3D>();
 let modelVersion = 0;
