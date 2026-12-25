@@ -102,7 +102,7 @@ Added by Chris, Dec 21. The current HUD and menus are the original's and need to
 - [ ] Audit the current HUD and menus, with screenshots
 - [x] Pick a look: type, colors, icons, spacing
 - [x] Vitals (health, hunger, thirst, energy)
-- [x] Hotbar, compass and prompts
+- [x] Hotbar, compass and prompts (HUD v3 rings layout, Dec 24)
 - [ ] Title, pause and settings menus
 - [ ] Works at laptop size and on a big monitor
 - [ ] No fps loss

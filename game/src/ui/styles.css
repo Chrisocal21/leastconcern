@@ -1653,3 +1653,193 @@
 #nav-marker { top: 2px; width: 10px; height: 10px; margin-left: -5px; padding: 0; opacity: 0; }
 #nav-marker::before { content: ''; position: absolute; inset: 1px; background: #E4AA48; transform: rotate(45deg); box-shadow: 0 0 4px rgba(0, 0, 0, 0.8); }
 #journal .j-note { display: block; font-size: 0.85em; opacity: 0.7; margin-top: 2px; }
+
+/* =====================================================================
+   HUD v3 (Dec 2025): mockup A from docs/art-reference/hud.
+   Stat rings top left, day and intention under them, a thin compass
+   line top center, the hotbar bottom center. Same palette as v2.
+   ===================================================================== */
+#dev-stats { top: auto; bottom: 24px; left: 24px; }
+
+/* ---- vitals: four ring meters, top left ---- */
+#vitals {
+  top: 18px;
+  bottom: auto;
+  left: 22px;
+  width: auto;
+  padding: 0;
+  gap: 8px;
+  background: none;
+  transform-origin: left top;
+}
+#v-rings { display: flex; align-items: center; gap: 8px; }
+.v-row {
+  display: block;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(23, 27, 24, 0.6);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.v-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.v-ring circle { fill: none; stroke-width: 3.5; stroke-dasharray: 100; stroke-dashoffset: 0; background: none; }
+.v-track { stroke: rgba(232, 231, 224, 0.14); }
+#hud .v-lag { stroke: rgba(232, 231, 224, 0.5); transition: stroke-dashoffset 0.7s ease-out 0.45s; }
+#hud .v-fill { stroke-linecap: butt; transition: stroke-dashoffset 0.25s ease-out; }
+.v-health .v-fill { stroke: #CE6660; }
+.v-hunger .v-fill { stroke: #D3A25D; }
+.v-thirst .v-fill { stroke: #72B5CC; }
+.v-energy .v-fill { stroke: #B6C6A0; }
+#hud .v-icon {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  font-size: 18px;
+  opacity: 0.95;
+  background: none;
+}
+/* The label stays for screen readers only. */
+.v-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* The number only shows when a stat runs low. */
+.v-val {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  margin-top: 3px;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+.v-row[data-state="low"] .v-val, .v-row[data-state="crit"] .v-val { display: block; }
+.v-row[data-state="low"] .v-fill { stroke: #E4AA48; }
+.v-row[data-state="crit"] .v-fill { stroke: #CE6660; }
+.v-row[data-state="low"] { box-shadow: 0 0 0 1px rgba(228, 170, 72, 0.55); }
+.v-row[data-state="crit"] { box-shadow: 0 0 0 1px #CE6660; }
+
+/* condition chips sit to the right of the rings */
+#v-conditions {
+  position: static;
+  margin: 0 0 0 4px;
+  min-height: 0;
+  align-items: center;
+}
+
+/* day, time and level: one quiet line under the rings */
+#v-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-left: 2px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+#v-info #nav-info { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: 0.14em; }
+#v-info #nav-icon .ic { font-size: 12px; opacity: 0.85; }
+#v-level { display: inline-flex; gap: 6px; }
+.v-level-text { font-size: 10px; letter-spacing: 0.18em; }
+#xp-mini { display: block; flex: none; width: 46px; height: 2px; }
+#xp-mini-fill { display: block; }
+
+/* the intention line sits under the day line */
+#intention { left: 24px; top: 98px; }
+#intention .intent-note { font-size: 9px; }
+#intention .intent-text {
+  position: relative;
+  padding-left: 16px;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-style: normal;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-top: 1px;
+}
+#intention .intent-text::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  background: #E4AA48;
+  transform: rotate(45deg);
+}
+
+/* ---- compass: a thin line of ticks, no box ---- */
+#nav {
+  top: 14px;
+  height: 34px;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+#nav-compass { width: 300px; height: 100%; }
+#nav-tape {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+}
+#nav-tape::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 11px;
+  height: 1px;
+  background: rgba(232, 231, 224, 0.28);
+}
+.nt-tick { top: 7px; height: 9px; width: 1px; background: rgba(232, 231, 224, 0.75); box-shadow: 0 0 2px rgba(0, 0, 0, 0.6); }
+.nt-label { top: 3px; padding-top: 16px; font-size: 11px; font-weight: 600; }
+.nt-label[data-deg]::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 1px;
+  height: 13px;
+  background: #F2F1EA;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+}
+#nav-caret { top: -2px; }
+#nav-marker { top: 0; }
+
+/* ---- hotbar: thin frames, gold on the held item ---- */
+.hotbar-slot {
+  width: 56px;
+  height: 56px;
+  border-radius: 3px;
+  border: 1px solid rgba(232, 231, 224, 0.2);
+  background: rgba(23, 27, 24, 0.5);
+}
+.hotbar-slot.filled { border-color: rgba(232, 231, 224, 0.34); }
+.hotbar-slot.equipped { border: 2px solid #C9AF82; background: rgba(201, 175, 130, 0.16); }
+.slot-key { top: 3px; left: 6px; font-size: 11px; font-weight: 600; opacity: 0.75; }
+
+/* v3 size pass: readable on a laptop screen */
+.v-row { width: 52px; height: 52px; }
+#hud .v-icon { width: 22px; height: 22px; margin: -11px 0 0 -11px; font-size: 22px; color: #F2F1EA; }
+.v-ring circle { stroke-width: 3; }
+#v-info, #v-info #nav-info { font-size: 12px; }
+.v-level-text { font-size: 11px; opacity: 0.85; }
+#intention { top: 108px; }
+#intention .intent-text { font-size: 13px; }
+.nt-label { font-size: 13px; }
+.v-val {
+  top: auto;
+  bottom: -7px;
+  margin: 0;
+  padding: 0 4px;
+  border-radius: 6px;
+  line-height: 13px;
+  background: rgba(23, 27, 24, 0.85);
+}
+.v-row[data-state="low"] .v-val { color: #E4AA48; }
+.v-row[data-state="crit"] .v-val { color: #CE6660; }
+#intention { top: 94px; }

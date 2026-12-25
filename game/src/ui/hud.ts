@@ -66,7 +66,7 @@ export class Hud {
   private lastHotItems: Array<string | null> = [];
   private lastEquipped: string | null = null;
   private lastVal: Record<string, number> = {};
-  private statRows = new Map<string, { row: HTMLElement; lag: HTMLElement; val: HTMLElement }>();
+  private statRows = new Map<string, { row: HTMLElement; lag: SVGElement; val: HTMLElement }>();
   private devVisible = false;
   private pauseMenu!: HTMLElement;
   private buildMenu!: HTMLElement;
@@ -79,7 +79,7 @@ export class Hud {
   private sleepFadeEl!: HTMLElement;
   private levelNum!: HTMLElement;
   private xpFill!: HTMLElement;
-  private statFills = new Map<string, HTMLElement>();
+  private statFills = new Map<string, SVGElement>();
   private chips = new Map<ChipKey, HTMLElement>();
   private hotbarSlots: HTMLElement[] = [];
   private hotbarIcons: HTMLElement[] = [];
@@ -125,7 +125,6 @@ export class Hud {
       <div id="crosshair"></div>
       <div id="dev-stats" class="hidden"></div>
       <div id="nav">
-        <div id="nav-info" class="nav-mod"><span id="nav-icon"></span><span id="nav-text"></span></div>
         <div id="nav-mods"></div>
         <div id="nav-compass" class="nav-mod">
         <div id="nav-caret"></div>
@@ -142,19 +141,28 @@ export class Hud {
       <div id="damage-vignette"></div>
       <div id="pickup-feed"></div>
       <div id="vitals">
-        <div id="v-conditions">
-          ${CHIP_KEYS.map((k) => `<span class="v-chip" data-chip="${k}">${icon(CHIP_ICONS[k])}<span>${STRINGS.chips[k]}</span></span>`).join('')}
+        <div id="v-rings">
+          ${STAT_KEYS.map(
+            (key) => `
+            <div class="v-row v-${key}" data-row="${key}" title="${STRINGS.stats[key]}">
+              <svg class="v-ring" viewBox="0 0 44 44" aria-hidden="true">
+                <circle class="v-track" cx="22" cy="22" r="19.5" pathLength="100"/>
+                <circle class="v-lag" cx="22" cy="22" r="19.5" pathLength="100"/>
+                <circle class="v-fill" data-stat="${key}" cx="22" cy="22" r="19.5" pathLength="100"/>
+              </svg>
+              ${icon(STAT_ICONS[key], 'ic v-icon')}
+              <span class="v-label">${STRINGS.stats[key]}</span>
+              <span class="v-val"></span>
+            </div>`,
+          ).join('')}
+          <div id="v-conditions">
+            ${CHIP_KEYS.map((k) => `<span class="v-chip" data-chip="${k}">${icon(CHIP_ICONS[k])}<span>${STRINGS.chips[k]}</span></span>`).join('')}
+          </div>
         </div>
-        <div id="v-level"><span class="v-level-text">${STRINGS.hud.level} <b id="level-num">1</b></span><div id="xp-mini"><div id="xp-mini-fill"></div></div></div>
-        ${STAT_KEYS.map(
-          (key) => `
-          <div class="v-row v-${key}" data-row="${key}">
-            ${icon(STAT_ICONS[key], 'ic v-icon')}
-            <span class="v-label">${STRINGS.stats[key]}</span>
-            <div class="v-bar"><div class="v-lag"></div><div class="v-fill" data-stat="${key}"></div></div>
-            <span class="v-val"></span>
-          </div>`,
-        ).join('')}
+        <div id="v-info">
+          <span id="nav-info"><span id="nav-icon"></span><span id="nav-text"></span></span>
+          <span id="v-level"><span class="v-level-text">${STRINGS.hud.level} <b id="level-num">1</b></span><span id="xp-mini"><span id="xp-mini-fill"></span></span></span>
+        </div>
       </div>
       <div id="equip" class="hidden"><span class="eq-icon"></span><div class="eq-text"><span class="eq-name"></span><span class="eq-sub"></span></div></div>
       <div id="item-name"></div>
@@ -257,11 +265,11 @@ export class Hud {
 
     this.statFills.clear();
     this.statRows.clear();
-    for (const el of hud.querySelectorAll<HTMLElement>('.v-fill')) {
+    for (const el of hud.querySelectorAll<SVGElement>('.v-fill')) {
       const row = el.closest<HTMLElement>('.v-row')!;
       this.statFills.set(el.dataset.stat!, el);
       this.statRows.set(el.dataset.stat!, {
-        row, lag: row.querySelector<HTMLElement>('.v-lag')!, val: row.querySelector<HTMLElement>('.v-val')!,
+        row, lag: row.querySelector<SVGElement>('.v-lag')!, val: row.querySelector<HTMLElement>('.v-val')!,
       });
     }
     this.chips.clear();
@@ -425,9 +433,10 @@ export class Hud {
       if (value === this.lastVal[key]) continue; // only touch the DOM when the number changed
       this.lastVal[key] = value;
       const r = this.statRows.get(key)!;
-      this.statFills.get(key)!.style.width = `${value}%`;
-      r.lag.style.width = `${value}%`;
-      r.val.textContent = key === 'health' ? `${value}/100` : `${value}%`;
+      // Rings use pathLength 100, so the offset is simply the missing percent.
+      this.statFills.get(key)!.style.strokeDashoffset = String(100 - value);
+      r.lag.style.strokeDashoffset = String(100 - value);
+      r.val.textContent = String(value);
       r.row.dataset.state = value <= CRIT ? 'crit' : value <= LOW ? 'low' : '';
     }
 

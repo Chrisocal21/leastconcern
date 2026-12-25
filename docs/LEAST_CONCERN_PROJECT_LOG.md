@@ -165,3 +165,13 @@ The Forge has not run the game or any of the parts.
 - Before and after shots: docs/art-reference/golden-hour/.
 - Speed: only a few color blends per frame and one extra dot product in the sky shader. Not yet measured on the laptop.
 - Next: Chris checks it in game, runs F9. Then water and beach, then bushes, ferns and dry grass.
+
+## Dec 24, 2026 (later): HUD v3 built in the game
+
+- Chris compared the game to the AI mockup and said it looked far different. Explained that the mockup is concept art; the HUD part can be matched, the painted world cannot (yet). Chris chose to build the HUD.
+- HUD v3 (look only, no new systems): four ring meters top left (health, food, water, energy) with stat-colored rings, white icons, the number as a small badge only when low or critical. Condition chips sit to the right of the rings. Day, time and level on one line under them. The intention line moved under that, as small capitals with an amber diamond. The compass is now a thin line of ticks with no box. Hotbar has thinner frames and clearer slot numbers. The dev fps line moved to bottom left.
+- This also fixes the old overlap between the vitals panel and the hotbar on narrow windows (vitals are no longer at the bottom).
+- Code: game/src/ui/hud.ts (template, ring update), "HUD v3" block at the end of game/src/ui/styles.css. Preview: docs/art-reference/hud/ingame-v3-preview.png.
+- Left out: the thermometer ring (no temperature stat) and the bottom-left diamonds (no matching screens). See open questions.
+- Speed: rings only change when a number changes. Not yet measured on the laptop.
+- Next: Chris plays with it, then title, pause and settings menus.
