@@ -297,7 +297,7 @@ The Forge has not run the game or any of the parts.
 - Title screen (game/src/ui/menus.ts, game/src/ui/styles.css): black letterbox bars, faint film grain, big serif "LEAST / CONCERN" on the left, "Nobody is coming." in amber under a thin line, and the island left clear on the right. Menu items slide in one by one; hover or arrow keys show an amber line and light the item. "Probably Fine Studios" in the bottom corner. The HUD is hidden behind it now (it used to show through).
 - Story intro: one line at a time instead of all four at once. Each sentence fades in out of a blur. Click, Space or Enter shows the next line; a click while a line is still appearing finishes it. Four small marks show progress. Esc jumps to the last line. The last click starts play and the screen fades into the game.
 - Text: the four approved intro lines are unchanged. New small labels: "skip to the end" and the studio name (game/src/i18n/en.json).
-- Broke and fixed: the first fade-out into the game was instant because a CSS animation overrode it. Fixed.
+- Broke and fixed: the first fade-out into the game was instant because a CSS animation overrode it. Fixed. A second test then showed the game's first frames freeze for a moment while it starts up, which used up the whole fade before you could see it. Now the intro stays dark until the game has drawn a few frames, then fades over 1.5 s, and is only removed once the fade has finished (backup timer 3 s). Checked frame by frame in the test browser: it holds dark, then fades smoothly from full to clear.
 - Not changed: pause and settings menus, the death screen.
 - Speed: menus only, nothing added to the game world.
 - Image: docs/art-reference/menus/.

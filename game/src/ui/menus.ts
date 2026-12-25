@@ -224,7 +224,7 @@ export class Menus {
   showIntro(onDone: () => void): void {
     this.introDone = onDone;
     this.introLeaving = false;
-    this.introEl.classList.remove('hidden', 'leaving');
+    this.introEl.classList.remove('hidden', 'leaving', 'fading');
     this.setCinematicChrome(true);
     this.renderBeat(0, false);
   }
@@ -284,17 +284,36 @@ export class Menus {
   /** Play starts at once (the click is needed for pointer lock); the screen fades off. */
   private leaveIntro(): void {
     this.clearIntroTimers();
+    const el = this.introEl;
     this.introLeaving = true;
-    this.introEl.classList.add('leaving');
+    el.classList.add('leaving');
     this.setCinematicChrome(false);
     this.introDone?.();
-    this.introTimers.push(
-      window.setTimeout(() => {
-        this.introEl.classList.add('hidden');
-        this.introEl.classList.remove('leaving');
-        this.introLeaving = false;
-      }, 1600),
-    );
+    const finish = (): void => {
+      if (el !== this.introEl || !this.introLeaving) return;
+      this.clearIntroTimers();
+      el.classList.add('hidden');
+      el.classList.remove('leaving', 'fading');
+      this.introLeaving = false;
+    };
+    el.addEventListener('animationend', function onEnd(e: AnimationEvent) {
+      if (e.target !== el || e.animationName !== 'cine-out') return;
+      el.removeEventListener('animationend', onEnd);
+      finish();
+    });
+    // The first gameplay frames can stall (shader warm-up), which would eat a
+    // fade started right away. Stay dark until a few frames have drawn.
+    let frames = 0;
+    const startFade = (): void => {
+      if (el !== this.introEl || !this.introLeaving) return;
+      if (++frames < 4) {
+        requestAnimationFrame(startFade);
+        return;
+      }
+      el.classList.add('fading');
+      this.introTimers.push(window.setTimeout(finish, 3000));
+    };
+    requestAnimationFrame(startFade);
   }
 
   showDeath(day: number, onRespawn: () => void): void {

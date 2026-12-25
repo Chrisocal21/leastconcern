@@ -2052,8 +2052,11 @@ body.cinematic > *:not(#app):not(.menu-overlay):not(#loading) {
 }
 
 #intro-screen.leaving {
-  animation: cine-out 1.5s ease forwards;
   pointer-events: none;
+}
+
+#intro-screen.leaving.fading {
+  animation: cine-out 1.5s ease forwards;
 }
 
 @keyframes cine-out {
