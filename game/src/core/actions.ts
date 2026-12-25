@@ -192,6 +192,7 @@ export function applyAction(state: GameState, action: Action): void {
     case 'ADD_ITEM':
       // Overflow beyond the slot cap is discarded for now (the Σακίδιο will surface this).
       addToSlots(state.inventory, action.itemId, action.count, INVENTORY_SLOTS);
+      state.seen[action.itemId] = true;
       break;
 
     case 'REMOVE_ITEM':

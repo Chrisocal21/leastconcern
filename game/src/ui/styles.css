@@ -1554,6 +1554,8 @@
   background: transparent; border: 1px solid transparent; border-radius: 4px; color: #E8E7E0; cursor: pointer;
   font: inherit; font-size: 12px; letter-spacing: 0.04em; }
 #recipe-book .rb-item:hover { background: rgba(232, 231, 224, 0.07); }
+#recipe-book .rb-item.hint { opacity: 0.55; font-style: italic; }
+#recipe-book .rb-item.hint.sel { opacity: 0.85; }
 #recipe-book .rb-item.sel { border-color: #C9AF82; background: rgba(201, 175, 130, 0.1); }
 #recipe-book .ic { width: 18px; height: 18px; flex: none; }
 #recipe-book .rb-page { flex: 1; min-width: 0; overflow-y: auto; }

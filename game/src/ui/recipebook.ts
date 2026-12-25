@@ -6,7 +6,7 @@
  */
 import type { ActionBus } from '../core/actions';
 import { countItem } from '../survival/crafting';
-import { KNOWLEDGE, knownEntries, type KnowledgeEntry } from '../survival/knowledge';
+import { KNOWLEDGE, bookEntries, isHinted, type KnowledgeEntry } from '../survival/knowledge';
 import { TRADES, tradeLevel, tradeProgress } from '../survival/trades';
 import type { GameState } from '../core/GameState';
 import { icon } from './icons';
@@ -27,7 +27,8 @@ function describe(e: KnowledgeEntry, state: GameState) {
       sub: `${STRINGS.trades.names[r.trade]} ${r.level} · ${where}`,
       mats: r.ingredients,
       matsLabel: K.needs,
-      foot: known?.fromManual && uses === 0 ? K.learnedFromManual : `${K.learnedBy} · ${K.madeTimes} ${uses}×`,
+      foot: !known ? K.notMadeYet
+        : known.fromManual && uses === 0 ? K.learnedFromManual : `${K.learnedBy} · ${K.madeTimes} ${uses}×`,
     };
   }
   const t = e.def.type;
@@ -85,7 +86,7 @@ export class RecipeBook {
 
   open(): void {
     this.isOpen = true;
-    const known = knownEntries(this.bus.state);
+    const known = bookEntries(this.bus.state);
     if (!known.some((e) => e.id === this.selected)) this.selected = known[0]?.id ?? null;
     this.render();
     this.el.classList.remove('hidden');
@@ -111,19 +112,23 @@ export class RecipeBook {
   private render(): void {
     const K = STRINGS.knowledge;
     const state = this.bus.state;
-    const known = knownEntries(state);
+    const known = bookEntries(state);
     const entry = KNOWLEDGE.find((e) => e.id === this.selected);
 
     const row = (e: KnowledgeEntry) => {
       const d = describe(e, state);
-      return `<button class="rb-item${e.id === this.selected ? ' sel' : ''}" data-id="${e.id}">
+      const hint = isHinted(state, e);
+      return `<button class="rb-item${e.id === this.selected ? ' sel' : ''}${hint ? ' hint' : ''}" data-id="${e.id}"${hint ? ` title="${K.notMadeYet}"` : ''}>
         ${icon(d.icon)}<span>${d.title}</span></button>`;
     };
-    const group = (label: string, kind: KnowledgeEntry['kind']) => {
-      const rows = known.filter((e) => e.kind === kind).map(row).join('');
+    const group = (label: string, pick: (e: KnowledgeEntry) => boolean) => {
+      const rows = known.filter(pick).map(row).join('');
       return rows ? `<div class="rb-group">${label}</div>${rows}` : '';
     };
-    const list = group(K.craftingGroup, 'recipe') + group(K.buildingGroup, 'structure');
+    const list =
+      group(K.craftingGroup, (e) => e.kind === 'recipe' && !isHinted(state, e)) +
+      group(K.toTryGroup, (e) => isHinted(state, e)) +
+      group(K.buildingGroup, (e) => e.kind === 'structure');
 
     let page = `<div class="rb-empty">${K.pickEntry}</div>`;
     if (entry && known.includes(entry)) {
@@ -156,7 +161,7 @@ export class RecipeBook {
     this.el.innerHTML = `
       <div class="rb-skills">${skills}</div>
       <div class="rb-top"><h2>${K.title}</h2>
-        <span class="rb-count">${known.filter((e) => e.kind === 'recipe').length} ${K.discovered}</span></div>
+        <span class="rb-count">${known.filter((e) => e.kind === 'recipe' && !isHinted(state, e)).length} ${K.discovered}</span></div>
       <div class="rb-body"><div class="rb-list">${list}</div><div class="rb-page">${page}</div></div>
       <div class="rb-hint">${K.close}</div>`;
 

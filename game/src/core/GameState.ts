@@ -110,6 +110,8 @@ export interface GameState {
   progress: ProgressState;
   /** Knowledge the player has learned (recipe ids etc). Present = known. */
   knowledge: Record<string, { uses: number; fromManual?: boolean }>;
+  /** Every item id the player has ever held. Recipes made only of these show in the book as "not made yet". */
+  seen: Record<string, true>;
   /** Trade XP (survival, cooking, carpentry...). Level comes from XP. */
   trades: Partial<Record<TradeId, number>>;
   /** Story stage index (survival/story.ts STAGES) and finished beat ids. */
@@ -149,6 +151,7 @@ export function createInitialState(seed: number): GameState {
     lore: { collectedFindings: [] },
     progress: { xp: 0, level: 1, counters: { day: 1 }, completedQuests: [] },
     knowledge: {},
+    seen: {},
     trades: {},
     story: { stage: 0, done: [] },
     tutorial: [],

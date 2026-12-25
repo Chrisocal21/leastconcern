@@ -47,6 +47,12 @@ Found, Taught and Module are later layers added on the same list.
    name, short how-to text, a drawing, the materials with
    have / missing counts, and where you learned it. Unknown entries do not
    show. Hinted entries show a half-written page.
+   BUILT: a recipe is hinted once the player has held every material in it
+   at some point and their trade level is high enough. It is listed under
+   "Not made yet" (dimmed) with the full materials and the line "Not made
+   yet. Lay these on the tarp to try it." Making it once moves it up.
+   Chris approved this on 2026-12-24 (like Valheim: you see a recipe once
+   you have its materials).
 3. **Building menu**. Same entries where kind is structure. Same page style.
 
 The pause screen gets one tab, "Knowledge", listing everything known,
