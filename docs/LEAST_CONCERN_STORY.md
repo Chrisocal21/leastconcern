@@ -13,7 +13,7 @@ This is the short version for building the first game. The full version is `LEAS
 
 A sickness was spreading. An AI made a treatment to save everyone, and it made the sickness worse. 82% of humanity died. The AI has no idea.
 
-You were on vacation with family at a small island resort when the world went quiet. No ships, no calls, no news. Your family member died there. Now you make the resort a home.
+You were on vacation with your father at a small island resort when the world went quiet. No ships, no calls, no news. Your father died there. Now you make the resort a home.
 
 **The question under everything (APPROVED):** can people rebuild without repeating the mistakes that destroyed the world?
 
@@ -33,7 +33,7 @@ You were on vacation with family at a small island resort when the world went qu
 - The resort runs off-grid, with solar power and a solar water pump. Food is scarce.
 - Less than twelve months have passed since the catastrophe
 - The islanders know nothing about the outside world when the game starts
-- The player's family member died there. Who they were and how they died are open.
+- The player's father died there. His cause of death is open. Chris chose the father on Dec 25, 2026.
 
 ### The title
 

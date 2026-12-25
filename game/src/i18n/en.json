@@ -337,10 +337,10 @@
     "settings": "Settings",
     "mainMenu": "Main menu",
     "introLines": [
-      "It was supposed to be one quiet week at the resort.",
-      "Then the ships stopped. The phones went dead. Nobody said why.",
-      "Someone you came with didn't make it.",
-      "Nobody is coming. So you make this place a home."
+      "You came to a small island resort on vacation with your father. It was supposed to be a quiet week away.",
+      "Then the boats stopped coming and the phones went dead. No one on the island knew what had happened outside.",
+      "Weeks passed, and people at the resort became sick. During the isolation, your father died.",
+      "The people left on this island are all you have now. Food is running low, and you must make this place a home."
     ],
     "introContinue": "click to continue",
     "introSkip": "skip to the end",

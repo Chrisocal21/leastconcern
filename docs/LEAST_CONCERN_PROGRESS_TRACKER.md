@@ -104,7 +104,7 @@ Added by Chris, Dec 21. The current HUD and menus are the original's and need to
 - [x] Pick a look: type, colors, icons, spacing
 - [x] Vitals (health, hunger, thirst, energy)
 - [x] Hotbar, compass and prompts (HUD v3 rings layout, Dec 24)
-- [ ] Title, pause and settings menus (Dec 25: title screen and story intro rebuilt in a cinematic style. Pause and settings still the old look)
+- [ ] Title, pause and settings menus (Dec 25: title screen and story intro rebuilt in a cinematic style; intro expanded with the player's father and the island's isolation. Pause and settings still the old look)
 - [ ] Works at laptop size and on a big monitor
 - [ ] No fps loss
 

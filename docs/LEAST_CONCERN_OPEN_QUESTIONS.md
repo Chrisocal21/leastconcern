@@ -22,7 +22,7 @@
 | How big is the resort? | One lodge, one cabin, one shed | Phase 6 |
 | Do the three survivors work for the story? | Yes, keep it to three | Phase 10 |
 | Why is the resort empty until the survivors show up? | They hid in the hills until the lights came back on | Phase 10 |
-| Who was the player's family member? | Open | Phase 10 |
+| How did the player's father die? | Open; his identity was decided by Chris on Dec 25, 2026 | Phase 10 |
 | What is the AI called? | Nothing at first. People call it "the system." | Phase 10 |
 | Free, paid, or both? | Decide after the Phase 5 check | Before launch |
 | Is the name clear to use? | Do a real trademark check before spending money | Before launch |
@@ -51,6 +51,7 @@
 | What does the title mean? | The islanders are the least concern of a much bigger disaster | Dec 21, 2026 |
 | Why not steal a raider boat? | The player never sees one | Dec 21, 2026 |
 | What is the ending? | No hard ending. The resort becomes a real home and the first news arrives. | Dec 21, 2026 |
+| Who was the player's family member? | Their father, who was on vacation with them at the resort. | Dec 25, 2026 |
 
 ## Added Dec 22, 2026 (Chris's wishes, not approved to build yet)
 
@@ -99,7 +100,8 @@ Built Dec 24 with a default: four rings (health, food, water, energy), number on
 - **Old tool models (Dec 25):** the Kenney axe and Quaternius knife, torch and bow files are no longer used. Delete them from the repo, or keep them for later?
 - **Sickle balance (Dec 25):** the sickle gives more fiber and berries from bushes and a 0.7 herb chance, damage 12. Too generous? Try it in game.
 - **Intro extras (Dec 25):** should the intro have music or a sound per line, and a title card at the end before play? Should the pause and settings menus get the same cinematic look next?
-- **Greek intro (Dec 25):** el.json still has the original author's shipwreck intro and subtitle, not the Least Concern lines. Translate the new lines, or drop Greek?
+- **Greek intro (Dec 25):** translated the new intro and subtitle instead of showing the original shipwreck story. Translation should be reviewed by a Greek speaker.
+- **Supply boat timing (Dec 25):** the intro says boats stopped coming during the isolation, but Chapter One has the player wait for a supply boat on day 3. Decide how that scheduled boat fits the earlier stoppage.
 - **Grass through floors (Dec 24):** new grass tufts can poke through player-built floors and foundations. Hide grass under buildings when they are placed, or leave it? Waiting for Chris.
 - **Plant density (Dec 24):** grass is patchy clumps, not a full lawn, to stay fast. More or less? Check on the laptop first.
 - **Tree leaf density (Dec 25):** far pines are a little thin and see-through at a distance. Add more leaf cards (costs speed) or leave it? Check on the laptop first.

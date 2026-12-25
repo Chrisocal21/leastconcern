@@ -302,3 +302,11 @@ The Forge has not run the game or any of the parts.
 - Speed: menus only, nothing added to the game world.
 - Image: docs/art-reference/menus/.
 - Next: Chris to look at it. Then the pause and settings menus in the same style.
+
+## Dec 25, 2026: Intro story and the player's father
+
+- Chris chose the player's father as the family member who came on vacation and died during the island's isolation. The cause of his death remains undecided.
+- Expanded the four intro slides to explain the vacation, lost contact, sickness on the island, personal loss and the need to make a home. The wider catastrophe and its cause remain unknown to the player. The existing click-through and skip controls are unchanged.
+- Replaced the old shipwreck intro in Greek with a translation of the new story; a Greek speaker should review it.
+- No gameplay or world changes; this is text only. No new performance cost expected. The game build and translation check passed; all four English and Greek slides were checked in a browser, including clicking through into play. The existing translation report still lists missing Greek keys elsewhere.
+- Open: the intro says boats stopped during isolation, while Chapter One has the player wait for a supply boat on day 3. Decide how the timing fits. Next: Chris can review the wording in game.
