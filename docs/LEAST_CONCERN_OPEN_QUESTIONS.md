@@ -82,3 +82,6 @@ Open: where each goes, and whether the dock and airstrip fit the approved story.
 
 ## Fishing (Dec 22, 2026), wish only
 Chris plans fishing later. The island now has a wading limit (waist-deep water) so players cannot walk out to sea. Fishing needs a spot to cast from (shore or the dock wish). Not approved to build yet.
+
+## HUD rings (Dec 24, 2026)
+The picked HUD mockup shows five rings including a thermometer. The game has no temperature stat. Use Energy as the fifth ring, or drop to four? Also: show exact numbers on the rings, or only when low?

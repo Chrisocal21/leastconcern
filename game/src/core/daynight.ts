@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { cheats } from '../dev/cheats';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { clamp, mix, normalize, positionLocal, pow, uniform } from 'three/tsl';
+import { clamp, dot, mix, normalize, positionLocal, pow, uniform } from 'three/tsl';
 import type { ActionBus } from './actions';
 import type { System } from './loop';
 import { mulberry32 } from '../world/rng';
@@ -18,6 +18,18 @@ const SKY_DUSK = new THREE.Color(0xe8905c);
 const SKY_NIGHT = new THREE.Color(0x0b1226);
 const FOG_DAY = new THREE.Color(0xbcd9ec);
 const FOG_NIGHT = new THREE.Color(0x0d1524);
+// Golden hour: the long stretch of low sun before sunset and after sunrise.
+const SUN_DAY = new THREE.Color(0xfff2cc);
+const SUN_GOLDEN = new THREE.Color(0xffc683);
+const SUN_DUSK = new THREE.Color(0xff9a55);
+const HAZE_GOLDEN = new THREE.Color(0xe6bd78);
+const HEMI_SKY_DAY = new THREE.Color(0xbcd8f0);
+const HEMI_SKY_GOLDEN = new THREE.Color(0xf2d6b4);
+const HEMI_GROUND_DAY = new THREE.Color(0x6f7f62);
+const HEMI_GROUND_GOLDEN = new THREE.Color(0x857252);
+const SKY_GLOW_DAY = new THREE.Color(0xfff0d0);
+const SKY_GLOW_GOLDEN = new THREE.Color(0xffa838);
+const CLOUD_GOLDEN = new THREE.Color(0xffdcae);
 
 const SUN_DISTANCE = 400;
 
@@ -134,6 +146,8 @@ export class DayNightCycle implements System {
   private cloudMats: THREE.SpriteMaterial[] = [];
   private horizonU = uniform(new THREE.Color());
   private zenithU = uniform(new THREE.Color());
+  private sunDirU = uniform(new THREE.Vector3(0, 1, 0));
+  private skyGlowU = uniform(new THREE.Color());
   private zenithTint = new THREE.Color(0.62, 0.8, 1.0);
   private skyColor = new THREE.Color();
   private fogColor = new THREE.Color();
@@ -222,8 +236,11 @@ export class DayNightCycle implements System {
 
     // Sky dome: pale at the horizon (matches the fog), deeper blue overhead.
     const domeMat = new MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
-    const up = clamp(normalize(positionLocal).y, 0, 1);
-    domeMat.colorNode = mix(this.horizonU, this.zenithU, pow(up, 0.55));
+    // Plus a wide warm wash on the side of the sky the sun is on.
+    const dir = normalize(positionLocal);
+    const up = clamp(dir.y, 0, 1);
+    const towardSun = pow(clamp(dot(dir, this.sunDirU), 0, 1), 3);
+    domeMat.colorNode = mix(this.horizonU, this.zenithU, pow(up, 0.55)).add(this.skyGlowU.mul(towardSun));
     this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(700, 24, 12), domeMat);
     this.skyDome.frustumCulled = false;
     this.skyDome.renderOrder = -1000;
@@ -258,11 +275,14 @@ export class DayNightCycle implements System {
     const daylight = THREE.MathUtils.smoothstep(sunElev, -0.08, 0.25);
     const duskBand = Math.max(0, 1 - Math.abs(sunElev) / 0.28) * (sunElev > -0.15 ? 1 : 0);
     const night = 1 - daylight;
+    // 1 while the sun is low but up, 0 by mid-afternoon and once it has set.
+    const golden = (1 - THREE.MathUtils.smoothstep(sunElev, 0.3, 0.8))
+      * THREE.MathUtils.smoothstep(sunElev, -0.12, 0.02);
 
     this.sun.position.copy(playerPos).addScaledVector(sunDir, SUN_DISTANCE);
     this.sun.target.position.copy(playerPos);
     this.sun.intensity = 2.6 * daylight;
-    this.sun.color.setHex(0xfff2cc).lerp(new THREE.Color(0xff9a55), duskBand);
+    this.sun.color.copy(SUN_DAY).lerp(SUN_GOLDEN, golden).lerp(SUN_DUSK, duskBand);
     this.sun.castShadow = this.shadowsEnabled && daylight > 0.02;
 
     this.moon.position.copy(playerPos).addScaledVector(moonDir, SUN_DISTANCE);
@@ -270,13 +290,20 @@ export class DayNightCycle implements System {
     this.moon.intensity = 0.35 * night * Math.max(0, moonDir.y);
 
     this.hemi.intensity = 0.15 + 0.75 * daylight;
+    this.hemi.color.copy(HEMI_SKY_DAY).lerp(HEMI_SKY_GOLDEN, golden * 0.8);
+    this.hemi.groundColor.copy(HEMI_GROUND_DAY).lerp(HEMI_GROUND_GOLDEN, golden * 0.8);
 
     this.skyColor.copy(SKY_NIGHT).lerp(SKY_DAY, daylight).lerp(SKY_DUSK, duskBand * 0.7);
-    this.fogColor.copy(FOG_NIGHT).lerp(FOG_DAY, daylight).lerp(SKY_DUSK, duskBand * 0.5);
+    this.fogColor.copy(FOG_NIGHT).lerp(FOG_DAY, daylight)
+      .lerp(HAZE_GOLDEN, golden * 0.75 * daylight)
+      .lerp(SKY_DUSK, duskBand * 0.5);
     const fog = this.scene.fog as THREE.Fog;
     fog.color.copy(this.fogColor);
     this.horizonU.value.copy(this.fogColor);
     this.zenithU.value.copy(this.skyColor).multiply(this.zenithTint);
+    this.sunDirU.value.copy(sunDir);
+    this.skyGlowU.value.copy(SKY_GLOW_DAY).lerp(SKY_GLOW_GOLDEN, golden)
+      .multiplyScalar((0.12 + 0.5 * golden) * THREE.MathUtils.smoothstep(sunElev, -0.15, 0.02));
     this.skyDome.position.copy(playerPos);
 
     this.starsMat.opacity = Math.max(0, night - 0.25) / 0.75;
@@ -308,6 +335,7 @@ export class DayNightCycle implements System {
     this.clouds.position.copy(playerPos);
     this.clouds.rotation.y += 0.00012;
     const cloudColor = new THREE.Color(0xffffff)
+      .lerp(CLOUD_GOLDEN, golden * 0.6)
       .lerp(new THREE.Color(0xffb27a), duskBand * 0.8)
       .lerp(new THREE.Color(0x1b2640), night);
     for (const m of this.cloudMats) {

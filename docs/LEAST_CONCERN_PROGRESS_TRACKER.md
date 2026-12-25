@@ -76,7 +76,7 @@ Percent is finished tasks divided by all tasks. Tick a box only when it works in
 - [ ] Bushes, ferns, stumps and logs
 - [x] Trees
 - [ ] Water and beach
-- [ ] Sky and time of day
+- [ ] Sky and time of day (golden-hour pass done Dec 24; laptop F9 still to run)
 - [x] Building pieces (plank-grain wood texture; shapes unchanged. Sons of the Forest style still a later wish)
 - [ ] Grass, if it passes
 

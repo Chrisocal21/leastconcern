@@ -157,3 +157,11 @@ The Forge has not run the game or any of the parts.
 - Next: playtest a night; resort loot comes with Phase 6.
 
 - Tool realism pass: new sharp stone item; knife, axe, pickaxe, spear, club and shield recipes changed (see ITEMS_AND_RECIPES section 11). Story: resort has guns, ammo grows after each attack (approved, not built).
+
+## Dec 24, 2026: HUD mockups, golden-hour lighting
+
+- HUD mockups saved in docs/art-reference/hud/. Chris picked the round stat rings plus thin compass plus 8-slot hotbar layout. The first three tropical mockups were off-vision and moved to off-vision-tropical/. Note: the mockup's thermometer ring has no matching stat in the game (the real fourth stat is Energy).
+- Sky and lighting (Phase 1, "Sky and time of day", first pass): added a golden hour from about 15:00 to sunset and after sunrise. Warm sun color, warm horizon haze, a warm glow in the sky on the sun's side, warmer sky and ground fill light, honey-tinted clouds. Noon and night unchanged. Code: game/src/core/daynight.ts. Mod menu Time now has a Golden button (16:33).
+- Before and after shots: docs/art-reference/golden-hour/.
+- Speed: only a few color blends per frame and one extra dot product in the sky shader. Not yet measured on the laptop.
+- Next: Chris checks it in game, runs F9. Then water and beach, then bushes, ferns and dry grass.

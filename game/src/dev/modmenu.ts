@@ -20,7 +20,7 @@ export interface ModApi {
 
 /** timeOfDay: 0 = 06:00, 0.25 = noon, 0.5 = 18:00, 0.75 = midnight. */
 const TIMES: Array<[string, number]> = [
-  ['Dawn', 0.02], ['Noon', 0.25], ['Dusk', 0.46], ['Midnight', 0.75],
+  ['Dawn', 0.02], ['Noon', 0.25], ['Golden', 0.44], ['Dusk', 0.46], ['Midnight', 0.75],
 ];
 
 const KITS: Array<[string, Array<[ItemId, number]>]> = [
