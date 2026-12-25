@@ -80,85 +80,164 @@ interface Animal {
   id: string;
   kind: AnimalKind;
   pos: THREE.Vector3;
+  /** Position and heading at the previous logic tick, for smooth drawing between ticks. */
+  prevPos: THREE.Vector3;
+  prevYaw: number;
+  /** Heading it is facing and moving along. Turns toward desiredYaw at a natural rate. */
   yaw: number;
+  desiredYaw: number;
+  /** Current ground speed (m/s): speeds up and slows down instead of snapping. */
+  speed: number;
+  /** Knock-back velocity from a hit, fading fast. */
+  knockX: number;
+  knockZ: number;
+  /** Slope under it along its heading (radians, nose up positive). */
+  pitch: number;
+  visPitch: number;
   hp: number;
   state: AnimalState;
   stateTimer: number;
   attackTimer: number;
+  /** Counts down through the lunge of a bite or charge. */
+  attackAnim: number;
   flashTimer: number;
   deadTimer: number;
   moving: boolean;
-  bobPhase: number;
-  mesh: THREE.Group;
-  flashMats: THREE.MeshStandardMaterial[];
+  /** Head down, eating, while it stands still. */
+  graze: boolean;
+  /** Gait cycle position, in whole strides. */
+  phase: number;
+  /** Per-animal offset so a herd does not breathe in step. */
+  seedOffset: number;
+  rig: Rig;
   healthBar: HealthBar;
 }
 
-function buildAnimalMesh(kind: AnimalKind): { group: THREE.Group; mats: THREE.MeshStandardMaterial[] } {
+/**
+ * A simple puppet: the root carries position and heading, the body carries
+ * tilt and bob, and legs, head and tail hang from pivots so they can swing.
+ * Shapes are placeholders until the real models arrive; the motion code only
+ * needs the pivots.
+ */
+interface Rig {
+  root: THREE.Group;
+  body: THREE.Group;
+  /** Hip pivots, in the order front-left, front-right, back-left, back-right. */
+  legs: THREE.Object3D[];
+  head: THREE.Object3D | null;
+  tail: THREE.Object3D | null;
+  /** Resting tail angle. */
+  tailRest: number;
+  legLen: number;
+  mats: THREE.MeshStandardMaterial[];
+}
+
+/** Leg timing as fractions of a stride (front-left, front-right, back-left, back-right). */
+const WALK_GAIT = [0.25, 0.75, 0, 0.5]; // four-beat walk: back-left, front-left, back-right, front-right
+const RUN_GAIT = [0.5, 0.6, 0, 0.1]; // gallop: back pair, then front pair
+const LUNGE_TIME = 0.35;
+/** Matches the 30 Hz logic tick in core/loop.ts. */
+const LOGIC_DT = 1 / 30;
+
+const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const approach = (v: number, target: number, step: number) =>
+  v < target ? Math.min(target, v + step) : Math.max(target, v - step);
+
+function buildAnimalRig(kind: AnimalKind): Rig {
   const mats: THREE.MeshStandardMaterial[] = [];
   const mat = (color: number) => {
     const m = new THREE.MeshStandardMaterial({ color, roughness: 1, flatShading: true });
     mats.push(m);
     return m;
   };
-  const g = new THREE.Group();
-  const add = (geo: THREE.BufferGeometry, m: THREE.MeshStandardMaterial, x: number, y: number, z: number) => {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  // The shapes are built nose along +X; the root faces +Z (yaw 0).
+  body.rotation.y = -Math.PI / 2;
+  root.add(body);
+
+  const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => {
     const mesh = new THREE.Mesh(geo, m);
     mesh.position.set(x, y, z);
     mesh.castShadow = true;
-    g.add(mesh);
+    parent.add(mesh);
     return mesh;
   };
+  const pivot = (parent: THREE.Object3D, x: number, y: number, z: number) => {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    parent.add(g);
+    return g;
+  };
+  const legs: THREE.Object3D[] = [];
+  const addLegs = (fx: number, bx: number, hz: number, hipY: number, len: number, t: number, m: THREE.Material) => {
+    for (const [x, z] of [[fx, -hz], [fx, hz], [bx, -hz], [bx, hz]]) {
+      const hip = pivot(body, x, hipY, z);
+      add(hip, new THREE.BoxGeometry(t, len, t), m, 0, -len / 2, 0);
+      legs.push(hip);
+    }
+  };
+
+  let head: THREE.Object3D | null = null;
+  let tail: THREE.Object3D | null = null;
+  let tailRest = 0;
+  let legLen = 0.3;
 
   switch (kind) {
     case 'rabbit': {
       const fur = mat(0xb08d63);
-      add(new THREE.SphereGeometry(0.16, 6, 5).scale(1.3, 1, 1), fur, 0, 0.16, 0);
-      add(new THREE.SphereGeometry(0.1, 6, 5), fur, 0.2, 0.24, 0);
-      add(new THREE.BoxGeometry(0.03, 0.16, 0.05), fur, 0.24, 0.38, 0.04);
-      add(new THREE.BoxGeometry(0.03, 0.16, 0.05), fur, 0.24, 0.38, -0.04);
+      add(body, new THREE.SphereGeometry(0.16, 6, 5).scale(1.3, 1, 1), fur, 0, 0.16, 0);
+      head = pivot(body, 0.14, 0.2, 0);
+      add(head, new THREE.SphereGeometry(0.1, 6, 5), fur, 0.06, 0.04, 0);
+      add(head, new THREE.BoxGeometry(0.03, 0.16, 0.05), fur, 0.1, 0.18, 0.04);
+      add(head, new THREE.BoxGeometry(0.03, 0.16, 0.05), fur, 0.1, 0.18, -0.04);
+      legLen = 0.15;
       break;
     }
     case 'deer': {
       const fur = mat(0xa8815a);
-      add(new THREE.BoxGeometry(0.95, 0.5, 0.42), fur, 0, 0.85, 0);
-      for (const [x, z] of [[-0.35, -0.14], [0.35, -0.14], [-0.35, 0.14], [0.35, 0.14]]) {
-        add(new THREE.BoxGeometry(0.09, 0.65, 0.09), fur, x, 0.32, z);
-      }
-      const neck = add(new THREE.BoxGeometry(0.16, 0.5, 0.16), fur, 0.5, 1.25, 0);
+      add(body, new THREE.BoxGeometry(0.95, 0.5, 0.42), fur, 0, 0.85, 0);
+      addLegs(0.35, -0.35, 0.14, 0.645, 0.65, 0.09, fur);
+      head = pivot(body, 0.4, 0.98, 0);
+      const neck = add(head, new THREE.BoxGeometry(0.16, 0.5, 0.16), fur, 0.1, 0.27, 0);
       neck.rotation.z = -0.5;
-      add(new THREE.BoxGeometry(0.3, 0.16, 0.16), fur, 0.68, 1.5, 0);
+      add(head, new THREE.BoxGeometry(0.3, 0.16, 0.16), fur, 0.28, 0.52, 0);
       const antler = mat(0x6b4a2b);
-      add(new THREE.BoxGeometry(0.04, 0.22, 0.04), antler, 0.62, 1.68, 0.07);
-      add(new THREE.BoxGeometry(0.04, 0.22, 0.04), antler, 0.62, 1.68, -0.07);
+      add(head, new THREE.BoxGeometry(0.04, 0.22, 0.04), antler, 0.22, 0.7, 0.07);
+      add(head, new THREE.BoxGeometry(0.04, 0.22, 0.04), antler, 0.22, 0.7, -0.07);
+      tail = pivot(body, -0.47, 1.0, 0);
+      add(tail, new THREE.BoxGeometry(0.06, 0.13, 0.08), mat(0xe0d4bc), 0, -0.06, 0);
+      legLen = 0.65;
       break;
     }
     case 'boar': {
       const fur = mat(0x5a4633);
-      add(new THREE.BoxGeometry(0.9, 0.52, 0.48), fur, 0, 0.48, 0);
-      for (const [x, z] of [[-0.3, -0.15], [0.3, -0.15], [-0.3, 0.15], [0.3, 0.15]]) {
-        add(new THREE.BoxGeometry(0.1, 0.35, 0.1), fur, x, 0.17, z);
-      }
-      add(new THREE.BoxGeometry(0.3, 0.32, 0.34), fur, 0.55, 0.45, 0);
-      add(new THREE.BoxGeometry(0.12, 0.12, 0.14), mat(0x8f7a68), 0.74, 0.38, 0);
+      add(body, new THREE.BoxGeometry(0.9, 0.52, 0.48), fur, 0, 0.48, 0);
+      addLegs(0.3, -0.3, 0.15, 0.345, 0.35, 0.1, fur);
+      head = pivot(body, 0.4, 0.5, 0);
+      add(head, new THREE.BoxGeometry(0.3, 0.32, 0.34), fur, 0.15, -0.05, 0);
+      add(head, new THREE.BoxGeometry(0.12, 0.12, 0.14), mat(0x8f7a68), 0.34, -0.12, 0);
+      legLen = 0.35;
       break;
     }
     case 'wolf': {
       const fur = mat(0x8a8f96);
-      add(new THREE.BoxGeometry(0.85, 0.42, 0.36), fur, 0, 0.62, 0);
-      for (const [x, z] of [[-0.3, -0.12], [0.3, -0.12], [-0.3, 0.12], [0.3, 0.12]]) {
-        add(new THREE.BoxGeometry(0.08, 0.45, 0.08), fur, x, 0.22, z);
-      }
-      add(new THREE.BoxGeometry(0.28, 0.24, 0.24), fur, 0.52, 0.72, 0);
-      add(new THREE.BoxGeometry(0.16, 0.1, 0.12), fur, 0.7, 0.66, 0);
-      const tail = add(new THREE.BoxGeometry(0.35, 0.09, 0.09), fur, -0.52, 0.72, 0);
-      tail.rotation.z = 0.4;
-      add(new THREE.BoxGeometry(0.05, 0.09, 0.05), fur, 0.44, 0.9, 0.08);
-      add(new THREE.BoxGeometry(0.05, 0.09, 0.05), fur, 0.44, 0.9, -0.08);
+      add(body, new THREE.BoxGeometry(0.85, 0.42, 0.36), fur, 0, 0.62, 0);
+      addLegs(0.3, -0.3, 0.12, 0.445, 0.45, 0.08, fur);
+      head = pivot(body, 0.4, 0.74, 0);
+      add(head, new THREE.BoxGeometry(0.28, 0.24, 0.24), fur, 0.12, -0.02, 0);
+      add(head, new THREE.BoxGeometry(0.16, 0.1, 0.12), fur, 0.3, -0.08, 0);
+      add(head, new THREE.BoxGeometry(0.05, 0.09, 0.05), fur, 0.04, 0.16, 0.08);
+      add(head, new THREE.BoxGeometry(0.05, 0.09, 0.05), fur, 0.04, 0.16, -0.08);
+      tail = pivot(body, -0.42, 0.74, 0);
+      add(tail, new THREE.BoxGeometry(0.35, 0.09, 0.09), fur, -0.175, 0, 0);
+      tailRest = 0.4;
+      tail.rotation.z = tailRest;
+      legLen = 0.45;
       break;
     }
   }
-  return { group: g, mats };
+  return { root, body, legs, head, tail, tailRest, legLen, mats };
 }
 
 export class AnimalSystem implements System {
@@ -176,6 +255,9 @@ export class AnimalSystem implements System {
   private rand: () => number;
   private respawnTimer = 0;
   private tmp = new THREE.Vector3();
+  /** Seconds since the last logic tick: blends drawn animals between ticks. */
+  private sinceTick = 0;
+  private clock = 0;
 
   constructor(
     private terrain: Terrain,
@@ -186,6 +268,7 @@ export class AnimalSystem implements System {
     private physicsWorld: RAPIER.World,
   ) {
     this.rand = mulberry32(seed ^ 0x3010f);
+    if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__animals = this;
     // Initial population, away from the player's start.
     for (const kind of ['rabbit', 'deer', 'boar'] as AnimalKind[]) {
       for (let i = 0; i < DEFS[kind].cap; i++) this.trySpawn(kind, 25, 240);
@@ -203,8 +286,11 @@ export class AnimalSystem implements System {
       this.topUpPopulation(night);
     }
 
+    this.sinceTick = 0;
     for (const animal of this.animals.values()) {
       const def = DEFS[animal.kind];
+      animal.prevPos.copy(animal.pos);
+      animal.prevYaw = animal.yaw;
       animal.stateTimer -= dt;
       animal.attackTimer = Math.max(0, animal.attackTimer - dt);
 
@@ -226,27 +312,103 @@ export class AnimalSystem implements System {
     }
   }
 
-  /** Per render frame: sync meshes, bob, flash, health bars, death sink. */
+  /**
+   * Per render frame: blend between logic ticks, then pose the puppet. Legs
+   * swing in a four-beat walk or a gallop, timed to the real ground speed so
+   * feet do not skate. Heads graze, lunge and bob; tails wag and flag.
+   */
   updateVisual(dt: number, camera: THREE.Camera): void {
+    this.sinceTick += dt;
+    this.clock += dt;
+    const alpha = Math.min(1, this.sinceTick / LOGIC_DT);
     for (const animal of this.animals.values()) {
       animal.healthBar.update(dt, camera);
-      const mesh = animal.mesh;
-      mesh.position.copy(animal.pos);
-      if (animal.state === 'dead') {
-        mesh.rotation.z += dt * 2.2 * (mesh.rotation.z < 1.4 ? 1 : 0);
-        mesh.position.y = animal.pos.y - (DEAD_DESPAWN_TIME - animal.deadTimer) * 0.15;
-      } else if (animal.moving) {
-        animal.bobPhase += dt * (animal.state === 'flee' || animal.state === 'chase' ? 14 : 7);
-        mesh.position.y = animal.pos.y + Math.abs(Math.sin(animal.bobPhase)) * 0.07;
-      }
-      let dy = animal.yaw - mesh.rotation.y;
-      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-      mesh.rotation.y += dy * Math.min(1, dt * 8);
+      const r = animal.rig;
+      r.root.position.lerpVectors(animal.prevPos, animal.pos, alpha);
+      r.root.rotation.y = animal.prevYaw + wrapAngle(animal.yaw - animal.prevYaw) * alpha;
 
       if (animal.flashTimer > 0) {
         animal.flashTimer -= dt;
         const k = Math.max(0, animal.flashTimer / 0.25);
-        for (const m of animal.flashMats) m.emissive.setRGB(k * 0.8, 0, 0);
+        for (const m of r.mats) m.emissive.setRGB(k * 0.8, 0, 0);
+      }
+
+      if (animal.state === 'dead') {
+        // Fall onto its side and sink.
+        r.root.rotation.z += dt * 2.2 * (r.root.rotation.z < 1.4 ? 1 : 0);
+        r.root.position.y = animal.pos.y - (DEAD_DESPAWN_TIME - animal.deadTimer) * 0.15;
+        continue;
+      }
+
+      const def = DEFS[animal.kind];
+      const sp = animal.speed;
+      const running = sp > def.walkSpeed * 1.6;
+      // One stride covers about this much ground, so the legs match the speed.
+      const stride = r.legLen * (running ? 3.4 : 2.4);
+      animal.phase += (sp / stride) * dt;
+      const p = animal.phase * Math.PI * 2;
+      const amt = Math.min(1, sp / def.walkSpeed);
+      const t = this.clock + animal.seedOffset;
+
+      let bob = 0;
+      let rock = 0;
+      if (animal.kind === 'rabbit') {
+        // Rabbits hop: up and nose-high on take-off, nose-down on landing.
+        bob = Math.max(0, Math.sin(p)) * (running ? 0.2 : 0.09) * amt;
+        rock = Math.cos(p) * 0.25 * amt;
+      } else {
+        const gait = running ? RUN_GAIT : WALK_GAIT;
+        const amp = (running ? 0.75 : 0.42) * amt;
+        for (let i = 0; i < r.legs.length; i++) {
+          const target = Math.sin(p + gait[i] * Math.PI * 2) * amp;
+          // Ease toward the pose so starting and stopping do not snap.
+          r.legs[i].rotation.z += (target - r.legs[i].rotation.z) * Math.min(1, dt * 18);
+        }
+        bob = running ? Math.abs(Math.sin(p)) * 0.07 * amt : Math.abs(Math.sin(p * 2)) * 0.02 * amt;
+        rock = running ? Math.sin(p) * 0.08 * amt : 0;
+      }
+
+      let lunge = 0;
+      if (animal.attackAnim > 0) {
+        animal.attackAnim = Math.max(0, animal.attackAnim - dt);
+        lunge = Math.sin(Math.PI * (1 - animal.attackAnim / LUNGE_TIME));
+      }
+
+      animal.visPitch += (animal.pitch - animal.visPitch) * Math.min(1, dt * 6);
+      // Slow breathing while standing.
+      const breathe = sp < 0.05 ? Math.sin(t * 2.2) * 0.012 : 0;
+      r.body.position.set(0, bob, lunge * 0.25);
+      r.body.rotation.z = animal.visPitch + rock - lunge * 0.1;
+      r.body.scale.y = 1 + breathe;
+
+      if (r.head) {
+        let target = 0;
+        if (animal.state === 'idle' && animal.graze) {
+          // Head down, nibbling.
+          target = (animal.kind === 'deer' ? -1.25 : animal.kind === 'boar' ? -0.5 : -0.35) + Math.sin(t * 4) * 0.06;
+        } else if (sp > 0.05) {
+          target = Math.sin(p * 2) * (running ? 0.08 : 0.05);
+        } else if (animal.state === 'idle') {
+          // Looking about.
+          target = Math.sin(t * 0.7) * 0.08;
+        }
+        if (animal.kind === 'wolf' && animal.state === 'chase') target -= 0.18; // head low, hunting
+        if (animal.kind === 'deer' && animal.state === 'flee') target += 0.12; // head high, alarmed
+        target += lunge * (animal.kind === 'boar' ? 0.55 : -0.35); // boar tosses up, wolf snaps down
+        r.head.rotation.z += (target - r.head.rotation.z) * Math.min(1, dt * 6);
+      }
+
+      if (r.tail) {
+        if (animal.kind === 'deer') {
+          // The white tail flags up when a deer bolts.
+          const up = animal.state === 'flee' ? -2.0 : Math.sin(t * 1.3) * 0.1;
+          r.tail.rotation.z += (up - r.tail.rotation.z) * Math.min(1, dt * 8);
+        } else {
+          // Wolf: streams out at a run, sways when slow.
+          const rest = running ? 0.1 : r.tailRest;
+          r.tail.rotation.z += (rest - r.tail.rotation.z) * Math.min(1, dt * 5);
+          r.tail.rotation.y = running ? Math.sin(p) * 0.1 : Math.sin(t * 2.5) * 0.22;
+        }
       }
     }
   }
@@ -319,14 +481,13 @@ export class AnimalSystem implements System {
       this.kill(animal, true);
       return;
     }
-    // Hit reaction: shove away from the player.
+    // Hit reaction: a quick shove away from the player (slides, no teleport).
     const [px, , pz] = this.bus.state.player.pos;
     this.tmp.set(animal.pos.x - px, 0, animal.pos.z - pz);
     if (this.tmp.lengthSq() > 0) {
-      this.tmp.normalize().multiplyScalar(0.6);
-      animal.pos.x += this.tmp.x;
-      animal.pos.z += this.tmp.z;
-      animal.pos.y = this.terrain.heightAt(animal.pos.x, animal.pos.z);
+      this.tmp.normalize().multiplyScalar(5);
+      animal.knockX = this.tmp.x;
+      animal.knockZ = this.tmp.z;
     }
     // Prey bolts; boars and wolves turn on you.
     animal.state = DEFS[animal.kind].attackDamage > 0 ? 'chase' : 'flee';
@@ -364,15 +525,18 @@ export class AnimalSystem implements System {
         } else if (animal.stateTimer <= 0) {
           animal.state = animal.state === 'idle' ? 'wander' : 'idle';
           animal.stateTimer = 2 + this.rand() * 4;
-          if (animal.state === 'wander') animal.yaw = this.rand() * Math.PI * 2;
+          // A gentle new heading, not a spin on the spot.
+          if (animal.state === 'wander') animal.desiredYaw = animal.yaw + (this.rand() - 0.5) * Math.PI * 1.4;
+          else animal.graze = animal.kind !== 'wolf' && this.rand() < 0.6;
         }
         break;
 
       case 'flee':
-        animal.yaw = Math.atan2(animal.pos.x - px, animal.pos.z - pz);
+        animal.desiredYaw = Math.atan2(animal.pos.x - px, animal.pos.z - pz);
         if (distToPlayer > def.triggerRadius * 2.5 && animal.stateTimer <= 0) {
           animal.state = 'idle';
           animal.stateTimer = 1 + this.rand() * 2;
+          animal.graze = false; // stands alert for a moment first
         }
         break;
 
@@ -382,12 +546,13 @@ export class AnimalSystem implements System {
           animal.stateTimer = 3;
           break;
         }
-        animal.yaw = Math.atan2(px - animal.pos.x, pz - animal.pos.z);
+        animal.desiredYaw = Math.atan2(px - animal.pos.x, pz - animal.pos.z);
         if (distToPlayer < def.attackRange && animal.attackTimer === 0) {
           // No biting through walls: a solid obstacle between blocks the hit.
           const py = this.bus.state.player.pos[1] + 0.6;
           if (this.hasLineOfSight(animal.pos, px, py, pz)) {
             animal.attackTimer = def.attackCooldown;
+            animal.attackAnim = LUNGE_TIME;
             if (this.playerBlock?.(animal.pos.x, animal.pos.z)) {
               this.onBlocked?.();
             } else {
@@ -402,42 +567,90 @@ export class AnimalSystem implements System {
   }
 
   private move(animal: Animal, def: AnimalDef, dt: number, px: number, pz: number): void {
-    let speed = 0;
-    if (animal.state === 'wander') speed = def.walkSpeed;
-    else if (animal.state === 'flee') speed = def.runSpeed;
+    let target = 0;
+    if (animal.state === 'wander') target = def.walkSpeed;
+    else if (animal.state === 'flee') target = def.runSpeed;
     else if (animal.state === 'chase') {
       const dist = Math.hypot(animal.pos.x - px, animal.pos.z - pz);
-      speed = dist > def.attackRange * 0.85 ? def.runSpeed : 0;
+      target = dist > def.attackRange * 0.85 ? def.runSpeed : 0;
     }
-    animal.moving = speed > 0;
-    if (speed === 0) return;
+
+    // Turn toward the wanted heading at a natural rate (quicker at a run),
+    // and ease off while coming round a sharp turn instead of sliding sideways.
+    const urgent = animal.state === 'flee' || animal.state === 'chase';
+    const turn = wrapAngle(animal.desiredYaw - animal.yaw);
+    const maxTurn = (urgent ? 5 : 2.2) * dt;
+    animal.yaw = wrapAngle(animal.yaw + Math.max(-maxTurn, Math.min(maxTurn, turn)));
+    if (Math.abs(turn) > 1.2) target *= 0.35;
 
     // yaw convention: forward = (sin(yaw), cos(yaw)) — matches Math.atan2(dx, dz).
-    let stepX = Math.sin(animal.yaw) * speed * dt;
-    let stepZ = Math.cos(animal.yaw) * speed * dt;
-    const nx = animal.pos.x + stepX * 8; // probe ahead
-    const nz = animal.pos.z + stepZ * 8;
+    const fx = Math.sin(animal.yaw);
+    const fz = Math.cos(animal.yaw);
+    const look = 1.2 + animal.speed * 0.4;
+    const nx = animal.pos.x + fx * look;
+    const nz = animal.pos.z + fz * look;
 
     // Slope/water avoidance, solid obstacles (walls, trees — animals must
     // not phase through geometry), and wolves refuse to approach campfires.
+    const wall = this.solidAhead(animal.pos, animal.yaw);
     const blocked =
+      wall ||
       this.terrain.slopeAt(nx, nz) > 0.75 ||
       this.terrain.heightAt(nx, nz) < 0.6 ||
-      this.solidAhead(animal.pos, animal.yaw) ||
       (animal.kind === 'wolf' && this.fireDistance(nx, nz) < FIRE_FEAR_RADIUS);
     if (blocked) {
       if (animal.state === 'chase') {
-        animal.moving = false; // wolf pacing at the firelight's edge
-        return;
+        target = 0; // wolf pacing at the firelight's edge
+      } else {
+        // Pick a way round once, then slow while turning onto it.
+        if (Math.abs(turn) < 0.3) animal.desiredYaw = animal.yaw + (this.rand() > 0.5 ? 1 : -1) * (Math.PI / 2 + this.rand());
+        target *= 0.2;
       }
-      animal.yaw += (this.rand() > 0.5 ? 1 : -1) * (Math.PI / 2 + this.rand());
-      stepX = Math.sin(animal.yaw) * speed * dt;
-      stepZ = Math.cos(animal.yaw) * speed * dt;
     }
 
-    animal.pos.x += stepX;
-    animal.pos.z += stepZ;
-    animal.pos.y = this.terrain.heightAt(animal.pos.x, animal.pos.z);
+    // Speed up and slow down over a moment, not in one frame.
+    const accel = target > animal.speed ? (target > def.walkSpeed * 1.5 ? 9 : 3) : 7;
+    animal.speed = approach(animal.speed, target, accel * dt);
+    animal.moving = animal.speed > 0.05;
+
+    let moved = false;
+    const step = wall ? 0 : animal.speed * dt;
+    if (step > 0) {
+      const sx = animal.pos.x + fx * step;
+      const sz = animal.pos.z + fz * step;
+      // Never step into the sea or up a cliff.
+      if (this.terrain.heightAt(sx, sz) >= 0.6 && this.terrain.slopeAt(sx, sz) <= 0.85) {
+        animal.pos.x = sx;
+        animal.pos.z = sz;
+        moved = true;
+      } else {
+        animal.speed = 0;
+      }
+    } else if (wall) {
+      animal.speed = Math.min(animal.speed, 0.3);
+    }
+
+    // Knock-back from a hit slides it and fades fast.
+    if (Math.abs(animal.knockX) + Math.abs(animal.knockZ) > 0.05) {
+      const kx = animal.pos.x + animal.knockX * dt;
+      const kz = animal.pos.z + animal.knockZ * dt;
+      if (this.terrain.heightAt(kx, kz) >= 0.6) {
+        animal.pos.x = kx;
+        animal.pos.z = kz;
+        moved = true;
+      }
+      const fade = Math.exp(-9 * dt);
+      animal.knockX *= fade;
+      animal.knockZ *= fade;
+    }
+
+    if (moved) {
+      animal.pos.y = this.terrain.heightAt(animal.pos.x, animal.pos.z);
+      // Lean with the ground: nose up going uphill.
+      const ahead = this.terrain.heightAt(animal.pos.x + fx * 0.45, animal.pos.z + fz * 0.45);
+      const behind = this.terrain.heightAt(animal.pos.x - fx * 0.45, animal.pos.z - fz * 0.45);
+      animal.pitch = Math.max(-0.45, Math.min(0.45, Math.atan2(ahead - behind, 0.9)));
+    }
   }
 
   // ---------- spawning ----------
@@ -468,29 +681,41 @@ export class AnimalSystem implements System {
       const h = this.terrain.heightAt(x, z);
       if (h < def.spawnHeight[0] || h > def.spawnHeight[1]) continue;
       if (this.terrain.slopeAt(x, z) > 0.6) continue;
-      const { group, mats } = buildAnimalMesh(kind);
+      const rig = buildAnimalRig(kind);
       const healthBar = new HealthBar();
       healthBar.group.position.y = def.barHeight;
-      group.add(healthBar.group);
+      rig.root.add(healthBar.group);
+      const yaw = this.rand() * Math.PI * 2;
       const animal: Animal = {
         id: `${kind}_${this.nextId++}`,
         kind,
         pos: new THREE.Vector3(x, h, z),
-        yaw: this.rand() * Math.PI * 2,
+        prevPos: new THREE.Vector3(x, h, z),
+        prevYaw: yaw,
+        yaw,
+        desiredYaw: yaw,
+        speed: 0,
+        knockX: 0,
+        knockZ: 0,
+        pitch: 0,
+        visPitch: 0,
         hp: def.hp,
         state: 'idle',
         stateTimer: this.rand() * 3,
         attackTimer: 0,
+        attackAnim: 0,
         flashTimer: 0,
         deadTimer: 0,
         moving: false,
-        bobPhase: 0,
-        mesh: group,
-        flashMats: mats,
+        graze: kind !== 'wolf' && this.rand() < 0.6,
+        phase: this.rand(),
+        seedOffset: this.rand() * 10,
+        rig,
         healthBar,
       };
-      group.position.copy(animal.pos);
-      this.group.add(group);
+      rig.root.position.copy(animal.pos);
+      rig.root.rotation.y = yaw;
+      this.group.add(rig.root);
       this.animals.set(animal.id, animal);
       return;
     }
@@ -499,10 +724,10 @@ export class AnimalSystem implements System {
   private despawn(id: string): void {
     const animal = this.animals.get(id);
     if (!animal) return;
-    this.group.remove(animal.mesh);
+    this.group.remove(animal.rig.root);
     // Frees the animal's geometries/materials AND its child health bar —
     // otherwise every dawn wolf-cull and every hunt leaks GPU memory.
-    disposeObject3D(animal.mesh);
+    disposeObject3D(animal.rig.root);
     this.animals.delete(id);
   }
 }
