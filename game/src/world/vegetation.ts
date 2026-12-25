@@ -39,6 +39,8 @@ const BUSH_COUNT = 380;
  * is built (Phase 6). They do not come back once searched.
  */
 const JUNK_COUNT = 34;
+/** Boulders along the rocky stretches of coast. Scenery only: they cannot be mined. */
+const SHORE_ROCK_COUNT = 340;
 
 /** A broken crate, a rusty drum and a loose plank, one merged vertex-colored mesh. */
 function buildJunkGeometry(): THREE.BufferGeometry {
@@ -262,6 +264,7 @@ export class Vegetation {
       junk.push(new THREE.Vector3(x, h, z));
     }
     const junkSlot = this.buildTiles(buildJunkGeometry(), mat, junk, true);
+    this.placeShoreRocks(seed, terrain, rockGeo);
     junk.forEach((pos, i) => {
       const rotY = junkRand() * Math.PI * 2;
       const id = `junk_${String(i).padStart(4, '0')}`;
@@ -425,6 +428,41 @@ export class Vegetation {
       this.near.push({ mesh, olive: m.olive, current: [] });
     }
     this.nearDirty = true;
+  }
+
+  /**
+   * Clusters of boulders at the waterline on the rocky stretches of coast,
+   * half in the sea. Own random stream, so no tree, rock or bush moves.
+   */
+  private placeShoreRocks(seed: number, terrain: Terrain, geo: THREE.BufferGeometry): void {
+    const rand = mulberry32(seed ^ 0x5407e);
+    const placed: Array<{ pos: THREE.Vector3; scale: number; rotY: number }> = [];
+    let guard = 0;
+    while (placed.length < SHORE_ROCK_COUNT && guard++ < SHORE_ROCK_COUNT * 30) {
+      // Walk in from the open sea to the first ground near the waterline.
+      const a = rand() * Math.PI * 2;
+      const ux = Math.cos(a);
+      const uz = Math.sin(a);
+      let d = 298;
+      while (d > 120 && terrain.heightAt(ux * d, uz * d) < -0.8) d -= 1.5;
+      if (d <= 120 || terrain.rockyShoreAt(ux * d, uz * d) < 0.45) continue;
+      const cluster = 2 + Math.floor(rand() * 4);
+      for (let k = 0; k < cluster && placed.length < SHORE_ROCK_COUNT; k++) {
+        const x = ux * d + (rand() * 2 - 1) * 5;
+        const z = uz * d + (rand() * 2 - 1) * 5;
+        const h = terrain.heightAt(x, z);
+        if (h < -1.6 || h > 1.8) continue;
+        const scale = 0.6 + rand() * rand() * 2.2;
+        // Sunk into the ground, so they look settled and not dropped on top.
+        placed.push({ pos: new THREE.Vector3(x, h - 0.25 * scale, z), scale, rotY: rand() * Math.PI * 2 });
+      }
+    }
+    const slotFor = this.buildTiles(geo, buildRockMaterial(), placed.map((p) => p.pos), true);
+    for (const p of placed) {
+      const slot = slotFor(p.pos);
+      this.setInstance(slot.mesh, slot.instanceIndex, p.pos, p.rotY, p.scale);
+      if (p.scale > 0.8) this.createRockCollider(p.pos, p.scale, false);
+    }
   }
 
   /**

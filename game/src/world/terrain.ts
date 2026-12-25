@@ -17,6 +17,20 @@ export const SEA_LEVEL = 0;
 const SEGMENTS = 200;
 const ISLAND_RADIUS = ISLAND_SIZE / 2;
 
+/**
+ * Round coves cut into the coastline: direction (radians from +x toward +z),
+ * centre distance as a fraction of the island radius, size in metres, and
+ * sea floor depth. Space only: nothing is built in them yet.
+ */
+const COVES = [
+  { angle: 0.55, dist: 0.8, radius: 62, floor: -3 }, // wide sheltered bay by the jetty: room for the resort (Phase 6)
+  { angle: 3.75, dist: 0.7, radius: 46, floor: -4.5 }, // deep harbour on the far side: the old cannery and fishing village dock
+  { angle: 1.85, dist: 0.8, radius: 28, floor: -2.5 },
+  { angle: 2.75, dist: 0.81, radius: 24, floor: -2.5 },
+  { angle: 4.7, dist: 0.78, radius: 32, floor: -2.5 },
+  { angle: 5.55, dist: 0.82, radius: 22, floor: -2 },
+];
+
 const COLOR_SAND = new THREE.Color(0xd9c58f);
 const COLOR_GRASS = new THREE.Color(0x6f8a40);
 const COLOR_DRY_GRASS = new THREE.Color(0xbcab6c);
@@ -80,7 +94,7 @@ function buildGroundMaterial(): MeshStandardNodeMaterial {
 export class Terrain {
   readonly mesh: THREE.Mesh;
   readonly lakeCenter: THREE.Vector2;
-  readonly lakeRadius = 26;
+  readonly lakeRadius = 32;
   /** Water surface height of the lake. */
   readonly lakeLevel = 0.9;
 
@@ -100,9 +114,24 @@ export class Terrain {
     this.mesh = this.buildMesh();
   }
 
+  /**
+   * How far the coast reaches in this direction (1 = the old round island):
+   * slow noise, so the outline has broad bulges and headlands.
+   */
+  private coastScale(x: number, z: number): number {
+    const a = Math.atan2(z, x);
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    const f = 0.97
+      + 0.1 * this.noise.noise(c * 1.1 + 17, s * 1.1 - 4)
+      + 0.045 * this.detailNoise.noise(c * 3.5 + 3, s * 3.5 + 9)
+      + 0.012 * this.detailNoise.noise(x * 0.02 + 11, z * 0.02 - 6);
+    return Math.min(1.04, f);
+  }
+
   /** Analytic terrain height at world (x, z). */
   heightAt(x: number, z: number): number {
-    const r = Math.hypot(x, z) / ISLAND_RADIUS;
+    const r = Math.hypot(x, z) / (ISLAND_RADIUS * this.coastScale(x, z));
 
     const base = this.noise.fbm(x * 0.004, z * 0.004, 4);
     const detail = this.detailNoise.fbm(x * 0.02, z * 0.02, 3);
@@ -116,6 +145,21 @@ export class Terrain {
     const mask = 1 - smoothstep(0.55, 0.98, r);
     h = h * mask - 14 * smoothstep(0.78, 1.05, r);
 
+    // Coves: the sea floods a bowl that opens out to sea, and the land slopes down into it as a beach.
+    for (const cove of COVES) {
+      const ux = Math.cos(cove.angle);
+      const uz = Math.sin(cove.angle);
+      const cx = ux * cove.dist * ISLAND_RADIUS;
+      const cz = uz * cove.dist * ISLAND_RADIUS;
+      // Distance to a short line running from the cove centre out to sea, so the mouth is open.
+      const along = Math.max(0, Math.min(cove.radius * 1.5, (x - cx) * ux + (z - cz) * uz));
+      const edge = 1 + 0.1 * this.detailNoise.noise(x * 0.03 + cove.angle * 10, z * 0.03);
+      const q = Math.hypot(x - cx - ux * along, z - cz - uz * along) / (cove.radius * edge);
+      if (q >= 1) continue;
+      const w = 1 - smoothstep(0.3, 1, q);
+      h = Math.min(h, h * (1 - w) + cove.floor * w);
+    }
+
     // Inland only, so the coast and beaches keep their shape: soft rolling hills,
     // and low rounded knolls where the stone outcrops are coloured.
     const inland = (1 - smoothstep(0.5, 0.75, r)) * smoothstep(3, 9, h);
@@ -125,12 +169,30 @@ export class Terrain {
       h += k * k * 3.5 * inland;
     }
 
-    // Carve the lake basin.
-    const lakeDist = Math.hypot(x - this.lakeCenter.x, z - this.lakeCenter.y);
-    const lakeInfluence = 1 - smoothstep(0.35, 1, lakeDist / this.lakeRadius);
-    h = h * (1 - lakeInfluence) + (this.lakeLevel - 3.2) * lakeInfluence;
+    // The lake: a shallow bowl with banks that rise gently into the land around it.
+    // Its water is a flat disc, so the bank may only push inward over it, never
+    // pull back and leave a dry hole outside the disc.
+    const raw = Math.hypot(x - this.lakeCenter.x, z - this.lakeCenter.y) / this.lakeRadius;
+    const wobble = 0.5 + 0.5 * this.detailNoise.noise(x * 0.045 - 13, z * 0.045 + 27);
+    const t = raw * (1 + 0.18 * wobble * (1 - smoothstep(0.9, 1.4, raw)));
+    if (t < 2.4) {
+      const target = t < 1
+        ? this.lakeLevel + 0.1 - 2.3 * (1 - t * t)
+        : this.lakeLevel + 0.1 + (t - 1) * this.lakeRadius * 0.09;
+      const w = 1 - smoothstep(1, 2.4, t);
+      h = h * (1 - w) + target * w;
+    }
 
     return h;
+  }
+
+  /** 0 to 1: where the coast is rocky instead of sandy. The resort bay beach stays clear. */
+  rockyShoreAt(x: number, z: number): number {
+    const bay = COVES[0];
+    const bx = Math.cos(bay.angle) * bay.dist * ISLAND_RADIUS;
+    const bz = Math.sin(bay.angle) * bay.dist * ISLAND_RADIUS;
+    const clear = smoothstep(bay.radius * 0.9, bay.radius * 1.3, Math.hypot(x - bx, z - bz));
+    return smoothstep(0.05, 0.4, this.noise.noise(x * 0.012 + 70, z * 0.012 - 40)) * clear;
   }
 
   /** 0 to 1: where the rocky knolls and stone outcrops are. */
@@ -167,16 +229,22 @@ export class Terrain {
       // Patchy: noise pushes the sand/grass line up and down so sand reaches inland
       // in places and grass reaches down to the beach in others.
       const patch = this.detailNoise.noise(x * 0.028 + 41, z * 0.028 - 17) * 2.2;
-      const grassMix = smoothstep(1.7 + patch, 2.9 + patch, h);
+      const lakeT = Math.hypot(x - this.lakeCenter.x, z - this.lakeCenter.y) / this.lakeRadius;
+      // The lake has grassy banks, not a beach.
+      const grassMix = Math.max(smoothstep(1.7 + patch, 2.9 + patch, h), 1 - smoothstep(2.2, 2.6, lakeT));
       // Mostly golden dry grass, with green in scattered patches and around the lake.
-      const lakeNear = 1 - smoothstep(1.3, 2.4, Math.hypot(x - this.lakeCenter.x, z - this.lakeCenter.y) / this.lakeRadius);
+      const lakeNear = 1 - smoothstep(1.3, 2.4, lakeT);
       const greenMix = Math.max(smoothstep(-0.05, 0.4, this.detailNoise.noise(x * 0.018 + 7, z * 0.018 + 3)), lakeNear);
       const dryMix = 1 - greenMix;
       const grass = COLOR_GRASS.clone().lerp(COLOR_DRY_GRASS, dryMix);
       tint.lerp(grass, grassMix);
       // Bare stone on steep ground, in scattered outcrops, and on the high peak.
       const outcrop = this.outcropAt(x, z) * smoothstep(3, 7, h);
-      const rockMix = Math.max(smoothstep(0.38, 0.7, slope), outcrop, smoothstep(30, 40, h));
+      // Broken stone along parts of the lake's waterline.
+      const lakeStone = (1 - smoothstep(0.04, 0.14, Math.abs(lakeT - 1.0))) * smoothstep(-0.2, 0.3, this.noise.noise(x * 0.09, z * 0.09));
+      // Stone instead of sand along the rocky stretches of coast.
+      const shoreStone = this.rockyShoreAt(x, z) * (1 - smoothstep(2, 4, h)) * smoothstep(-3, -1, h);
+      const rockMix = Math.max(smoothstep(0.38, 0.7, slope), outcrop, smoothstep(30, 40, h), lakeStone, shoreStone);
       tint.lerp(COLOR_ROCK, rockMix);
       // Small light and dark changes so large areas do not look flat.
       tint.multiplyScalar(0.88 + 0.24 * (0.5 + 0.5 * this.noise.noise(x * 0.07 + 3, z * 0.07 - 5)));
@@ -222,7 +290,8 @@ export class Terrain {
         const x = Math.cos(angle) * d;
         const z = Math.sin(angle) * d;
         const h = this.heightAt(x, z);
-        if (h > 0.8 && h < 1.8 && this.slopeAt(x, z) < 0.3) {
+        const nearLake = Math.hypot(x - this.lakeCenter.x, z - this.lakeCenter.y) < this.lakeRadius * 2.6;
+        if (!nearLake && h > 0.8 && h < 1.8 && this.slopeAt(x, z) < 0.3) {
           return new THREE.Vector3(x, h + 1.2, z);
         }
       }

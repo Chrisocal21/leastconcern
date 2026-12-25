@@ -197,3 +197,17 @@ The Forge has not run the game or any of the parts.
 - Breaks: old saves store building heights, so a base built inland may float or sink a little. New games are fine.
 - Speed: two extra noise calls per height lookup. Not yet measured on the laptop.
 - Next: step 2, ground texture. Then step 3, plants.
+
+## Dec 24, 2026 (night): island reshape, coves, lake, shore rocks
+
+- Chris asked for a lifelike island that is not a circle, with coves, shore rocks, and room for the resort and a fishing village with docks.
+- Coast in game/src/world/terrain.ts: the edge now wanders in and out instead of a round outline. Six coves cut in: a wide resort bay where the jetty and landing already are, a deep sheltered harbour on the far side (north-west) kept free for the approved cannery and fishing village, and four small coves.
+- Only space is reserved. The resort and village buildings are Phase 6 and were not built.
+- Lake: the old deep pit is gone. Now a wider shallow bowl (radius 26 to 32) with a gentle, uneven grassy bank and stone at the waterline. No sand ring.
+- Rocky shore: some stretches of coast are now grey stone, with 340 boulders in small clusters at the waterline (game/src/world/vegetation.ts). Scenery only, not mineable. The resort bay is kept clear.
+- Tried first: wedge-shaped coves. They looked cut with a knife and were replaced with rounded bays.
+- Fixed along the way: the start point landed on the new lake bank, so spawn now skips spots near the lake.
+- Images: docs/art-reference/land/island-reshape-relief-before-after.png, island-reshape-coves.png, island-reshape-shore-rocks.png.
+- Breaks: old saves. Buildings, the player position and removed trees/rocks may not line up with the new ground. New games are fine.
+- Speed: a height lookup costs about 2 microseconds on this PC. Not yet measured on the laptop.
+- Next: step 2, ground texture. Then step 3, plants.
