@@ -94,3 +94,4 @@ Built Dec 24 with a default: four rings (health, food, water, energy), number on
 - **Dirt paths (Dec 24):** ground texture step 2 is done without paths. Where should worn trails go (for example beach to lake, landing to the high ground)? Waiting for Chris.
 - **Grass through floors (Dec 24):** new grass tufts can poke through player-built floors and foundations. Hide grass under buildings when they are placed, or leave it? Waiting for Chris.
 - **Plant density (Dec 24):** grass is patchy clumps, not a full lawn, to stay fast. More or less? Check on the laptop first.
+- **Tree leaf density (Dec 25):** far pines are a little thin and see-through at a distance. Add more leaf cards (costs speed) or leave it? Check on the laptop first.

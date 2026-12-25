@@ -7,14 +7,14 @@
  *   without touching the placement logic.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { attribute, dot, mix, normalWorld, positionWorld, texture, vec3 } from 'three/tsl';
+import { attribute, dot, mix, normalWorld, positionWorld, smoothstep, texture, vec3 } from 'three/tsl';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { mulberry32 } from './rng';
 import type { Terrain } from './terrain';
-import { GroundCover, swayMaterial } from './groundCover';
+import { GroundCover, gradedTexture, swayMaterial } from './groundCover';
 
 export type WorldObjectKind = 'tree' | 'rock' | 'bush' | 'junk';
 
@@ -99,30 +99,143 @@ function shade(geo: THREE.BufferGeometry, lo: number, hi: number): THREE.BufferG
   return geo;
 }
 
-/** Pine tree: bark trunk and three ragged tiers of needles that get lighter toward the tip. */
-function buildPineGeometry(): THREE.BufferGeometry {
-  const trunk = shade(colorize(roughen(new THREE.CylinderGeometry(0.2, 0.4, 3.4, 6, 2).translate(0, 1.7, 0), 0.08), new THREE.Color(0x5a3d24)), 0.6, 1.0);
-  const tier = (r: number, h: number, y: number, c: number) =>
-    shade(colorize(roughen(new THREE.ConeGeometry(r, h, 8, 1).translate(0, y, 0), 0.12), new THREE.Color(c)), 0.55, 1.15);
-  return mergeGeometries([
-    trunk,
-    tier(2.3, 3.0, 3.6, 0x2a6232),
-    tier(1.75, 2.7, 5.2, 0x2f6e37),
-    tier(1.15, 2.4, 6.7, 0x367b3f),
-  ]);
+/**
+ * Flat picture cards (leaves, branches), all in one geometry. Each card is a
+ * quad from `base` along `along` (picture bottom to top) and across `side`.
+ * Normals point away from a centre, so a crown lights like one soft shape.
+ */
+class Cards {
+  pos: number[] = [];
+  nor: number[] = [];
+  uv: number[] = [];
+  col: number[] = [];
+  private v = new THREE.Vector3();
+  private n = new THREE.Vector3();
+
+  add(base: THREE.Vector3, along: THREE.Vector3, side: THREE.Vector3, center: THREE.Vector3, shadeAt: (y: number, t: number) => number, tint: THREE.Color): void {
+    const corners: Array<[number, number]> = [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 0], [0.5, 1], [-0.5, 1]];
+    for (const [s, t] of corners) {
+      this.v.copy(base).addScaledVector(side, s).addScaledVector(along, t);
+      this.pos.push(this.v.x, Math.max(this.v.y, 0.02), this.v.z);
+      this.n.copy(this.v).sub(center).normalize();
+      this.n.y += 0.35;
+      this.n.normalize();
+      this.nor.push(this.n.x, this.n.y, this.n.z);
+      this.uv.push(s + 0.5, t);
+      const k = shadeAt(this.v.y, t);
+      this.col.push(tint.r * k, tint.g * k, tint.b * k);
+    }
+  }
+
+  build(): THREE.BufferGeometry {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    return geo;
+  }
 }
 
-/** Olive tree: twisted short trunk and a lumpy crown made of three blobs. */
+/** A tapered bark cylinder with the bark picture wrapped round it, darker at the foot. */
+function barkPart(rTop: number, rBottom: number, h: number, wraps: number): THREE.BufferGeometry {
+  const cyl = new THREE.CylinderGeometry(rTop, rBottom, h, 7, 1, true).translate(0, h / 2, 0);
+  const uv = cyl.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * wraps, uv.getY(i) * h * 0.5);
+  return shade(colorize(cyl, new THREE.Color(1, 1, 1)), 0.55, 1.0);
+}
+
+/**
+ * Pine tree, the far stand-in for the detailed pine model: a bark trunk and
+ * whorls of drooping branch cards that get shorter toward the top. Groups:
+ * bark, then needles.
+ */
+function buildPineGeometry(): THREE.BufferGeometry {
+  const rand = mulberry32(0x9e1);
+  const trunk = barkPart(0.12, 0.34, 8.2, 2);
+  const cards = new Cards();
+  const center = new THREE.Vector3(0, 4.6, 0);
+  const tints = [new THREE.Color(1.05, 1.05, 0.95), new THREE.Color(0.95, 1.0, 0.9), new THREE.Color(1.15, 1.1, 0.95)];
+  const shadeAt = (y: number, t: number) => 0.45 + 0.35 * t + 0.35 * Math.min(1, y / 8.5);
+  const whorls = 7;
+  for (let w = 0; w < whorls; w++) {
+    const f = w / (whorls - 1);
+    const y = 1.7 + f * 6.0;
+    const len = 3.4 * (1 - f) + 0.9;
+    const count = Math.round(7 - f * 3);
+    for (let c = 0; c < count; c++) {
+      const a = ((c + rand() * 0.6) / count) * Math.PI * 2 + w * 0.9;
+      const droop = 0.25 + rand() * 0.3 + (1 - f) * 0.15;
+      const dir = new THREE.Vector3(Math.cos(a) * Math.cos(droop), -Math.sin(droop) + 0.15, Math.sin(a) * Math.cos(droop));
+      const along = dir.clone().multiplyScalar(len * (0.85 + rand() * 0.3));
+      // Tilt the card round its own branch, so it is seen from below and from the side.
+      const flat = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
+      const roll = (rand() - 0.5) * 1.2;
+      const side = flat.applyAxisAngle(dir, roll).multiplyScalar(len * 0.8);
+      cards.add(new THREE.Vector3(0, y + rand() * 0.4, 0).addScaledVector(dir, -0.15), along, side, center, shadeAt, tints[c % 3]);
+    }
+  }
+  // The tip: two upright crossed cards.
+  for (const a of [0, Math.PI / 2]) {
+    cards.add(new THREE.Vector3(0, 7.2, 0), new THREE.Vector3(0, 1.6, 0), new THREE.Vector3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(1.1), center, shadeAt, tints[2]);
+  }
+  return mergeGeometries([trunk, cards.build()], true)!;
+}
+
+/**
+ * Olive tree, the far stand-in for the detailed leafy model: a short trunk,
+ * three limbs, and a crown of leaf cards round three clumps. Groups: bark,
+ * then leaves.
+ */
 function buildOliveGeometry(): THREE.BufferGeometry {
-  const trunk = shade(colorize(roughen(new THREE.CylinderGeometry(0.26, 0.46, 2.4, 6, 2).translate(0, 1.2, 0), 0.12), new THREE.Color(0x6e5233)), 0.6, 1.0);
-  const blob = (r: number, x: number, y: number, z: number, c: number, d = 0) =>
-    shade(colorize(roughen(new THREE.IcosahedronGeometry(r, d).scale(1, 0.72, 1).translate(x, y, z), 0.14), new THREE.Color(c)), 0.6, 1.15);
-  return mergeGeometries([
-    trunk,
-    blob(1.9, 0, 3.1, 0, 0x657f46, 1),
-    blob(1.2, 1.0, 3.7, 0.5, 0x738f50),
-    blob(1.0, -1.0, 3.4, -0.6, 0x5c7840),
-  ]);
+  const rand = mulberry32(0x011e);
+  const parts = [barkPart(0.2, 0.38, 3.2, 2)];
+  const clumps = [
+    { c: new THREE.Vector3(0, 4.6, 0), r: 1.7 },
+    { c: new THREE.Vector3(1.1, 4.1, 0.6), r: 1.25 },
+    { c: new THREE.Vector3(-1.0, 4.0, -0.7), r: 1.2 },
+  ];
+  const fork = new THREE.Vector3(0, 2.6, 0);
+  for (const { c } of clumps.slice(1)) {
+    const reach = c.clone().sub(fork);
+    const limb = barkPart(0.07, 0.15, reach.length() * 0.8, 1);
+    limb.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), reach.normalize()));
+    parts.push(limb.translate(fork.x, fork.y, fork.z));
+  }
+  const cards = new Cards();
+  const center = new THREE.Vector3(0, 4.3, 0);
+  const tints = [new THREE.Color(1.0, 1.0, 0.9), new THREE.Color(0.9, 0.95, 0.85), new THREE.Color(1.1, 1.05, 0.9)];
+  const shadeAt = (y: number) => 0.4 + 0.65 * THREE.MathUtils.clamp((y - 2.6) / 3.6, 0, 1);
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  for (const { c, r } of clumps) {
+    const n = Math.round(26 * r * r);
+    for (let i = 0; i < n; i++) {
+      const dir = new THREE.Vector3(rand() * 2 - 1, rand() * 1.4 - 0.5, rand() * 2 - 1).normalize();
+      const at = dir.clone().multiplyScalar(r * (0.45 + rand() * 0.5)).multiply(new THREE.Vector3(1, 0.75, 1)).add(c);
+      const size = 0.9 + rand() * 0.5;
+      q.setFromEuler(e.set(rand() * Math.PI, rand() * Math.PI * 2, rand() * Math.PI));
+      const along = new THREE.Vector3(0, size, 0).applyQuaternion(q);
+      const side = new THREE.Vector3(size, 0, 0).applyQuaternion(q);
+      cards.add(at.addScaledVector(along, -0.5), along, side, center, shadeAt, tints[i % 3]);
+    }
+  }
+  const bark = mergeGeometries(parts)!;
+  return mergeGeometries([bark, cards.build()], true)!;
+}
+
+const NATURE = '/assets/models/quaternius-nature/';
+/** Tree sway and fade. Bark and leaves use the same values, so the two materials match in the shadow pass. */
+const TREE_SWAY = { sway: 0.002, fade: [DRAW_DISTANCE, DRAW_DISTANCE + 20] as [number, number] };
+
+/** Bark: the same graded bark picture as the detailed models, swaying with the crown.
+ *  The detailed models (glTF) expect pictures the other way up: `flipY` false. */
+function buildBarkMaterial(flipY = true): THREE.Material {
+  return swayMaterial({ map: gradedTexture(NATURE + 'Bark_NormalTree.png', 'bark', flipY), ...TREE_SWAY });
+}
+
+function buildLeafMaterial(file: string, flipY = true): THREE.Material {
+  return swayMaterial({ map: gradedTexture(NATURE + file, 'leaf', flipY), ...TREE_SWAY });
 }
 
 /** Push each corner in or out by a repeatable amount. Corners that share a spot
@@ -143,11 +256,28 @@ function roughen(geoIn: THREE.BufferGeometry, amount: number): THREE.BufferGeome
 }
 
 function buildRockGeometry(): THREE.BufferGeometry {
-  const base = roughen(new THREE.IcosahedronGeometry(1, 1), 0.22).scale(1, 0.72, 1.15);
-  return colorize(base, new THREE.Color(0xb9b3a6));
+  let geo: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, 2);
+  geo.deleteAttribute('normal');
+  geo.deleteAttribute('uv');
+  geo = mergeVertices(geo);
+  // Lumpy but smooth: a few overlapping waves instead of per-corner noise.
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const n = 0.5 * Math.sin(v.x * 2.3 + v.y * 1.1 + 0.4) + 0.3 * Math.sin(v.z * 3.7 - v.x * 1.9) + 0.2 * Math.sin(v.y * 5.3 + v.z * 4.1 + 1.3);
+    v.multiplyScalar(1 + n * 0.2);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  geo.scale(1, 0.72, 1.15);
+  geo.computeVertexNormals();
+  return colorize(geo, new THREE.Color(0xb9b3a6));
 }
 
-/** Rock texture projected from three sides so it does not stretch on steep faces. */
+/**
+ * Rock texture projected from three sides so it does not stretch on steep
+ * faces. Moss on the tops and damp earth at the foot tie it into the ground.
+ */
 function buildRockMaterial(): MeshStandardNodeMaterial {
   const t = new THREE.TextureLoader().load('/assets/textures/ground/rock.jpg');
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -159,11 +289,15 @@ function buildRockMaterial(): MeshStandardNodeMaterial {
   const tri = texture(t, p.zy).rgb.mul(w.x)
     .add(texture(t, p.xz).rgb.mul(w.y))
     .add(texture(t, p.xy).rgb.mul(w.z));
-  const mat = new MeshStandardNodeMaterial({ roughness: 1, metalness: 0, flatShading: true });
+  const mat = new MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
   // Drop the green of the photo: keep only its light and dark, then tint warm grey.
   const grey = dot(tri, vec3(0.3, 0.59, 0.11)).mul(2.4);
-  const stone = vec3(grey.add(0.12)).mul(vec3(1.08, 1.0, 0.9));
-  mat.colorNode = mix(stone, stone.mul(attribute('color', 'vec3')), 0.5);
+  const stone = vec3(grey.mul(0.85).add(0.08)).mul(vec3(1.1, 1.0, 0.86));
+  const base = mix(stone, stone.mul(attribute('color', 'vec3')), 0.5);
+  const moss = smoothstep(0.55, 0.85, normalWorld.y).mul(smoothstep(0.35, 0.65, grey)).mul(0.7);
+  const mossy = mix(base, vec3(0.2, 0.24, 0.1).mul(grey.add(0.4)), moss);
+  const foot = smoothstep(-0.05, 0.3, attribute('position', 'vec3').y);
+  mat.colorNode = mix(vec3(0.16, 0.12, 0.08).mul(grey.add(0.5)), mossy, foot.mul(0.75).add(0.25));
   return mat;
 }
 
@@ -175,10 +309,10 @@ function buildBushGeometry(): THREE.BufferGeometry {
   const lump = (r: number, x: number, y: number, z: number, c: number) =>
     shade(colorize(roughen(new THREE.IcosahedronGeometry(r, 0).scale(1, 0.8, 1).translate(x, y, z), 0.3), new THREE.Color(c)), 0.55, 0.9);
   const core = mergeGeometries([
-    lump(0.3, 0, 0.42, 0, 0x4a7a32),
-    lump(0.22, 0.2, 0.36, 0.08, 0x557f36),
-    lump(0.2, -0.18, 0.34, 0.06, 0x46722e),
-    lump(0.2, 0.03, 0.36, -0.2, 0x4f7c34),
+    lump(0.3, 0, 0.42, 0, 0x4f5a34),
+    lump(0.22, 0.2, 0.36, 0.08, 0x56603a),
+    lump(0.2, -0.18, 0.34, 0.06, 0x4a5430),
+    lump(0.2, 0.03, 0.36, -0.2, 0x525c36),
   ]);
   return mergeGeometries([core, buildBushLeaves()], true);
 }
@@ -190,7 +324,7 @@ function buildBushLeaves(): THREE.BufferGeometry {
   const uv: number[] = [];
   const col: number[] = [];
   const center = new THREE.Vector3(0, 0.38, 0);
-  const tints = [new THREE.Color(1.35, 1.4, 1.05), new THREE.Color(1.15, 1.3, 0.95), new THREE.Color(1.5, 1.45, 0.95)];
+  const tints = [new THREE.Color(1.1, 1.1, 0.95), new THREE.Color(0.95, 1.0, 0.88), new THREE.Color(1.2, 1.15, 0.95)];
   const corners: Array<[number, number]> = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
@@ -223,9 +357,7 @@ function buildBushLeaves(): THREE.BufferGeometry {
 }
 
 function buildBushLeafMaterial(): THREE.Material {
-  const leaves = new THREE.TextureLoader().load('/assets/models/quaternius-nature/Leaves_NormalTree_C.png');
-  leaves.colorSpace = THREE.SRGBColorSpace;
-  return swayMaterial({ map: leaves, sway: 0.05, fade: [DRAW_DISTANCE, DRAW_DISTANCE + 20] });
+  return swayMaterial({ map: gradedTexture(NATURE + 'Leaves_NormalTree_C.png', 'leaf'), sway: 0.05, fade: [DRAW_DISTANCE, DRAW_DISTANCE + 20] });
 }
 
 export class Vegetation {
@@ -293,8 +425,9 @@ export class Vegetation {
     const pines = trees.filter((t) => !t.olive);
     const olives = trees.filter((t) => t.olive);
 
-    const pineSlot = this.buildTiles(pineGeo, mat, pines.map((t) => t.pos), true);
-    const oliveSlot = this.buildTiles(oliveGeo, mat, olives.map((t) => t.pos), true);
+    const barkMat = buildBarkMaterial();
+    const pineSlot = this.buildTiles(pineGeo, [barkMat, buildLeafMaterial('Leaf_Pine_C.png')], pines.map((t) => t.pos), true);
+    const oliveSlot = this.buildTiles(oliveGeo, [barkMat, buildLeafMaterial('Leaves_NormalTree_C.png')], olives.map((t) => t.pos), true);
     const rockSlot = this.buildTiles(rockGeo, buildRockMaterial(), rocks, true);
     const bushSlot = this.buildTiles(bushGeo, [mat, buildBushLeafMaterial()], bushes, false);
     this.cover = new GroundCover(seed, terrain, trees.map((t) => t.pos));
@@ -454,15 +587,26 @@ export class Vegetation {
         for (const name of Object.keys(g.attributes)) {
           if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
         }
+        const src = m.material as THREE.MeshStandardMaterial;
+        if (!src.name.startsWith('Bark')) {
+          // Leaf normals point out from the crown, like the far trees, so the underside is not black.
+          g.computeBoundingBox();
+          const c = g.boundingBox!.getCenter(new THREE.Vector3());
+          const p = g.attributes.position as THREE.BufferAttribute;
+          const nrm = g.attributes.normal as THREE.BufferAttribute;
+          const v = new THREE.Vector3();
+          for (let i = 0; i < p.count; i++) {
+            v.fromBufferAttribute(p, i).sub(c).normalize();
+            v.y += 0.35;
+            v.normalize();
+            nrm.setXYZ(i, v.x, v.y, v.z);
+          }
+        }
         geos.push(g);
-        const mat = (m.material as THREE.MeshStandardMaterial).clone();
-        mat.alphaTest = 0.4;
-        mat.side = THREE.DoubleSide;
-        mat.roughness = 1;
-        mat.metalness = 0;
-        // The bark photo is quite orange: pull it toward grey-brown.
-        if (mat.name.startsWith('Bark')) mat.color.setRGB(0.5, 0.5, 0.5);
-        mats.push(mat);
+        // Same graded bark and leaves as the far trees, so the swap does not show.
+        if (src.name.startsWith('Bark')) mats.push(buildBarkMaterial(false));
+        else if (src.name === 'Leaves_Pine') mats.push(buildLeafMaterial('Leaf_Pine_C.png', false));
+        else mats.push(buildLeafMaterial('Leaves_NormalTree_C.png', false));
       });
       return { geo: mergeGeometries(geos, true), mats };
     };
@@ -474,7 +618,8 @@ export class Vegetation {
       const mesh = new THREE.InstancedMesh(m.geo, m.mats, NEAR_MAX);
       mesh.count = 0;
       mesh.castShadow = true;
-      mesh.receiveShadow = true;
+      // Up close the crown shadows itself almost black; the far trees are soft enough not to.
+      mesh.receiveShadow = false;
       mesh.frustumCulled = false;
       this.group.add(mesh);
       this.near.push({ mesh, olive: m.olive, current: [] });

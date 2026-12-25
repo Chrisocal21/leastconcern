@@ -243,3 +243,17 @@ The Forge has not run the game or any of the parts.
 - Images: docs/art-reference/land/plants-before-after.png and plants-closeups.png.
 - Speed: 12.8 ms to 14.1 ms per frame at the lake view on this PC. Not yet measured on the laptop. If it is slow, lower GRASS_CLUMP_TRIES or the grass fade distance in groundCover.ts first.
 - Next: Chris to pick the next pass (stumps and logs, water and beach, or dirt paths).
+
+## Dec 25, 2026: props matched to the ground
+
+- Chris said trees, rocks and shrubs looked "super off" next to the realistic ground. Cause: far trees (beyond 28 m) were flat-shaded cones and blobs, rocks were faceted, and bush and fern greens were bright cartoon colours.
+- Far trees (game/src/world/vegetation.ts): pines and olives are now a bark trunk plus leaf cards using the Quaternius bark and leaf pictures. Same spots, same chopping.
+- Near trees: use the same bark and leaf pictures as the far ones, so the swap at 28 m is hard to see. Leaf lighting fixed so crowns are not black from below, and near trees no longer shade themselves.
+- Pictures are toned down once when they load (less saturated, warmer) instead of in the shader. New helper gradedTexture in game/src/world/groundCover.ts.
+- Rocks: smooth round shapes, warmer and darker stone, moss on the tops, dark earth at the foot.
+- Bushes and ferns: greens toned down to olive to match the dry ground.
+- Broke and fixed: the first try toned the pictures in the shader. Bark and leaves then had different shader setups on one tree mesh, and the WebGPU shadow pass rebuilt them twice every frame. That gave GPU errors and very slow frames. Rule now: every material on one mesh must be built the same way.
+- No new downloads, so nothing new for CREDITS.md.
+- Image: docs/art-reference/land/props-before-after.png (before left, after right).
+- Speed: no GPU errors. Not measured on the laptop; this PC was too busy for a fair number.
+- Next: Chris to pick the next pass (stumps and logs, water and beach, or dirt paths).

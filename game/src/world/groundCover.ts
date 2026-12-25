@@ -40,6 +40,59 @@ interface CoverMesh {
 }
 
 /**
+ * A picture graded to the island's palette, once, when it loads: leaves lose
+ * their cartoon green and warm toward the dry olive ground; bark loses its
+ * orange. Every leaf and bark picture on the island goes through this. Done
+ * on the image (not in the shader) so bark and leaf materials stay the same
+ * shape, which lets one mesh carry both without the shadow pass rebuilding.
+ */
+const graded = new Map<string, { textures: THREE.Texture[]; image?: HTMLCanvasElement }>();
+export function gradedTexture(url: string, kind: 'leaf' | 'bark', flipY = true): THREE.Texture {
+  let entry = graded.get(url);
+  const tex = new THREE.Texture();
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  tex.flipY = flipY;
+  if (entry) {
+    const same = entry.textures.find((t) => t.flipY === flipY);
+    if (same) return same;
+    entry.textures.push(tex);
+    if (entry.image) {
+      tex.image = entry.image;
+      tex.needsUpdate = true;
+    }
+    return tex;
+  }
+  entry = { textures: [tex] };
+  graded.set(url, entry);
+  const e = entry;
+  const [sat, mr, mg, mb] = kind === 'leaf' ? [0.55, 1.04, 1.0, 0.9] : [0.5, 0.8, 0.76, 0.72];
+  new THREE.ImageLoader().load(url, (img) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const p = data.data;
+    for (let i = 0; i < p.length; i += 4) {
+      const l = 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2];
+      p[i] = (l + (p[i] - l) * sat) * mr;
+      p[i + 1] = (l + (p[i + 1] - l) * sat) * mg;
+      p[i + 2] = (l + (p[i + 2] - l) * sat) * mb;
+    }
+    ctx.putImageData(data, 0, 0);
+    e.image = canvas;
+    for (const t of e.textures) {
+      t.image = canvas;
+      t.needsUpdate = true;
+    }
+  });
+  return tex;
+}
+
+/**
  * Plant material: a slow wind sway that grows with height above the root, and
  * the plant sinks into the ground as it nears the edge of its draw distance.
  */
@@ -252,9 +305,7 @@ export class GroundCover {
     });
     const fernGeo = buildFern(geoRand);
 
-    const loader = new THREE.TextureLoader();
-    const frond = loader.load('/assets/models/quaternius-nature/Leaf_Pine_C.png');
-    frond.colorSpace = THREE.SRGBColorSpace;
+    const frond = gradedTexture('/assets/models/quaternius-nature/Leaf_Pine_C.png', 'leaf');
 
     this.addLayer(grassGeo, swayMaterial({ sway: 0.35, fade: GRASS_FADE }), grass, GRASS_FADE[1], GRASS_TILE);
     this.addLayer(fernGeo, swayMaterial({ map: frond, sway: 0.18, fade: FERN_FADE }), ferns, FERN_FADE[1], TILE);
