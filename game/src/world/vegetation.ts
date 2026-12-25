@@ -8,13 +8,13 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { attribute, bumpMap, dot, float, mix, normalWorld, positionWorld, smoothstep, texture, vec3 } from 'three/tsl';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { mulberry32 } from './rng';
 import type { Terrain } from './terrain';
 import { GroundCover, gradedTexture, swayMaterial } from './groundCover';
+import { TREE_TEXTURES, TREE_VARIANTS, buildOlive, buildPine } from './trees';
 
 export type WorldObjectKind = 'tree' | 'rock' | 'bush' | 'junk';
 
@@ -66,10 +66,12 @@ const TILE_SIZE = 80;
 /** The fog is solid at 420 m, so anything farther is invisible: do not draw it. */
 const DRAW_DISTANCE = 430;
 const ISLAND_SCATTER_RADIUS = 270;
-/** Trees closer than this show the detailed model; farther ones show the simple tree. */
-const NEAR_DISTANCE = 28;
-/** Most detailed trees shown at once, per type (keeps the triangle count bounded). */
-const NEAR_MAX = 10;
+/** Trees are drawn in bigger tiles: fewer draw calls for the many tree shapes. */
+const TREE_TILE_SIZE = 120;
+/** Trees closer than this show the detailed shape; farther ones show the simple one. */
+const NEAR_DISTANCE = 34;
+/** Most detailed trees shown at once, per shape (keeps the triangle count bounded). */
+const NEAR_MAX = 12;
 
 function colorize(geoIn: THREE.BufferGeometry, color: THREE.Color): THREE.BufferGeometry {
   // mergeGeometries refuses to mix indexed (cylinder/cone) with non-indexed
@@ -99,143 +101,28 @@ function shade(geo: THREE.BufferGeometry, lo: number, hi: number): THREE.BufferG
   return geo;
 }
 
-/**
- * Flat picture cards (leaves, branches), all in one geometry. Each card is a
- * quad from `base` along `along` (picture bottom to top) and across `side`.
- * Normals point away from a centre, so a crown lights like one soft shape.
- */
-class Cards {
-  pos: number[] = [];
-  nor: number[] = [];
-  uv: number[] = [];
-  col: number[] = [];
-  private v = new THREE.Vector3();
-  private n = new THREE.Vector3();
-
-  add(base: THREE.Vector3, along: THREE.Vector3, side: THREE.Vector3, center: THREE.Vector3, shadeAt: (y: number, t: number) => number, tint: THREE.Color): void {
-    const corners: Array<[number, number]> = [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 0], [0.5, 1], [-0.5, 1]];
-    for (const [s, t] of corners) {
-      this.v.copy(base).addScaledVector(side, s).addScaledVector(along, t);
-      this.pos.push(this.v.x, Math.max(this.v.y, 0.02), this.v.z);
-      this.n.copy(this.v).sub(center).normalize();
-      this.n.y += 0.35;
-      this.n.normalize();
-      this.nor.push(this.n.x, this.n.y, this.n.z);
-      this.uv.push(s + 0.5, t);
-      const k = shadeAt(this.v.y, t);
-      this.col.push(tint.r * k, tint.g * k, tint.b * k);
-    }
-  }
-
-  build(): THREE.BufferGeometry {
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    geo.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    return geo;
-  }
-}
-
-/** A tapered bark cylinder with the bark picture wrapped round it, darker at the foot. */
-function barkPart(rTop: number, rBottom: number, h: number, wraps: number): THREE.BufferGeometry {
-  const cyl = new THREE.CylinderGeometry(rTop, rBottom, h, 7, 1, true).translate(0, h / 2, 0);
-  const uv = cyl.attributes.uv as THREE.BufferAttribute;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * wraps, uv.getY(i) * h * 0.5);
-  return shade(colorize(cyl, new THREE.Color(1, 1, 1)), 0.55, 1.0);
-}
-
-/**
- * Pine tree, the far stand-in for the detailed pine model: a bark trunk and
- * whorls of drooping branch cards that get shorter toward the top. Groups:
- * bark, then needles.
- */
-function buildPineGeometry(): THREE.BufferGeometry {
-  const rand = mulberry32(0x9e1);
-  const trunk = barkPart(0.12, 0.34, 8.2, 2);
-  const cards = new Cards();
-  const center = new THREE.Vector3(0, 4.6, 0);
-  const tints = [new THREE.Color(1.05, 1.05, 0.95), new THREE.Color(0.95, 1.0, 0.9), new THREE.Color(1.15, 1.1, 0.95)];
-  const shadeAt = (y: number, t: number) => 0.45 + 0.35 * t + 0.35 * Math.min(1, y / 8.5);
-  const whorls = 7;
-  for (let w = 0; w < whorls; w++) {
-    const f = w / (whorls - 1);
-    const y = 1.7 + f * 6.0;
-    const len = 3.4 * (1 - f) + 0.9;
-    const count = Math.round(7 - f * 3);
-    for (let c = 0; c < count; c++) {
-      const a = ((c + rand() * 0.6) / count) * Math.PI * 2 + w * 0.9;
-      const droop = 0.25 + rand() * 0.3 + (1 - f) * 0.15;
-      const dir = new THREE.Vector3(Math.cos(a) * Math.cos(droop), -Math.sin(droop) + 0.15, Math.sin(a) * Math.cos(droop));
-      const along = dir.clone().multiplyScalar(len * (0.85 + rand() * 0.3));
-      // Tilt the card round its own branch, so it is seen from below and from the side.
-      const flat = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
-      const roll = (rand() - 0.5) * 1.2;
-      const side = flat.applyAxisAngle(dir, roll).multiplyScalar(len * 0.8);
-      cards.add(new THREE.Vector3(0, y + rand() * 0.4, 0).addScaledVector(dir, -0.15), along, side, center, shadeAt, tints[c % 3]);
-    }
-  }
-  // The tip: two upright crossed cards.
-  for (const a of [0, Math.PI / 2]) {
-    cards.add(new THREE.Vector3(0, 7.2, 0), new THREE.Vector3(0, 1.6, 0), new THREE.Vector3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(1.1), center, shadeAt, tints[2]);
-  }
-  return mergeGeometries([trunk, cards.build()], true)!;
-}
-
-/**
- * Olive tree, the far stand-in for the detailed leafy model: a short trunk,
- * three limbs, and a crown of leaf cards round three clumps. Groups: bark,
- * then leaves.
- */
-function buildOliveGeometry(): THREE.BufferGeometry {
-  const rand = mulberry32(0x011e);
-  const parts = [barkPart(0.2, 0.38, 3.2, 2)];
-  const clumps = [
-    { c: new THREE.Vector3(0, 4.6, 0), r: 1.7 },
-    { c: new THREE.Vector3(1.1, 4.1, 0.6), r: 1.25 },
-    { c: new THREE.Vector3(-1.0, 4.0, -0.7), r: 1.2 },
-  ];
-  const fork = new THREE.Vector3(0, 2.6, 0);
-  for (const { c } of clumps.slice(1)) {
-    const reach = c.clone().sub(fork);
-    const limb = barkPart(0.07, 0.15, reach.length() * 0.8, 1);
-    limb.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), reach.normalize()));
-    parts.push(limb.translate(fork.x, fork.y, fork.z));
-  }
-  const cards = new Cards();
-  const center = new THREE.Vector3(0, 4.3, 0);
-  const tints = [new THREE.Color(1.0, 1.0, 0.9), new THREE.Color(0.9, 0.95, 0.85), new THREE.Color(1.1, 1.05, 0.9)];
-  const shadeAt = (y: number) => 0.4 + 0.65 * THREE.MathUtils.clamp((y - 2.6) / 3.6, 0, 1);
-  const q = new THREE.Quaternion();
-  const e = new THREE.Euler();
-  for (const { c, r } of clumps) {
-    const n = Math.round(26 * r * r);
-    for (let i = 0; i < n; i++) {
-      const dir = new THREE.Vector3(rand() * 2 - 1, rand() * 1.4 - 0.5, rand() * 2 - 1).normalize();
-      const at = dir.clone().multiplyScalar(r * (0.45 + rand() * 0.5)).multiply(new THREE.Vector3(1, 0.75, 1)).add(c);
-      const size = 0.9 + rand() * 0.5;
-      q.setFromEuler(e.set(rand() * Math.PI, rand() * Math.PI * 2, rand() * Math.PI));
-      const along = new THREE.Vector3(0, size, 0).applyQuaternion(q);
-      const side = new THREE.Vector3(size, 0, 0).applyQuaternion(q);
-      cards.add(at.addScaledVector(along, -0.5), along, side, center, shadeAt, tints[i % 3]);
-    }
-  }
-  const bark = mergeGeometries(parts)!;
-  return mergeGeometries([bark, cards.build()], true)!;
-}
-
 const NATURE = '/assets/models/quaternius-nature/';
 /** Tree sway and fade. Bark and leaves use the same values, so the two materials match in the shadow pass. */
 const TREE_SWAY = { sway: 0.002, fade: [DRAW_DISTANCE, DRAW_DISTANCE + 20] as [number, number] };
 
-/** Bark: the same graded bark picture as the detailed models, swaying with the crown.
- *  The detailed models (glTF) expect pictures the other way up: `flipY` false. */
-function buildBarkMaterial(flipY = true): THREE.Material {
-  return swayMaterial({ map: gradedTexture(NATURE + 'Bark_NormalTree.png', 'bark', flipY), ...TREE_SWAY });
+/** Photo bark and photo leaves for one species, graded to the island palette. */
+function buildTreeMaterials(olive: boolean): THREE.Material[] {
+  const [bark, leaves] = olive ? ['olive_bark.jpg', 'olive_cluster.png'] : ['pine_bark.jpg', 'pine_bough.png'];
+  return [
+    swayMaterial({ map: gradedTexture(TREE_TEXTURES + bark, 'bark'), ...TREE_SWAY }),
+    swayMaterial({ map: gradedTexture(TREE_TEXTURES + leaves, 'leaf'), ...TREE_SWAY }),
+  ];
 }
 
-function buildLeafMaterial(file: string, flipY = true): THREE.Material {
-  return swayMaterial({ map: gradedTexture(NATURE + file, 'leaf', flipY), ...TREE_SWAY });
+/** A small, repeatable colour shift per tree (from its spot, no random number), so a stand is not all one green. */
+function treeTint(pos: THREE.Vector3, out: THREE.Color): THREE.Color {
+  const h = (k: number) => {
+    const v = Math.sin(pos.x * 12.9898 + pos.z * 78.233 + k) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const light = 0.9 + h(1) * 0.18;
+  const warm = (h(2) - 0.5) * 0.1;
+  return out.setRGB(light * (1 + warm), light, light * (1 - warm * 1.5));
 }
 
 /** Push each corner in or out by a repeatable amount. Corners that share a spot
@@ -419,12 +306,13 @@ export class Vegetation {
   private meshes: THREE.InstancedMesh[] = [];
   private zeroMatrix = new THREE.Matrix4().makeScale(0, 0, 0);
   private handleToId = new Map<number, string>();
-  private treeRecords: Array<{ obj: WorldObject; olive: boolean }> = [];
-  private near: Array<{ mesh: THREE.InstancedMesh; olive: boolean; current: WorldObject[] }> = [];
+  private treeRecords: Array<{ obj: WorldObject; olive: boolean; variant: number }> = [];
+  private near: Array<{ mesh: THREE.InstancedMesh; olive: boolean; variant: number; current: WorldObject[] }> = [];
   private nearDirty = true;
   private lastNearX = 1e9;
   private lastNearZ = 1e9;
   private cover: GroundCover;
+  private tint = new THREE.Color();
 
   constructor(
     seed: number,
@@ -435,8 +323,6 @@ export class Vegetation {
     const rand = mulberry32(seed ^ 0x7ee5);
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
 
-    const pineGeo = buildPineGeometry();
-    const oliveGeo = buildOliveGeometry();
     const rockGeos = Array.from({ length: ROCK_SHAPES }, (_, k) => buildRockGeometry(k));
     const bushGeo = buildBushGeometry();
 
@@ -477,9 +363,24 @@ export class Vegetation {
     const pines = trees.filter((t) => !t.olive);
     const olives = trees.filter((t) => t.olive);
 
-    const barkMat = buildBarkMaterial();
-    const pineSlot = this.buildTiles(pineGeo, [barkMat, buildLeafMaterial('Leaf_Pine_C.png')], pines.map((t) => t.pos), true);
-    const oliveSlot = this.buildTiles(oliveGeo, [barkMat, buildLeafMaterial('Leaves_NormalTree_C.png')], olives.map((t) => t.pos), true);
+    // Shape picked by place in the list, so no random number is used and nothing else moves.
+    const treeSlots = [pines, olives].map((list, listIndex) => {
+      const olive = listIndex === 1;
+      const mats = buildTreeMaterials(olive);
+      return Array.from({ length: TREE_VARIANTS }, (_, v) => {
+        const build = olive ? buildOlive : buildPine;
+        const near = new THREE.InstancedMesh(build(v, 'near'), mats, NEAR_MAX);
+        near.count = 0;
+        near.castShadow = true;
+        // Up close the crown shadows itself almost black; the far trees are soft enough not to.
+        near.receiveShadow = false;
+        near.frustumCulled = false;
+        for (let i = 0; i < NEAR_MAX; i++) near.setColorAt(i, new THREE.Color(1, 1, 1));
+        this.group.add(near);
+        this.near.push({ mesh: near, olive, variant: v, current: [] });
+        return this.buildTiles(build(v, 'far'), mats, list.filter((_, i) => i % TREE_VARIANTS === v).map((t) => t.pos), true, TREE_TILE_SIZE);
+      });
+    });
     // Shape picked by placement order, so no random number is used and nothing else moves.
     const rockMat = buildRockMaterial();
     const rockSlots = rockGeos.map((g, k) => this.buildTiles(g, rockMat, rocks.filter((_, i) => i % ROCK_SHAPES === k), true));
@@ -517,21 +418,23 @@ export class Vegetation {
 
     // IDs are assigned in deterministic placement order.
     let treeId = 0;
+    const tint = new THREE.Color();
     for (const [listIndex, list] of [pines, olives].entries()) {
-      const slotFor = listIndex === 0 ? pineSlot : oliveSlot;
-      list.forEach((t) => {
+      list.forEach((t, i) => {
         const scale = 0.8 + rand() * 0.6;
         const rotY = rand() * Math.PI * 2;
         const id = `tree_${String(treeId++).padStart(4, '0')}`;
-        const slot = slotFor(t.pos);
+        const variant = i % TREE_VARIANTS;
+        const slot = treeSlots[listIndex][variant](t.pos);
         this.setInstance(slot.mesh, slot.instanceIndex, t.pos, rotY, scale);
+        slot.mesh.setColorAt(slot.instanceIndex, treeTint(t.pos, tint));
         const treeObj: WorldObject = {
           id, kind: 'tree', position: t.pos, rotationY: rotY, scale,
           meshIndex: slot.meshIndex, instanceIndex: slot.instanceIndex,
           colliderHandle: this.createTrunkCollider(t.pos, scale), removed: false,
         };
         this.register(treeObj);
-        this.treeRecords.push({ obj: treeObj, olive: t.olive });
+        this.treeRecords.push({ obj: treeObj, olive: t.olive, variant });
       });
     }
     rocks.forEach((pos, i) => {
@@ -595,7 +498,7 @@ export class Vegetation {
     for (const n of this.near) {
       const candidates: Array<{ obj: WorldObject; d: number }> = [];
       for (const r of this.treeRecords) {
-        if (r.olive !== n.olive || r.obj.removed) continue;
+        if (r.olive !== n.olive || r.variant !== n.variant || r.obj.removed) continue;
         const d = Math.hypot(r.obj.position.x - px, r.obj.position.z - pz);
         if (d < NEAR_DISTANCE) candidates.push({ obj: r.obj, d });
       }
@@ -611,6 +514,7 @@ export class Vegetation {
       }
       chosen.forEach((o, i) => {
         this.setInstance(n.mesh, i, o.position, o.rotationY, o.scale);
+        n.mesh.setColorAt(i, treeTint(o.position, this.tint));
         const far = this.meshes[o.meshIndex];
         far.setMatrixAt(o.instanceIndex, this.zeroMatrix);
         touched.add(o.meshIndex);
@@ -618,67 +522,9 @@ export class Vegetation {
       for (const idx of touched) this.meshes[idx].instanceMatrix.needsUpdate = true;
       n.mesh.count = chosen.length;
       n.mesh.instanceMatrix.needsUpdate = true;
+      if (n.mesh.instanceColor) n.mesh.instanceColor.needsUpdate = true;
       n.current = chosen;
     }
-  }
-
-  /**
-   * Add detailed tree models for trees near the player. Loads in the
-   * background: until it finishes (or if it fails) the simple trees are used.
-   */
-  async upgradeTrees(): Promise<void> {
-    const loader = new GLTFLoader();
-    const base = '/assets/models/quaternius-nature/';
-    const load = async (file: string) => {
-      const gltf = await loader.loadAsync(base + file);
-      gltf.scene.updateMatrixWorld(true);
-      const geos: THREE.BufferGeometry[] = [];
-      const mats: THREE.Material[] = [];
-      gltf.scene.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (!m.isMesh) return;
-        const g = m.geometry.clone().applyMatrix4(m.matrixWorld);
-        for (const name of Object.keys(g.attributes)) {
-          if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
-        }
-        const src = m.material as THREE.MeshStandardMaterial;
-        if (!src.name.startsWith('Bark')) {
-          // Leaf normals point out from the crown, like the far trees, so the underside is not black.
-          g.computeBoundingBox();
-          const c = g.boundingBox!.getCenter(new THREE.Vector3());
-          const p = g.attributes.position as THREE.BufferAttribute;
-          const nrm = g.attributes.normal as THREE.BufferAttribute;
-          const v = new THREE.Vector3();
-          for (let i = 0; i < p.count; i++) {
-            v.fromBufferAttribute(p, i).sub(c).normalize();
-            v.y += 0.35;
-            v.normalize();
-            nrm.setXYZ(i, v.x, v.y, v.z);
-          }
-        }
-        geos.push(g);
-        // Same graded bark and leaves as the far trees, so the swap does not show.
-        if (src.name.startsWith('Bark')) mats.push(buildBarkMaterial(false));
-        else if (src.name === 'Leaves_Pine') mats.push(buildLeafMaterial('Leaf_Pine_C.png', false));
-        else mats.push(buildLeafMaterial('Leaves_NormalTree_C.png', false));
-      });
-      return { geo: mergeGeometries(geos, true), mats };
-    };
-    const models = [
-      { olive: false, ...(await load('Pine_5.gltf')) },
-      { olive: true, ...(await load('CommonTree_5.gltf')) },
-    ];
-    for (const m of models) {
-      const mesh = new THREE.InstancedMesh(m.geo, m.mats, NEAR_MAX);
-      mesh.count = 0;
-      mesh.castShadow = true;
-      // Up close the crown shadows itself almost black; the far trees are soft enough not to.
-      mesh.receiveShadow = false;
-      mesh.frustumCulled = false;
-      this.group.add(mesh);
-      this.near.push({ mesh, olive: m.olive, current: [] });
-    }
-    this.nearDirty = true;
   }
 
   /**
@@ -725,8 +571,9 @@ export class Vegetation {
     mat: THREE.Material | THREE.Material[],
     positions: THREE.Vector3[],
     castShadow: boolean,
+    tileSize = TILE_SIZE,
   ): (pos: THREE.Vector3) => { mesh: THREE.InstancedMesh; meshIndex: number; instanceIndex: number } {
-    const keyOf = (p: THREE.Vector3) => `${Math.floor(p.x / TILE_SIZE)},${Math.floor(p.z / TILE_SIZE)}`;
+    const keyOf = (p: THREE.Vector3) => `${Math.floor(p.x / tileSize)},${Math.floor(p.z / tileSize)}`;
     const counts = new Map<string, number>();
     for (const p of positions) counts.set(keyOf(p), (counts.get(keyOf(p)) ?? 0) + 1);
     const tiles = new Map<string, { mesh: THREE.InstancedMesh; meshIndex: number; next: number }>();

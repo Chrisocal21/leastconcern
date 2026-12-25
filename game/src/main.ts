@@ -98,8 +98,6 @@ async function main(): Promise<void> {
 
   const vegetation = new Vegetation(state.seed, terrain, rapier, physicsWorld);
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__veg = vegetation;
-  // Detailed tree models load in the background; simple trees show until then.
-  vegetation.upgradeTrees().catch((e) => console.warn("Tree models failed to load, keeping simple trees", e));
   scene.add(vegetation.group);
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__vegetation = vegetation;
   vegetation.applyRemovedIds(state.world.removedObjectIds);
