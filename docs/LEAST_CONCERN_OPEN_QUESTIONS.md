@@ -95,3 +95,4 @@ Built Dec 24 with a default: four rings (health, food, water, energy), number on
 - **Grass through floors (Dec 24):** new grass tufts can poke through player-built floors and foundations. Hide grass under buildings when they are placed, or leave it? Waiting for Chris.
 - **Plant density (Dec 24):** grass is patchy clumps, not a full lawn, to stay fast. More or less? Check on the laptop first.
 - **Tree leaf density (Dec 25):** far pines are a little thin and see-through at a distance. Add more leaf cards (costs speed) or leave it? Check on the laptop first.
+- **Rock detail (Dec 25):** rocks now have about four times the triangles. If the laptop slows down near rocky areas, lower the rock detail in vegetation.ts first.
