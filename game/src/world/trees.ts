@@ -69,6 +69,10 @@ interface TubeOptions {
   lightAt: number;
   /** Green moss on the north side near the ground. */
   moss?: boolean;
+  /** Filled with the first ring's points (for capping the end). */
+  firstRing?: THREE.Vector3[];
+  /** Filled with the last ring's points. */
+  lastRing?: THREE.Vector3[];
 }
 
 const MOSS = new THREE.Color(0.52, 0.6, 0.36);
@@ -110,6 +114,8 @@ export function tube(spine: THREE.Vector3[], radii: number[], o: TubeOptions): T
       dir.copy(nrm).multiplyScalar(Math.cos(th)).addScaledVector(bin, Math.sin(th));
       p.copy(spine[i]).addScaledVector(dir, radii[i] * lobe * knob);
       pos.push(p.x, p.y, p.z);
+      if (i === 0) o.firstRing?.push(p.clone());
+      if (i === n - 1) o.lastRing?.push(p.clone());
       nor.push(dir.x, dir.y, dir.z);
       uv.push((j / s) * o.wraps, run * vScale);
       const k = 0.5 + 0.5 * THREE.MathUtils.clamp(p.y / o.lightAt, 0, 1);
@@ -138,7 +144,7 @@ export function tube(spine: THREE.Vector3[], radii: number[], o: TubeOptions): T
 }
 
 /** A straight-ish branch from `a` toward `b`, sagging a little in the middle. */
-function branch(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, sag: number, lightAt: number): THREE.BufferGeometry {
+export function branch(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, sag: number, lightAt: number): THREE.BufferGeometry {
   const mid = a.clone().lerp(b, 0.5);
   mid.y -= sag;
   return tube([a, mid, b], [r0, (r0 + r1) / 2, r1], { sides: 4, wraps: 1, knobs: 0, lightAt });

@@ -5,3 +5,4 @@ pine_bough.png    composed from ambientCG LeafSet019   https://ambientcg.com/vie
 olive_cluster.png composed from ambientCG LeafSet022   https://ambientcg.com/view?id=LeafSet022
 pine_bark.jpg     Poly Haven pine_bark (diffuse, 1K)   https://polyhaven.com/a/pine_bark
 olive_bark.jpg    Poly Haven bark_willow_02 (diffuse)  https://polyhaven.com/a/bark_willow_02
+end_grain.jpg     drawn in code for Least Concern (no outside source), CC0

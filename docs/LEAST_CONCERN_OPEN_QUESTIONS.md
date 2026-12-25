@@ -91,7 +91,11 @@ Built Dec 24 with a default: four rings (health, food, water, energy), number on
 - **Old saves after the Dec 24 island reshape (coast, coves, lake):** bigger change than the hills. Saved buildings, player spot and removed trees or rocks may be in the wrong place. Simplest: start a new game. Waiting for Chris.
 - **Shore boulders:** scenery only for now. Should they be mineable for stone?
 - **Harbour mouth (north-west cove):** is it wide enough for boats later, once the fishing village is approved to build?
-- **Dirt paths (Dec 24):** ground texture step 2 is done without paths. Where should worn trails go (for example beach to lake, landing to the high ground)? Waiting for Chris.
+- **Dirt paths (Dec 24):** ground texture step 2 is done without paths. Where should worn trails go (for example beach to lake, landing to the high ground)? Answered Dec 25: trails built from the landing to the lake, summit and harbour cove.
+- **Trail ends (Dec 25):** the trails lead to the lake, the summit and the harbour cove, but nothing is there yet. What goes at each end (a lookout, a fishing spot, the village)? Buildings wait for approval or Phase 6.
+- **Trail names and signs (Dec 25):** posts are plain with a faded red band, no words. Should trails have names or signposts? Needs approved story text.
+- **Stumps and logs (Dec 25):** scenery only. Should old logs and stumps give wood when chopped? Should chopped-tree stumps ever rot away?
+- **Trails and dead wood speed (Dec 25):** about 0.2 s more load time and a few more draw calls. Check on the laptop.
 - **Grass through floors (Dec 24):** new grass tufts can poke through player-built floors and foundations. Hide grass under buildings when they are placed, or leave it? Waiting for Chris.
 - **Plant density (Dec 24):** grass is patchy clumps, not a full lawn, to stay fast. More or less? Check on the laptop first.
 - **Tree leaf density (Dec 25):** far pines are a little thin and see-through at a distance. Add more leaf cards (costs speed) or leave it? Check on the laptop first.

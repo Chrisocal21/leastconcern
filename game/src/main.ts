@@ -27,6 +27,8 @@ import { TorchSystem } from './player/torch';
 import { Journal } from './ui/journal';
 import { Tutorial } from './ui/tutorial';
 import { Landing } from './world/landing';
+import { Trails } from './world/trails';
+import { Deadwood } from './world/deadwood';
 import { STAGES, BOAT_WAIT_SECONDS, boatMoment, boatWatchOpen, navGoal } from './survival/story';
 import { StatsSystem } from './survival/stats';
 import { Structures } from './building/structures';
@@ -106,6 +108,17 @@ async function main(): Promise<void> {
   vegetation.clearAround(landing.group.position.x, landing.group.position.z, 7);
   vegetation.clearAround(landing.center.x, landing.center.z, 4);
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__landing = landing;
+  const buildStart = performance.now();
+  const trails = new Trails(state.seed, terrain, landing, vegetation, rapier, physicsWorld);
+  scene.add(trails.group);
+  vegetation.clearTrail((x, z) => terrain.trailAt(x, z) > 0.25, (x, z) => terrain.trailAt(x, z) > 0.45);
+  const deadwood = new Deadwood(state.seed, terrain, vegetation.treePositions(), rapier, physicsWorld);
+  scene.add(deadwood.group);
+  if (import.meta.env.DEV) {
+    console.info(`[world] trails + dead wood built in ${(performance.now() - buildStart).toFixed(0)} ms`);
+    (window as unknown as Record<string, unknown>).__trails = trails;
+    (window as unknown as Record<string, unknown>).__deadwood = deadwood;
+  }
   if (import.meta.env.DEV) setTimeout(() => ((window as unknown as Record<string, unknown>).__player = player), 0);
   bus.subscribe((action) => {
     if (action.type === 'REMOVE_WORLD_OBJECT') vegetation.removeObject(action.objectId);

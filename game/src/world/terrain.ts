@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
-import { attribute, mix, positionWorld, texture, vec2, vec3, clamp, float, sin, abs, time, dot, max } from 'three/tsl';
+import { attribute, mix, positionWorld, texture, vec2, vec3, clamp, float, sin, abs, time, dot, max, smoothstep as smooth } from 'three/tsl';
 import { SimplexNoise2D } from './noise';
 import { mulberry32 } from './rng';
 
@@ -22,7 +22,7 @@ const ISLAND_RADIUS = ISLAND_SIZE / 2;
  * centre distance as a fraction of the island radius, size in metres, and
  * sea floor depth. Space only: nothing is built in them yet.
  */
-const COVES = [
+export const COVES = [
   { angle: 0.55, dist: 0.8, radius: 62, floor: -3 }, // wide sheltered bay by the jetty: room for the resort (Phase 6)
   { angle: 3.75, dist: 0.7, radius: 46, floor: -4.5 }, // deep harbour on the far side: the old cannery and fishing village dock
   { angle: 1.85, dist: 0.8, radius: 28, floor: -2.5 },
@@ -44,8 +44,11 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/** Trail mask: one byte per texel over the whole island, painted by Trails. */
+export const TRAIL_MASK_SIZE = 1024;
+
 /** Real ground textures (Poly Haven, CC0), blended per vertex by height and slope. */
-function buildGroundMaterial(): MeshStandardNodeMaterial {
+function buildGroundMaterial(trailMap: THREE.Texture): MeshStandardNodeMaterial {
   const loader = new THREE.TextureLoader();
   const load = (name: string) => {
     const t = loader.load(`/assets/textures/ground/${name}.jpg`);
@@ -106,7 +109,16 @@ function buildGroundMaterial(): MeshStandardNodeMaterial {
   const macro = attribute('color', 'vec3').mul(2.0);
 
   const mat = new MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
-  const land = mix(blend, blend.mul(macro), 0.55);
+  const ground = mix(blend, blend.mul(macro), 0.55);
+  // Trails: packed dirt, a little paler down the middle where feet wear it
+  // smooth. The edge is ragged: bright grass bits poke into the dirt.
+  const trail = texture(trailMap, positionWorld.xz.div(ISLAND_SIZE).add(0.5)).r;
+  const raw = mix(sandTex.mul(vec3(0.88, 0.82, 0.72)), texture(dirt, uv.mul(1.7)).rgb.mul(vec3(1.2, 1.12, 1.0)), 0.5);
+  // Dusty and a little grey, so it reads as bare earth and not orange clay.
+  const packed = raw.mul(0.65).add(dot(raw, luma).mul(0.35)).mul(1.12);
+  const worn = packed.mul(mix(float(0.92), float(1.08), smooth(0.75, 1.0, trail)));
+  const trailW = smooth(0.3, 0.6, trail.add(dot(blend, luma).sub(0.4).mul(0.45)));
+  const land = mix(ground, worn.mul(mix(vec3(1), macro, 0.2)), trailW);
   // Under the sea the ground fades from pale shallows to deep blue, so the far
   // edge of the ground mesh blends into the water instead of showing as a grey shape.
   const y = positionWorld.y;
@@ -128,6 +140,8 @@ export class Terrain {
   readonly lakeRadius = 32;
   /** Water surface height of the lake. */
   readonly lakeLevel = 0.9;
+  /** Where the trails run (0 to 1), painted by Trails after the world is placed. */
+  readonly trailMap: THREE.DataTexture;
 
   private noise: SimplexNoise2D;
   private detailNoise: SimplexNoise2D;
@@ -142,7 +156,28 @@ export class Terrain {
     const lakeDist = ISLAND_RADIUS * (0.3 + rand() * 0.15);
     this.lakeCenter = new THREE.Vector2(Math.cos(lakeAngle) * lakeDist, Math.sin(lakeAngle) * lakeDist);
 
+    const n = TRAIL_MASK_SIZE;
+    this.trailMap = new THREE.DataTexture(new Uint8Array(n * n), n, n, THREE.RedFormat, THREE.UnsignedByteType);
+    this.trailMap.magFilter = this.trailMap.minFilter = THREE.LinearFilter;
+    this.trailMap.needsUpdate = true;
+
     this.mesh = this.buildMesh();
+  }
+
+  /** How much trail is at (x, z), 0 to 1. */
+  trailAt(x: number, z: number): number {
+    const n = TRAIL_MASK_SIZE;
+    const data = this.trailMap.image.data as Uint8Array;
+    const fx = THREE.MathUtils.clamp((x / ISLAND_SIZE + 0.5) * n - 0.5, 0, n - 1.001);
+    const fz = THREE.MathUtils.clamp((z / ISLAND_SIZE + 0.5) * n - 0.5, 0, n - 1.001);
+    const ix = Math.floor(fx);
+    const iz = Math.floor(fz);
+    const tx = fx - ix;
+    const tz = fz - iz;
+    const i = iz * n + ix;
+    const a = data[i] + (data[i + 1] - data[i]) * tx;
+    const b = data[i + n] + (data[i + n + 1] - data[i + n]) * tx;
+    return (a + (b - a) * tz) / 255;
   }
 
   /**
@@ -328,7 +363,7 @@ export class Terrain {
     geo.setAttribute('extra', new THREE.BufferAttribute(extra, 2));
     geo.computeVertexNormals();
 
-    const mat = buildGroundMaterial();
+    const mat = buildGroundMaterial(this.trailMap);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;
     mesh.name = 'terrain';

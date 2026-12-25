@@ -267,3 +267,17 @@ The Forge has not run the game or any of the parts.
 - Speed: rocks now have about four times the triangles (about 1,280 each). No GPU errors on this PC. Laptop still to check.
 - Image: docs/art-reference/land/rocks-before-after.png (Chris's screenshot left, new right).
 - Next: tidy the top-right How-to box.
+
+## Dec 25, 2026: How-to box, trees, trails, stumps and logs
+
+- How-to box: cleaner card that fits the HUD style (committed earlier today).
+- Trees (game/src/world/trees.ts): pines and olives are now built in code from photo bark and photo leaf cards (CC0, see CREDITS.md). Pines have 12 to 14 layers of drooping boughs and a small tuft at the top; olives have twisted trunks and leaf clusters.
+- Broke and fixed: the game crashed at sunrise after a night. The sun's shadow was switched off at night, which threw away the shadow picture while far objects still used it. Fix in game/src/core/daynight.ts: the sun keeps its shadow on (it is dark anyway).
+- Trails (new game/src/world/trails.ts): dirt footpaths found by a path-finder that avoids steep slopes, trees and rocks. Three trails: landing to the lake, lake to the summit, lake down to the harbour cove. Grass and bushes are cleared off them (they leave the map, so saves are not affected). Plain timber marker posts with a faded red band stand beside them; two bands at the ends and the lake junction.
+- Stumps and logs (new game/src/world/deadwood.ts): 140 old stumps with roots and broken tops, 70 fallen logs (two shapes, one snapped) lying along the slope, near the trees and kept off the trails. They block movement. Scenery only for now.
+- New behaviour: a chopped tree now leaves a fresh stump with a pale cut top. It goes away if the tree grows back.
+- New picture: end_grain.jpg (the cut rings) drawn in code for this game. Added to CREDITS.md.
+- Speed: trails and dead wood take about 0.2 s to build at load. About 56 fps in the test browser. Laptop still to check.
+- Not built (not approved): anything at the trail ends. The harbour end is just shore for now; the fishing village and resort buildings wait for approval or Phase 6.
+- Image: docs/art-reference/land/trails-and-deadwood.png.
+- Next: Chris to look at the trails in game and pick the next pass (water and beach, or more trails once the trail ends are decided).

@@ -34,6 +34,7 @@ Trees are built in code (`game/src/world/trees.ts`) from these CC0 pictures. Fil
 - `olive_cluster.png`: composed from LeafSet022 by ambientCG (ambientcg.com), CC0. https://ambientcg.com/view?id=LeafSet022
 - `pine_bark.jpg`: pine_bark (1K diffuse map, resaved) from Poly Haven (polyhaven.com), CC0. https://polyhaven.com/a/pine_bark
 - `olive_bark.jpg`: bark_willow_02 (1K diffuse map, resaved) from Poly Haven (polyhaven.com), CC0. https://polyhaven.com/a/bark_willow_02
+- `end_grain.jpg`: the cut rings on stumps and logs. Drawn in code for this game (no outside source), released as CC0 with the rest of the folder. Used by `game/src/world/deadwood.ts`.
 
 ## Leaf textures
 - Leaf pictures from the Stylized Nature MegaKit (Standard) by Quaternius, CC0 1.0. https://quaternius.com/packs/stylizednaturemegakit.html. Files in game/public/assets/models/quaternius-nature/. Used on bushes and ferns. (The pack's tree models were used for near trees until the code-built trees replaced them.)

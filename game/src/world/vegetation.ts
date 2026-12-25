@@ -15,6 +15,7 @@ import { mulberry32 } from './rng';
 import type { Terrain } from './terrain';
 import { GroundCover, gradedTexture, swayMaterial } from './groundCover';
 import { TREE_TEXTURES, TREE_VARIANTS, buildOlive, buildPine } from './trees';
+import { buildStump, deadwoodMaterials } from './deadwood';
 
 export type WorldObjectKind = 'tree' | 'rock' | 'bush' | 'junk';
 
@@ -313,6 +314,10 @@ export class Vegetation {
   private lastNearZ = 1e9;
   private cover: GroundCover;
   private tint = new THREE.Color();
+  /** A fresh stump where each chopped tree stood. */
+  private stumps: THREE.InstancedMesh;
+  private stumpColliders = new Map<string, number>();
+  private stumpsDirty = true;
 
   constructor(
     seed: number,
@@ -468,6 +473,13 @@ export class Vegetation {
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
     }
+
+    this.stumps = new THREE.InstancedMesh(buildStump(0, true), deadwoodMaterials(), TREE_COUNT);
+    this.stumps.count = 0;
+    this.stumps.castShadow = true;
+    this.stumps.receiveShadow = true;
+    this.stumps.frustumCulled = false;
+    this.group.add(this.stumps);
   }
 
   /**
@@ -483,6 +495,35 @@ export class Vegetation {
     }
     this.cover.update(px, pz);
     this.updateNear(px, pz);
+    if (this.stumpsDirty) this.updateStumps();
+  }
+
+  /** Put a stump where every chopped tree stood (and take it away if the tree grows back). */
+  private updateStumps(): void {
+    this.stumpsDirty = false;
+    let n = 0;
+    const keep = new Set<string>();
+    for (const r of this.treeRecords) {
+      const o = r.obj;
+      if (!o.removed || !this.objects.has(o.id)) continue;
+      this.setInstance(this.stumps, n, o.position, o.rotationY, o.scale);
+      this.stumps.setColorAt(n++, treeTint(o.position, this.tint));
+      keep.add(o.id);
+      if (!this.stumpColliders.has(o.id)) {
+        const desc = this.rapier.ColliderDesc.cylinder(0.25 * o.scale, 0.3 * o.scale)
+          .setTranslation(o.position.x, o.position.y + 0.25 * o.scale, o.position.z);
+        this.stumpColliders.set(o.id, this.physicsWorld.createCollider(desc).handle);
+      }
+    }
+    for (const [id, handle] of this.stumpColliders) {
+      if (keep.has(id)) continue;
+      const collider = this.physicsWorld.getCollider(handle);
+      if (collider) this.physicsWorld.removeCollider(collider, false);
+      this.stumpColliders.delete(id);
+    }
+    this.stumps.count = n;
+    this.stumps.instanceMatrix.needsUpdate = true;
+    if (this.stumps.instanceColor) this.stumps.instanceColor.needsUpdate = true;
   }
 
   /**
@@ -600,6 +641,7 @@ export class Vegetation {
     mesh.setMatrixAt(obj.instanceIndex, this.zeroMatrix);
     mesh.instanceMatrix.needsUpdate = true;
     this.nearDirty = true;
+    if (obj.kind === 'tree') this.stumpsDirty = true;
     if (obj.colliderHandle !== null) {
       const collider = this.physicsWorld.getCollider(obj.colliderHandle);
       if (collider) this.physicsWorld.removeCollider(collider, false);
@@ -623,6 +665,25 @@ export class Vegetation {
   }
 
   /**
+   * Clear a trail: grass where `cover` says, and bushes and rocks where
+   * `objects` says. Trees and junk piles stay (the trails wind round them).
+   * Like clearAround, they leave the map for good.
+   */
+  clearTrail(cover: (x: number, z: number) => boolean, objects: (x: number, z: number) => boolean): void {
+    this.cover.clearWhere(cover);
+    for (const obj of [...this.objects.values()]) {
+      if (obj.kind === 'tree' || obj.kind === 'junk' || !objects(obj.position.x, obj.position.z)) continue;
+      this.removeObject(obj.id);
+      this.objects.delete(obj.id);
+    }
+  }
+
+  /** Where every tree stands (chopped or not), for placing things around them. */
+  treePositions(): THREE.Vector3[] {
+    return this.treeRecords.filter((r) => this.objects.has(r.obj.id)).map((r) => r.obj.position);
+  }
+
+  /**
    * Restore objects whose IDs left the removed list (bush regrowth):
    * re-show the instance and recreate its collider.
    */
@@ -634,7 +695,11 @@ export class Vegetation {
       const mesh = this.meshes[obj.meshIndex];
       this.setInstance(mesh, obj.instanceIndex, obj.position, obj.rotationY, obj.scale);
       mesh.instanceMatrix.needsUpdate = true;
-      if (obj.kind === 'tree') obj.colliderHandle = this.createTrunkCollider(obj.position, obj.scale);
+      if (obj.kind === 'tree') {
+        obj.colliderHandle = this.createTrunkCollider(obj.position, obj.scale);
+        this.stumpsDirty = true;
+        this.nearDirty = true;
+      }
       else if (obj.kind === 'rock') obj.colliderHandle = this.createRockCollider(obj.position, obj.scale, obj.scale <= 0.8);
       else if (obj.kind === 'junk') obj.colliderHandle = this.createJunkCollider(obj.position, obj.rotationY);
       else obj.colliderHandle = this.createBushSensor(obj.position, obj.scale);

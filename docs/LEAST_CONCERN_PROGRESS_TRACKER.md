@@ -61,20 +61,21 @@ Percent is finished tasks divided by all tasks. Tick a box only when it works in
 - [x] Measured on the laptop
 - [x] Results saved
 
-## Phase 1: World assets: 67% (8/12)
+## Phase 1: World assets: 77% (10/13)
 
 ### Groundwork: 50%
 
 - [x] Three.js upgraded and pinned
 - [x] Plants split into tiles and only drawn when seen
 
-### New look: 67%
+### New look: 80%
 
 - [x] Held tools and weapons (Quaternius knife, torch and bow shipped and checked in hand and on the tarp; Kenney axe; code-made club)
 - [x] Ground (Dec 24 colour pass: golden dry grass, olive patches, grey stone on slopes and outcrops. Dec 24 texture pass: less repeat, ragged edges, bare earth patches, colour blotches)
 - [x] Rocks (Dec 25: four broken boulder shapes with flat faces, real stone photo texture, moss on top, sunk into the ground)
-- [ ] Bushes, ferns, stumps and logs (Dec 24: bushes now leaf cards, ferns added near trees, both toned down to the ground's colours. Stumps and logs still to do)
-- [x] Trees (Dec 24: far trees are bark and textured leaf cards, not cones; near and far trees share one graded look)
+- [x] Bushes, ferns, stumps and logs (Dec 24: bushes now leaf cards, ferns added near trees, both toned down to the ground's colours. Dec 25: old stumps, fallen logs, and chopped trees leave a stump)
+- [x] Trees (Dec 24: far trees are bark and textured leaf cards, not cones; near and far trees share one graded look. Dec 25: rebuilt in code from photo bark and leaves)
+- [x] Trails (Dec 25: dirt footpaths from the landing to the lake, summit and harbour cove, with marker posts)
 - [ ] Water and beach
 - [ ] Sky and time of day (golden-hour pass done Dec 24; laptop F9 still to run)
 - [x] Building pieces (plank-grain wood texture; shapes unchanged. Sons of the Forest style still a later wish)

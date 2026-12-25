@@ -323,10 +323,15 @@ export class GroundCover {
 
   /** Hide every plant within `r` of (x, z): a hand-placed building stands there. */
   clearAround(x: number, z: number, r: number): void {
+    this.clearWhere((px, pz) => Math.hypot(px - x, pz - z) <= r);
+  }
+
+  /** Take out every plant standing where `inside` says so (trails, buildings). */
+  clearWhere(inside: (x: number, z: number) => boolean): void {
     for (const m of this.meshes) {
       let changed = false;
       m.positions.forEach((p, i) => {
-        if (Math.hypot(p.x - x, p.z - z) > r) return;
+        if (!inside(p.x, p.z)) return;
         m.mesh.setMatrixAt(i, this.zero);
         changed = true;
       });
