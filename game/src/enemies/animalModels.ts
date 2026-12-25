@@ -3,6 +3,9 @@
  * Each file stands on y=0 with the head toward +Z (the animals' forward).
  * They load in the background; until one arrives (or if it fails) that kind
  * keeps its built puppet, and AnimalSystem swaps the model in when it lands.
+ *
+ * Some models are one solid piece with no bones (the chicken): those are
+ * scaled to a height, and the game moves the whole body (rock, bob, peck).
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -26,6 +29,18 @@ export const SKIN_DEFS: Partial<Record<AnimalKind, SkinDef>> = {
   wolf: { url: '/assets/models/animals/wolf.glb', length: 1.5, walkRef: 1.5, runRef: 6.0, neck: 'neck1' },
 };
 
+interface SolidDef {
+  url: string;
+  /** Height in game metres; the model is scaled to it. Must face +Z, up +Y. */
+  height: number;
+}
+
+export const SOLID_DEFS: Partial<Record<AnimalKind, SolidDef>> = {
+  chicken: { url: '/assets/models/animals/chicken.glb', height: 0.42 },
+};
+
+const solids = new Map<AnimalKind, { scene: THREE.Object3D; scale: number; lift: number }>();
+
 interface Loaded {
   scene: THREE.Object3D;
   walk: THREE.AnimationClip;
@@ -43,7 +58,7 @@ export function animalModelVersion(): number {
 }
 
 export function hasAnimalModel(kind: AnimalKind): boolean {
-  return loaded.has(kind);
+  return loaded.has(kind) || solids.has(kind);
 }
 
 function load(): void {
@@ -56,6 +71,14 @@ function load(): void {
       const box = new THREE.Box3().setFromObject(gltf.scene);
       const scale = def.length / (box.max.z - box.min.z);
       loaded.set(kind, { scene: gltf.scene, walk, run, scale, lift: -box.min.y * scale });
+      version++;
+    }).catch((err) => console.warn(`[animals] ${def.url} did not load; keeping the built ${kind}`, err));
+  }
+  for (const [kind, def] of Object.entries(SOLID_DEFS) as Array<[AnimalKind, SolidDef]>) {
+    loader.loadAsync(def.url).then((gltf) => {
+      const box = new THREE.Box3().setFromObject(gltf.scene);
+      const scale = def.height / (box.max.y - box.min.y);
+      solids.set(kind, { scene: gltf.scene, scale, lift: -box.min.y * scale });
       version++;
     }).catch((err) => console.warn(`[animals] ${def.url} did not load; keeping the built ${kind}`, err));
   }
@@ -155,6 +178,36 @@ export function poseSkin(skin: AnimalSkin, dt: number, speed: number, walkSpeed:
     skin.neckBase.copy(skin.neck.quaternion);
     if (Math.abs(headDown) > 0.001) skin.neck.quaternion.premultiply(bend.setFromAxisAngle(skin.neckAxis, headDown));
   }
+}
+
+/**
+ * A copy of a one-piece model with its own materials (for the hit flash);
+ * geometry and textures are shared, so free it with disposeSolid.
+ */
+export function buildSolid(kind: AnimalKind, mats: THREE.MeshStandardMaterial[]): THREE.Object3D | null {
+  const src = solids.get(kind);
+  if (!src) return null;
+  const model = src.scene.clone(true);
+  model.scale.setScalar(src.scale);
+  model.position.y = src.lift;
+  model.traverse((n) => {
+    const mesh = n as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.castShadow = true;
+    const m = (mesh.material as THREE.MeshStandardMaterial).clone();
+    mesh.material = m;
+    mats.push(m);
+  });
+  return model;
+}
+
+/** Free a one-piece copy's own materials. Shared geometry stays. */
+export function disposeSolid(model: THREE.Object3D): void {
+  model.traverse((n) => {
+    const mesh = n as THREE.Mesh;
+    if (mesh.isMesh) (mesh.material as THREE.Material).dispose();
+  });
+  model.removeFromParent();
 }
 
 /** Free what this copy owns: its materials and mixer. Shared geometry stays. */

@@ -626,6 +626,8 @@ export class Hud {
         return `E/${STRINGS.keys.click} — ${STRINGS.prompts.attack} ${STRINGS.animals[target.animal]}`;
       case 'hollow':
         return `E/${STRINGS.keys.click} — ${STRINGS.prompts.attack} ${STRINGS.hollow}`;
+      case 'raider':
+        return `E/${STRINGS.keys.click} — ${STRINGS.prompts.attack} ${STRINGS.raider}`;
       case 'door':
         return `E — ${target.open ? STRINGS.prompts.doorClose : STRINGS.prompts.doorOpen} · ${STRINGS.prompts.demolish}`;
       case 'chest':

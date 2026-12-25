@@ -26,6 +26,7 @@ import { TorchSystem } from './player/torch';
 import { Journal } from './ui/journal';
 import { Tutorial } from './ui/tutorial';
 import { Landing } from './world/landing';
+import { Resort } from './world/resort';
 import { Trails } from './world/trails';
 import { Deadwood } from './world/deadwood';
 import { STAGES, BOAT_WAIT_SECONDS, boatMoment, boatWatchOpen, navGoal } from './survival/story';
@@ -34,6 +35,7 @@ import { Structures } from './building/structures';
 import { PlacementSystem } from './building/placement';
 import { AnimalSystem } from './enemies/animals';
 import { HollowSystem } from './enemies/hollows';
+import { RaiderSystem } from './enemies/raiders';
 import { CaveMouths } from './world/caves';
 import { BackpackView } from './ui/backpack';
 import { RecipeBook } from './ui/recipebook';
@@ -105,6 +107,9 @@ async function main(): Promise<void> {
   vegetation.clearAround(landing.group.position.x, landing.group.position.z, 7);
   vegetation.clearAround(landing.center.x, landing.center.z, 4);
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__landing = landing;
+  const resort = new Resort(terrain, landing, vegetation, rapier, physicsWorld);
+  scene.add(resort.group);
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__resort = resort;
   const buildStart = performance.now();
   const trails = new Trails(state.seed, terrain, landing, vegetation, rapier, physicsWorld);
   scene.add(trails.group);
@@ -148,12 +153,14 @@ async function main(): Promise<void> {
     terrain, structures, caves, bus, state.seed, rapier, physicsWorld,
   );
   scene.add(hollows.group);
+  const raiders = new RaiderSystem(terrain, structures, bus, state.seed, rapier, physicsWorld);
+  scene.add(raiders.group);
 
-  const archery = new ArrowSystem(terrain, animals, hollows);
+  const archery = new ArrowSystem(terrain, animals, hollows, raiders);
   scene.add(archery.group);
 
   const interaction = new InteractionSystem(
-    rapier, physicsWorld, vegetation, structures, animals, hollows, archery,
+    rapier, physicsWorld, vegetation, structures, animals, hollows, raiders, archery,
     terrain, player, input, bus,
   );
   const stats = new StatsSystem(bus, player);
@@ -229,6 +236,10 @@ async function main(): Promise<void> {
     bus.dispatch({ type: 'RECORD_KILL', kind: 'hollow' });
     audio.play('hollow_dissolve');
   };
+  raiders.onKill = () => {
+    bus.dispatch({ type: 'RECORD_KILL', kind: 'raider' });
+    audio.play('animal_die', 0.7);
+  };
   // Quest completion & level-up toasts: compare progress after every action.
   let storyCount = state.story.done.length;
   let knownLevel = state.progress.level;
@@ -299,6 +310,7 @@ async function main(): Promise<void> {
   };
   animals.onPlayerHit = () => hud.damageFlash();
   hollows.onPlayerHit = () => hud.damageFlash();
+  raiders.onPlayerHit = () => hud.damageFlash();
 
   // ---- Audio pass: action-driven one-shots (SOUNDS.md ids) ----
   bus.subscribe((action, s) => {
@@ -367,6 +379,7 @@ async function main(): Promise<void> {
   };
   animals.playerBlock = tryBlock;
   hollows.playerBlock = tryBlock;
+  raiders.playerBlock = tryBlock;
   animals.onBlocked = () => {
     hud.showToast(STRINGS.toasts.blocked);
     audio.play('shield_block');
@@ -375,11 +388,15 @@ async function main(): Promise<void> {
     hud.showToast(STRINGS.toasts.blocked);
     audio.play('shield_block');
   };
+  raiders.onBlocked = () => {
+    hud.showToast(STRINGS.toasts.blocked);
+    audio.play('shield_block');
+  };
   hollows.onFirstStalk = () => {
     hud.showToast(STRINGS.toasts.stalked);
     audio.play('hollow_whisper', 0.9);
   };
-  hollows.onRaidStart = () => {
+  raiders.onRaidStart = () => {
     hud.showToast(STRINGS.toasts.raid);
     audio.play('raid_start');
   };
@@ -467,6 +484,7 @@ async function main(): Promise<void> {
       structures.updateVisual(renderDt);
       animals.updateVisual(renderDt, camera);
       hollows.updateVisual(renderDt, camera);
+      raiders.updateVisual(renderDt, camera);
       physicsDebug.update();
 
       // Held torch: burn fuel, drive the light, and expose it to the enemy
@@ -640,6 +658,7 @@ async function main(): Promise<void> {
   loop.addSystem(interaction);
   loop.addSystem(animals);
   loop.addSystem(hollows);
+  loop.addSystem(raiders);
   loop.addSystem(archery);
   loop.addSystem(stats);
   loop.addSystem(dayNight);

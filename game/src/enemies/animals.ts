@@ -21,9 +21,9 @@ import { mulberry32 } from '../world/rng';
 import { isSkinningBlade, type ItemId } from '../survival/items';
 import { HealthBar } from './healthBar';
 import { disposeObject3D } from '../core/three-utils';
-import { animalModelVersion, buildSkin, disposeSkin, hasAnimalModel, poseSkin, type AnimalSkin } from './animalModels';
+import { animalModelVersion, buildSkin, buildSolid, disposeSkin, disposeSolid, hasAnimalModel, poseSkin, type AnimalSkin } from './animalModels';
 
-export type AnimalKind = 'rabbit' | 'deer' | 'boar' | 'wolf';
+export type AnimalKind = 'rabbit' | 'deer' | 'boar' | 'wolf' | 'chicken';
 type AnimalState = 'idle' | 'wander' | 'flee' | 'chase' | 'dead';
 
 interface AnimalDef {
@@ -63,6 +63,13 @@ const DEFS: Record<AnimalKind, AnimalDef> = {
     attackDamage: 12, attackRange: 1.9, attackCooldown: 1.3, giveUpRange: 32,
     loot: [{ itemId: 'meat_raw', count: 2 }, { itemId: 'hide', count: 1 }, { itemId: 'bone', count: 1 }],
     cap: 6, nightOnly: false, spawnHeight: [2.5, 22], barHeight: 1.2,
+  },
+  // Feral chickens on the low ground near the coast: quick, skittish, easy meat.
+  chicken: {
+    hp: 6, walkSpeed: 0.55, runSpeed: 3.4, triggerRadius: 6,
+    attackDamage: 0, attackRange: 0, attackCooldown: 0, giveUpRange: 0,
+    loot: [{ itemId: 'meat_raw', count: 1 }],
+    cap: 6, nightOnly: false, spawnHeight: [1.2, 8], barHeight: 0.6,
   },
   wolf: {
     hp: 40, walkSpeed: 1.9, runSpeed: 6.9, triggerRadius: 26,
@@ -135,6 +142,8 @@ interface Rig {
   skin: AnimalSkin | null;
   /** Smoothed head bend for the model (radians, nose down positive). */
   headPose: number;
+  /** A one-piece model with no bones: the whole body rocks, bobs and pecks. */
+  solid: THREE.Object3D | null;
 }
 
 /** Leg timing as fractions of a stride (front-left, front-right, back-left, back-right). */
@@ -162,7 +171,12 @@ function buildAnimalRig(kind: AnimalKind): Rig {
   if (skin) {
     // The model already faces +Z, the root's forward.
     body.add(skin.model);
-    return { root, body, legs: [], head: null, tail: null, tailRest: 0, legLen: 0.3, mats, skin, headPose: 0 };
+    return { root, body, legs: [], head: null, tail: null, tailRest: 0, legLen: 0.3, mats, skin, headPose: 0, solid: null };
+  }
+  const solid = buildSolid(kind, mats);
+  if (solid) {
+    body.add(solid);
+    return { root, body, legs: [], head: null, tail: null, tailRest: 0, legLen: 0.12, mats, skin: null, headPose: 0, solid };
   }
   // The shapes are built nose along +X; the root faces +Z (yaw 0).
   body.rotation.y = -Math.PI / 2;
@@ -195,6 +209,15 @@ function buildAnimalRig(kind: AnimalKind): Rig {
   let legLen = 0.3;
 
   switch (kind) {
+    case 'chicken': {
+      const feathers = mat(0xb5824e);
+      add(body, new THREE.SphereGeometry(0.13, 6, 5).scale(1.3, 1, 1), feathers, 0, 0.2, 0);
+      head = pivot(body, 0.13, 0.3, 0);
+      add(head, new THREE.SphereGeometry(0.06, 6, 5), feathers, 0.03, 0.03, 0);
+      add(head, new THREE.BoxGeometry(0.05, 0.02, 0.02), mat(0xd9b25a), 0.1, 0.02, 0);
+      legLen = 0.12;
+      break;
+    }
     case 'rabbit': {
       const fur = mat(0xb08d63);
       add(body, new THREE.SphereGeometry(0.16, 6, 5).scale(1.3, 1, 1), fur, 0, 0.16, 0);
@@ -248,7 +271,7 @@ function buildAnimalRig(kind: AnimalKind): Rig {
       break;
     }
   }
-  return { root, body, legs, head, tail, tailRest, legLen, mats, skin: null, headPose: 0 };
+  return { root, body, legs, head, tail, tailRest, legLen, mats, skin: null, headPose: 0, solid: null };
 }
 
 export class AnimalSystem implements System {
@@ -283,7 +306,7 @@ export class AnimalSystem implements System {
     this.rand = mulberry32(seed ^ 0x3010f);
     if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__animals = this;
     // Initial population, away from the player's start.
-    for (const kind of ['rabbit', 'deer', 'boar'] as AnimalKind[]) {
+    for (const kind of ['rabbit', 'deer', 'boar', 'chicken'] as AnimalKind[]) {
       for (let i = 0; i < DEFS[kind].cap; i++) this.trySpawn(kind, 25, 240);
     }
   }
@@ -338,7 +361,7 @@ export class AnimalSystem implements System {
       // A model finished loading: swap it in for the puppets already out.
       this.skinVersion = animalModelVersion();
       for (const animal of this.animals.values()) {
-        if (!animal.rig.skin && animal.state !== 'dead' && hasAnimalModel(animal.kind)) this.swapRig(animal);
+        if (!animal.rig.skin && !animal.rig.solid && animal.state !== 'dead' && hasAnimalModel(animal.kind)) this.swapRig(animal);
       }
     }
     camera.getWorldPosition(this.camPos);
@@ -375,7 +398,10 @@ export class AnimalSystem implements System {
       let rock = 0;
       if (r.skin) {
         // The model's own clips move the legs and body.
-      } else if (animal.kind === 'rabbit') {
+      } else if (r.solid) {
+        // One solid piece: a quick waddle, rocking from foot to foot.
+        bob = Math.abs(Math.sin(p)) * (running ? 0.04 : 0.02) * amt;
+      } else if (animal.kind === 'rabbit' || animal.kind === 'chicken') {
         // Rabbits hop: up and nose-high on take-off, nose-down on landing.
         bob = Math.max(0, Math.sin(p)) * (running ? 0.2 : 0.09) * amt;
         rock = Math.cos(p) * 0.25 * amt;
@@ -401,9 +427,15 @@ export class AnimalSystem implements System {
       // Slow breathing while standing.
       const breathe = sp < 0.05 ? Math.sin(t * 2.2) * 0.012 : 0;
       r.body.position.set(0, bob, lunge * 0.25);
-      const tilt = animal.visPitch + rock - lunge * 0.1;
-      // The puppet's body is turned a quarter, so its pitch axis is Z; the model's is X (nose down positive).
-      if (r.skin) r.body.rotation.x = -tilt;
+      let tilt = animal.visPitch + rock - lunge * 0.1;
+      if (r.solid) {
+        // Pecking at the ground while it stands, head bobbing while it walks.
+        if (animal.state === 'idle' && animal.graze) tilt -= Math.max(0, Math.sin(t * 5)) ** 3 * 0.6;
+        else if (sp > 0.05) tilt -= Math.abs(Math.sin(p)) * 0.08 * amt;
+        r.body.rotation.z = Math.sin(p) * (running ? 0.08 : 0.14) * amt;
+      }
+      // The puppet's body is turned a quarter, so its pitch axis is Z; the models' is X (nose down positive).
+      if (r.skin || r.solid) r.body.rotation.x = -tilt;
       else r.body.rotation.z = tilt;
       r.body.scale.y = 1 + breathe;
 
@@ -766,6 +798,7 @@ export class AnimalSystem implements System {
   /** A model's geometry is shared by every copy, so only its own parts are freed. */
   private disposeRig(rig: Rig): void {
     if (rig.skin) disposeSkin(rig.skin);
+    if (rig.solid) disposeSolid(rig.solid);
     disposeObject3D(rig.root);
   }
 

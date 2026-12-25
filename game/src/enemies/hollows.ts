@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { ActionBus } from '../core/actions';
-import { isNight, RAID_NIGHT_INTERVAL } from '../core/GameState';
+import { isNight } from '../core/GameState';
 import type { System } from '../core/loop';
 import type { Terrain } from '../world/terrain';
 import type { Structures } from '../building/structures';
@@ -124,8 +124,6 @@ export class HollowSystem implements System {
   onPlayerHit: (() => void) | null = null;
   /** Fired once per night, when the first stalker takes position. */
   onFirstStalk: (() => void) | null = null;
-  /** Fired at nightfall of a raid night. */
-  onRaidStart: (() => void) | null = null;
   /** Fired when the player fells one (not on dawn dissolves). */
   onKill: (() => void) | null = null;
   /** Mobile firelight (the player's lit torch), or null. Set by main. */
@@ -158,17 +156,8 @@ export class HollowSystem implements System {
     const night = isNight(this.bus.state);
     if (night && !this.wasNight) {
       this.stalkNotifiedTonight = false;
-      // Raid night: every Nth day, if the player has built anything.
-      if (
-        this.bus.state.day % RAID_NIGHT_INTERVAL === 0 &&
-        this.bus.state.world.placedObjects.length > 0
-      ) {
-        const findings = this.bus.state.lore.collectedFindings.length;
-        const raiders = Math.min(MAX_ACTIVE, 2 + Math.floor(findings / 2));
-        const [rx, , rz] = this.bus.state.player.pos;
-        for (let i = 0; i < raiders; i++) this.spawn(rx, rz, true);
-        this.onRaidStart?.();
-      }
+      // Raid nights belong to the raiders now (enemies/raiders.ts); Hollow
+      // Ones only stalk. The `raider` path below stays for old callers.
     }
     this.wasNight = night;
 

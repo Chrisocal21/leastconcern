@@ -186,10 +186,12 @@
     "rabbit": "Rabbit",
     "deer": "Deer",
     "boar": "Boar",
-    "wolf": "Wolf"
+    "wolf": "Wolf",
+    "chicken": "Chicken"
   },
 
   "hollow": "Hollow One",
+  "raider": "Raider",
 
   "prompts": {
     "tree": "Chop the tree",
@@ -450,7 +452,7 @@
     "stewed": "A hot stew. That will keep you going.",
     "kill": "Loot in the backpack",
     "stalked": "The cicadas went quiet... Something is watching you.",
-    "raid": "The signal grew stronger. They are coming for your base.",
+    "raid": "Raiders are coming for your base.",
     "noArrows": "You have no arrows.",
     "blocked": "You blocked the blow!",
     "repaired": "Repaired.",

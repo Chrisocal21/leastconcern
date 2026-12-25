@@ -164,7 +164,7 @@ export const NIGHT_START = 0.54;
 /** Harvested bushes regrow after this many days (fiber/berries stay renewable). */
 export const BUSH_REGROW_DAYS = 3;
 
-/** Every Nth night is a raid night — the Hollow Ones attack the base. */
+/** Every Nth night is a raid night: raiders come for the base (enemies/raiders.ts). */
 export const RAID_NIGHT_INTERVAL = 5;
 
 export function isNight(state: GameState): boolean {

@@ -4,6 +4,8 @@ Paste a section into ChatGPT. Save each file with the exact name shown into `ass
 
 **Updated:** Dec 25, 2026
 
+**In the game:** deer, rabbit, wolf, chicken, raider_a, the arrival lobby, and the stone and iron axe, knife and pickaxe.
+
 ---
 
 ## Rules for every file
@@ -12,6 +14,7 @@ Paste a section into ChatGPT. Save each file with the exact name shown into `ass
 - Real scale: doors about 2.1 m tall, one floor about 3 m, people about 1.75 m
 - One material and one texture per model, 2048 px or smaller (1024 for small props)
 - Small props under 2,000 triangles, big props under 3,000, buildings under 10,000, characters under 15,000
+- Anything the island has hundreds of (trees, bushes, rocks) needs two versions: a near one and a far one. See the budget under World models.
 - Weathered by sun and salt. No logos, brand names or readable text.
 - Nothing futuristic
 
@@ -23,7 +26,7 @@ Who: modern scavengers and pirates on a remote island, less than a year after th
 
 All four on ONE shared humanoid skeleton:
 
-1. raider_a.glb - male, lean, hood and face cloth
+1. raider_a.glb - male, lean, hood and face cloth (DONE, in the game)
 2. raider_b.glb - male, heavier build, cap and rain jacket
 3. raider_c.glb - female, bandana, layered jacket, backpack
 4. raider_d.glb - male, older, beard, worn work clothes
@@ -50,7 +53,17 @@ Character rules:
 
 ### A. Nature
 
-Done: lc-coastal-pine-wind, lc-coastal-oak-wind, lc-coastal-shrub-wind, lc-coastal-rock-01, lc-coastal-boulder-01, lc-stone-pickup-01.
+Received but not in the game yet: lc-coastal-pine-wind, lc-coastal-oak-wind, lc-coastal-shrub-wind, lc-coastal-rock-01, lc-coastal-boulder-01, lc-stone-pickup-01. They are too heavy for how many the island has: the whole island today is about 627,000 triangles, and the pine alone is 20,800 a tree (1,100 trees would be about 23 million).
+
+Budget for nature, per file (the island has about 1,100 trees, 380 bushes and 660 rocks):
+
+| Thing | Near version (close up, a dozen at once) | Far version (everywhere else) |
+|---|---|---|
+| Tree (pine, oak or olive) | under 2,000 triangles | under 400 triangles |
+| Bush / shrub | under 400 triangles | under 150 triangles |
+| Rock or boulder | under 400 triangles | the same file |
+
+Name them with -near and -far, for example lc-coastal-pine-near.glb and lc-coastal-pine-far.glb. The far one must have the same outline and colours as the near one, so the swap does not show. Leaf cards should be fewer and bigger in the far one. No wind animation is needed: the game sways the leaves itself.
 
 1. lc-olive-tree.glb - only if the olive stays (see open questions)
 2. lc-stump.glb - old cut stump
@@ -115,7 +128,7 @@ Look:
 
 ### Guest side
 
-1. lc-resort-lobby.glb - open-air arrival pavilion, tall roof (first version received as "arrival lobby.glb")
+1. lc-resort-lobby.glb - open-air arrival pavilion, tall roof (DONE: "arrival lobby.glb", in the game inland from the boat landing)
 2. lc-resort-restaurant.glb - main restaurant with an ocean terrace
 3. lc-beach-bar.glb - thatched bar near the sand
 4. lc-main-pool.glb - big free-form pool with a swim-up bar

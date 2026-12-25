@@ -8,6 +8,7 @@ import type { System } from '../core/loop';
 import type { Terrain } from '../world/terrain';
 import type { AnimalSystem } from '../enemies/animals';
 import type { HollowSystem } from '../enemies/hollows';
+import type { RaiderSystem } from '../enemies/raiders';
 import { ARROW_SPEED, BOW_DAMAGE } from '../survival/items';
 
 const GRAVITY = 6.5; // gentler than real for a pleasant arc
@@ -45,6 +46,7 @@ export class ArrowSystem implements System {
     private terrain: Terrain,
     private animals: AnimalSystem,
     private hollows: HollowSystem,
+    private raiders: RaiderSystem,
   ) {}
 
   shoot(origin: THREE.Vector3, dir: THREE.Vector3): void {
@@ -77,6 +79,12 @@ export class ArrowSystem implements System {
       arrow.mesh.position.copy(arrow.pos);
       arrow.mesh.quaternion.setFromUnitVectors(this.forward, arrow.vel.clone().normalize());
 
+      const raiderHit = this.raiders.hitTest(arrow.pos, 0.8);
+      if (raiderHit) {
+        this.raiders.damage(raiderHit, BOW_DAMAGE, arrow.pos.x, arrow.pos.z);
+        this.remove(i);
+        continue;
+      }
       const hollowHit = this.hollows.hitTest(arrow.pos, 0.8);
       if (hollowHit) {
         this.hollows.damage(hollowHit, BOW_DAMAGE, arrow.pos.x, arrow.pos.z);
