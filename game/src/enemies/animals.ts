@@ -21,6 +21,7 @@ import { mulberry32 } from '../world/rng';
 import { isSkinningBlade, type ItemId } from '../survival/items';
 import { HealthBar } from './healthBar';
 import { disposeObject3D } from '../core/three-utils';
+import { animalModelVersion, buildSkin, disposeSkin, hasAnimalModel, poseSkin, type AnimalSkin } from './animalModels';
 
 export type AnimalKind = 'rabbit' | 'deer' | 'boar' | 'wolf';
 type AnimalState = 'idle' | 'wander' | 'flee' | 'chase' | 'dead';
@@ -130,6 +131,10 @@ interface Rig {
   tailRest: number;
   legLen: number;
   mats: THREE.MeshStandardMaterial[];
+  /** The real model and its clips, when it has loaded; then legs, head and tail are unused. */
+  skin: AnimalSkin | null;
+  /** Smoothed head bend for the model (radians, nose down positive). */
+  headPose: number;
 }
 
 /** Leg timing as fractions of a stride (front-left, front-right, back-left, back-right). */
@@ -152,9 +157,15 @@ function buildAnimalRig(kind: AnimalKind): Rig {
   };
   const root = new THREE.Group();
   const body = new THREE.Group();
+  root.add(body);
+  const skin = buildSkin(kind, mats);
+  if (skin) {
+    // The model already faces +Z, the root's forward.
+    body.add(skin.model);
+    return { root, body, legs: [], head: null, tail: null, tailRest: 0, legLen: 0.3, mats, skin, headPose: 0 };
+  }
   // The shapes are built nose along +X; the root faces +Z (yaw 0).
   body.rotation.y = -Math.PI / 2;
-  root.add(body);
 
   const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => {
     const mesh = new THREE.Mesh(geo, m);
@@ -237,7 +248,7 @@ function buildAnimalRig(kind: AnimalKind): Rig {
       break;
     }
   }
-  return { root, body, legs, head, tail, tailRest, legLen, mats };
+  return { root, body, legs, head, tail, tailRest, legLen, mats, skin: null, headPose: 0 };
 }
 
 export class AnimalSystem implements System {
@@ -258,6 +269,8 @@ export class AnimalSystem implements System {
   /** Seconds since the last logic tick: blends drawn animals between ticks. */
   private sinceTick = 0;
   private clock = 0;
+  private skinVersion = animalModelVersion();
+  private camPos = new THREE.Vector3();
 
   constructor(
     private terrain: Terrain,
@@ -321,6 +334,14 @@ export class AnimalSystem implements System {
     this.sinceTick += dt;
     this.clock += dt;
     const alpha = Math.min(1, this.sinceTick / LOGIC_DT);
+    if (this.skinVersion !== animalModelVersion()) {
+      // A model finished loading: swap it in for the puppets already out.
+      this.skinVersion = animalModelVersion();
+      for (const animal of this.animals.values()) {
+        if (!animal.rig.skin && animal.state !== 'dead' && hasAnimalModel(animal.kind)) this.swapRig(animal);
+      }
+    }
+    camera.getWorldPosition(this.camPos);
     for (const animal of this.animals.values()) {
       animal.healthBar.update(dt, camera);
       const r = animal.rig;
@@ -352,7 +373,9 @@ export class AnimalSystem implements System {
 
       let bob = 0;
       let rock = 0;
-      if (animal.kind === 'rabbit') {
+      if (r.skin) {
+        // The model's own clips move the legs and body.
+      } else if (animal.kind === 'rabbit') {
         // Rabbits hop: up and nose-high on take-off, nose-down on landing.
         bob = Math.max(0, Math.sin(p)) * (running ? 0.2 : 0.09) * amt;
         rock = Math.cos(p) * 0.25 * amt;
@@ -378,10 +401,13 @@ export class AnimalSystem implements System {
       // Slow breathing while standing.
       const breathe = sp < 0.05 ? Math.sin(t * 2.2) * 0.012 : 0;
       r.body.position.set(0, bob, lunge * 0.25);
-      r.body.rotation.z = animal.visPitch + rock - lunge * 0.1;
+      const tilt = animal.visPitch + rock - lunge * 0.1;
+      // The puppet's body is turned a quarter, so its pitch axis is Z; the model's is X (nose down positive).
+      if (r.skin) r.body.rotation.x = -tilt;
+      else r.body.rotation.z = tilt;
       r.body.scale.y = 1 + breathe;
 
-      if (r.head) {
+      if (r.head || r.skin) {
         let target = 0;
         if (animal.state === 'idle' && animal.graze) {
           // Head down, nibbling.
@@ -395,7 +421,13 @@ export class AnimalSystem implements System {
         if (animal.kind === 'wolf' && animal.state === 'chase') target -= 0.18; // head low, hunting
         if (animal.kind === 'deer' && animal.state === 'flee') target += 0.12; // head high, alarmed
         target += lunge * (animal.kind === 'boar' ? 0.55 : -0.35); // boar tosses up, wolf snaps down
-        r.head.rotation.z += (target - r.head.rotation.z) * Math.min(1, dt * 6);
+        if (r.head) r.head.rotation.z += (target - r.head.rotation.z) * Math.min(1, dt * 6);
+        else r.headPose += (-target - r.headPose) * Math.min(1, dt * 6);
+      }
+
+      // Far animals keep their last pose: no one can see the legs from there.
+      if (r.skin && r.root.position.distanceToSquared(this.camPos) < 90 * 90) {
+        poseSkin(r.skin, dt, sp, def.walkSpeed, def.runSpeed, r.headPose);
       }
 
       if (r.tail) {
@@ -727,7 +759,26 @@ export class AnimalSystem implements System {
     this.group.remove(animal.rig.root);
     // Frees the animal's geometries/materials AND its child health bar —
     // otherwise every dawn wolf-cull and every hunt leaks GPU memory.
-    disposeObject3D(animal.rig.root);
+    this.disposeRig(animal.rig);
     this.animals.delete(id);
+  }
+
+  /** A model's geometry is shared by every copy, so only its own parts are freed. */
+  private disposeRig(rig: Rig): void {
+    if (rig.skin) disposeSkin(rig.skin);
+    disposeObject3D(rig.root);
+  }
+
+  /** Replace a puppet with the loaded model, keeping its place, heading and health bar. */
+  private swapRig(animal: Animal): void {
+    const old = animal.rig;
+    const rig = buildAnimalRig(animal.kind);
+    rig.root.add(animal.healthBar.group);
+    rig.root.position.copy(old.root.position);
+    rig.root.rotation.copy(old.root.rotation);
+    this.group.remove(old.root);
+    this.disposeRig(old);
+    this.group.add(rig.root);
+    animal.rig = rig;
   }
 }
