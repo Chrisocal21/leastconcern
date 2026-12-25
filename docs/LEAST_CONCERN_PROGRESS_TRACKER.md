@@ -61,18 +61,18 @@ Percent is finished tasks divided by all tasks. Tick a box only when it works in
 - [x] Measured on the laptop
 - [x] Results saved
 
-## Phase 1: World assets: 17% (2/12)
+## Phase 1: World assets: 67% (8/12)
 
 ### Groundwork: 50%
 
 - [x] Three.js upgraded and pinned
 - [x] Plants split into tiles and only drawn when seen
 
-### New look: 11%
+### New look: 67%
 
 - [x] Held tools and weapons (Quaternius knife, torch and bow shipped and checked in hand and on the tarp; Kenney axe; code-made club)
 - [x] Ground (Dec 24 colour pass: golden dry grass, olive patches, grey stone on slopes and outcrops. Dec 24 texture pass: less repeat, ragged edges, bare earth patches, colour blotches)
-- [x] Rocks (Dec 24: smooth, warm stone with moss on top and dark earth at the foot)
+- [x] Rocks (Dec 25: four broken boulder shapes with flat faces, real stone photo texture, moss on top, sunk into the ground)
 - [ ] Bushes, ferns, stumps and logs (Dec 24: bushes now leaf cards, ferns added near trees, both toned down to the ground's colours. Stumps and logs still to do)
 - [x] Trees (Dec 24: far trees are bark and textured leaf cards, not cones; near and far trees share one graded look)
 - [ ] Water and beach
@@ -84,7 +84,7 @@ Percent is finished tasks divided by all tasks. Tick a box only when it works in
 
 - [ ] Low, medium and high graphics
 
-## Phase 1B: Make the island ours: 0% (0/6)
+## Phase 1B: Make the island ours: 17% (1/6)
 
 Added by Chris, Dec 21. The base island is the original author's. This makes it ours. Placement of the resort is Phase 6, not here.
 

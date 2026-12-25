@@ -1,0 +1,2 @@
+Rock texture from Poly Haven (polyhaven.com), license CC0 (public domain).
+rock_boulder_dry.jpg = rock_boulder_dry, 1K diffuse map, unmodified.

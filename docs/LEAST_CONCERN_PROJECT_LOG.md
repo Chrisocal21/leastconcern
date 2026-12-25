@@ -257,3 +257,13 @@ The Forge has not run the game or any of the parts.
 - Image: docs/art-reference/land/props-before-after.png (before left, after right).
 - Speed: no GPU errors. Not measured on the laptop; this PC was too busy for a fair number.
 - Next: Chris to pick the next pass (stumps and logs, water and beach, or dirt paths).
+
+## Dec 25, 2026: rocks upgrade
+
+- Chris said rocks needed an upgrade. Every rock was the same smooth dark potato shape sitting on top of the ground.
+- Shapes (game/src/world/vegetation.ts): four boulder shapes, each a rounded lump cut by 10 to 13 flat slices so it looks broken, not melted. A third of each rock sits below the ground. Shore rocks use the same shapes.
+- Shape is picked by place in the list, not by chance, so saves and rock IDs do not change.
+- Texture: the old rock picture had almost no contrast, so it looked like plastic. Swapped for Poly Haven "Rock Boulder Dry" (CC0), added to CREDITS.md. Wrapped from three sides at two sizes, with a bump effect for cracks, moss on tops, dark earth at the foot.
+- Speed: rocks now have about four times the triangles (about 1,280 each). No GPU errors on this PC. Laptop still to check.
+- Image: docs/art-reference/land/rocks-before-after.png (Chris's screenshot left, new right).
+- Next: tidy the top-right How-to box.

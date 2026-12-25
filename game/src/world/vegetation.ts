@@ -7,10 +7,10 @@
  *   without touching the placement logic.
  */
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { attribute, dot, mix, normalWorld, positionWorld, smoothstep, texture, vec3 } from 'three/tsl';
+import { attribute, bumpMap, dot, float, mix, normalWorld, positionWorld, smoothstep, texture, vec3 } from 'three/tsl';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { mulberry32 } from './rng';
 import type { Terrain } from './terrain';
@@ -255,49 +255,101 @@ function roughen(geoIn: THREE.BufferGeometry, amount: number): THREE.BufferGeome
   return geo;
 }
 
-function buildRockGeometry(): THREE.BufferGeometry {
-  let geo: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, 2);
+const ROCK_SHAPES = 4;
+
+/**
+ * One rock shape. A lumpy ball with flat slices cut off it, like split stone:
+ * flat faces, sharp edges where faces meet, rounded where they do not.
+ * About a third sits below y 0, so placed rocks look settled into the ground.
+ */
+function buildRockGeometry(variant: number): THREE.BufferGeometry {
+  const rand = mulberry32(0x70c4 + variant * 977);
+  let geo: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, 3);
   geo.deleteAttribute('normal');
   geo.deleteAttribute('uv');
   geo = mergeVertices(geo);
-  // Lumpy but smooth: a few overlapping waves instead of per-corner noise.
   const pos = geo.attributes.position as THREE.BufferAttribute;
   const v = new THREE.Vector3();
+  const sx = 0.95 + rand() * 0.35;
+  const sy = 0.6 + rand() * 0.35;
+  const sz = 0.8 + rand() * 0.3;
+  const ph = [rand() * 6, rand() * 6, rand() * 6];
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i);
-    const n = 0.5 * Math.sin(v.x * 2.3 + v.y * 1.1 + 0.4) + 0.3 * Math.sin(v.z * 3.7 - v.x * 1.9) + 0.2 * Math.sin(v.y * 5.3 + v.z * 4.1 + 1.3);
-    v.multiplyScalar(1 + n * 0.2);
-    pos.setXYZ(i, v.x, v.y, v.z);
+    const n = 0.5 * Math.sin(v.x * 2.3 + v.y * 1.1 + ph[0]) + 0.3 * Math.sin(v.z * 3.7 - v.x * 1.9 + ph[1]) + 0.2 * Math.sin(v.y * 5.3 + v.z * 4.1 + ph[2]);
+    v.multiplyScalar(1 + n * 0.14);
+    pos.setXYZ(i, v.x * sx, v.y * sy, v.z * sz);
   }
-  geo.scale(1, 0.72, 1.15);
-  geo.computeVertexNormals();
-  return colorize(geo, new THREE.Color(0xb9b3a6));
+  // Slice off flat faces. Mostly from the sides and top; the bottom is buried anyway.
+  const cut = new THREE.Vector3();
+  const cuts = 10 + Math.floor(rand() * 4);
+  for (let c = 0; c < cuts; c++) {
+    cut.set(rand() * 2 - 1, rand() * 1.6 - 0.4, rand() * 2 - 1).normalize();
+    let reach = 0;
+    for (let i = 0; i < pos.count; i++) reach = Math.max(reach, v.fromBufferAttribute(pos, i).dot(cut));
+    const d = reach * (0.62 + rand() * 0.22);
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      const s = v.dot(cut);
+      if (s > d) pos.setXYZ(i, v.x - cut.x * (s - d), v.y - cut.y * (s - d), v.z - cut.z * (s - d));
+    }
+  }
+  // Fit to the old size (about 1 m across at scale 1) and sink a third into the ground.
+  geo.computeBoundingBox();
+  const box = geo.boundingBox!;
+  const k = 1.05 / Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 2;
+  geo.scale(k, k, k);
+  geo.computeBoundingBox();
+  const lo = box.min.y;
+  const hi = box.max.y;
+  geo.translate(0, -(lo + 0.35 * (hi - lo)), 0);
+  // Darker low down and in the hollows, plus a little variety per corner.
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const up = THREE.MathUtils.clamp((v.y + 0.2) / 1.0, 0, 1);
+    const tone = (0.78 + 0.22 * up) * (0.93 + 0.07 * rand());
+    colors[i * 3] = tone;
+    colors[i * 3 + 1] = tone;
+    colors[i * 3 + 2] = tone;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return toCreasedNormals(geo, 0.5);
 }
 
 /**
- * Rock texture projected from three sides so it does not stretch on steep
- * faces. Moss on the tops and damp earth at the foot tie it into the ground.
+ * Weathered pale stone (Poly Haven rock_boulder_dry) projected from three
+ * sides so it does not stretch on steep faces, at two sizes so it has detail
+ * up close. The picture's light and dark also bump the lighting, so cracks
+ * and pits catch the sun. Moss on the tops and damp earth at the foot tie it
+ * into the ground.
  */
 function buildRockMaterial(): MeshStandardNodeMaterial {
-  const t = new THREE.TextureLoader().load('/assets/textures/ground/rock.jpg');
+  const t = new THREE.TextureLoader().load('/assets/textures/rocks/rock_boulder_dry.jpg');
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
-  const p = positionWorld.mul(0.35);
   const n = normalWorld.abs();
   const w = n.div(n.x.add(n.y).add(n.z));
-  const tri = texture(t, p.zy).rgb.mul(w.x)
-    .add(texture(t, p.xz).rgb.mul(w.y))
-    .add(texture(t, p.xy).rgb.mul(w.z));
-  const mat = new MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
-  // Drop the green of the photo: keep only its light and dark, then tint warm grey.
-  const grey = dot(tri, vec3(0.3, 0.59, 0.11)).mul(2.4);
-  const stone = vec3(grey.mul(0.85).add(0.08)).mul(vec3(1.1, 1.0, 0.86));
-  const base = mix(stone, stone.mul(attribute('color', 'vec3')), 0.5);
-  const moss = smoothstep(0.55, 0.85, normalWorld.y).mul(smoothstep(0.35, 0.65, grey)).mul(0.7);
-  const mossy = mix(base, vec3(0.2, 0.24, 0.1).mul(grey.add(0.4)), moss);
+  const tri = (scale: number) => {
+    const p = positionWorld.mul(scale);
+    return texture(t, p.zy).rgb.mul(w.x)
+      .add(texture(t, p.xz).rgb.mul(w.y))
+      .add(texture(t, p.xy).rgb.mul(w.z));
+  };
+  const lum = vec3(0.3, 0.59, 0.11);
+  const big = tri(0.4);
+  const fine = dot(tri(1.6), lum);
+  // The fine layer only adds light and dark (the picture averages about 0.34).
+  const detail = fine.div(0.34).sub(1).mul(0.5).add(1);
+  const stone = big.mul(detail).mul(vec3(1.0, 0.98, 0.94)).mul(attribute('color', 'vec3'));
+  const grey = dot(stone, lum).mul(2.6);
+  const moss = smoothstep(0.65, 0.92, normalWorld.y).mul(smoothstep(0.3, 0.7, grey)).mul(0.5);
+  const mossy = mix(stone, vec3(0.2, 0.23, 0.1).mul(grey.add(0.4)), moss);
   const foot = smoothstep(-0.05, 0.3, attribute('position', 'vec3').y);
-  mat.colorNode = mix(vec3(0.16, 0.12, 0.08).mul(grey.add(0.5)), mossy, foot.mul(0.75).add(0.25));
+  const mat = new MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
+  mat.colorNode = mix(vec3(0.16, 0.12, 0.08).mul(grey.add(0.5)), mossy, foot.mul(0.7).add(0.3));
+  mat.normalNode = bumpMap(dot(big, lum).mul(0.5).add(fine), float(1.2));
   return mat;
 }
 
@@ -385,7 +437,7 @@ export class Vegetation {
 
     const pineGeo = buildPineGeometry();
     const oliveGeo = buildOliveGeometry();
-    const rockGeo = buildRockGeometry();
+    const rockGeos = Array.from({ length: ROCK_SHAPES }, (_, k) => buildRockGeometry(k));
     const bushGeo = buildBushGeometry();
 
     // Deterministic placement: sample candidate spots, keep the valid ones.
@@ -428,7 +480,9 @@ export class Vegetation {
     const barkMat = buildBarkMaterial();
     const pineSlot = this.buildTiles(pineGeo, [barkMat, buildLeafMaterial('Leaf_Pine_C.png')], pines.map((t) => t.pos), true);
     const oliveSlot = this.buildTiles(oliveGeo, [barkMat, buildLeafMaterial('Leaves_NormalTree_C.png')], olives.map((t) => t.pos), true);
-    const rockSlot = this.buildTiles(rockGeo, buildRockMaterial(), rocks, true);
+    // Shape picked by placement order, so no random number is used and nothing else moves.
+    const rockMat = buildRockMaterial();
+    const rockSlots = rockGeos.map((g, k) => this.buildTiles(g, rockMat, rocks.filter((_, i) => i % ROCK_SHAPES === k), true));
     const bushSlot = this.buildTiles(bushGeo, [mat, buildBushLeafMaterial()], bushes, false);
     this.cover = new GroundCover(seed, terrain, trees.map((t) => t.pos));
     this.group.add(this.cover.group);
@@ -448,7 +502,7 @@ export class Vegetation {
       junk.push(new THREE.Vector3(x, h, z));
     }
     const junkSlot = this.buildTiles(buildJunkGeometry(), mat, junk, true);
-    this.placeShoreRocks(seed, terrain, rockGeo);
+    this.placeShoreRocks(seed, terrain, rockGeos, rockMat);
     junk.forEach((pos, i) => {
       const rotY = junkRand() * Math.PI * 2;
       const id = `junk_${String(i).padStart(4, '0')}`;
@@ -484,7 +538,7 @@ export class Vegetation {
       const scale = 0.5 + rand() * 1.3;
       const rotY = rand() * Math.PI * 2;
       const id = `rock_${String(i).padStart(4, '0')}`;
-      const slot = rockSlot(pos);
+      const slot = rockSlots[i % ROCK_SHAPES](pos);
       this.setInstance(slot.mesh, slot.instanceIndex, pos, rotY, scale);
       // Big rocks block movement; small ones get a sensor so they are still
       // raycast-harvestable without tripping the character controller.
@@ -631,7 +685,7 @@ export class Vegetation {
    * Clusters of boulders at the waterline on the rocky stretches of coast,
    * half in the sea. Own random stream, so no tree, rock or bush moves.
    */
-  private placeShoreRocks(seed: number, terrain: Terrain, geo: THREE.BufferGeometry): void {
+  private placeShoreRocks(seed: number, terrain: Terrain, geos: THREE.BufferGeometry[], mat: THREE.Material): void {
     const rand = mulberry32(seed ^ 0x5407e);
     const placed: Array<{ pos: THREE.Vector3; scale: number; rotY: number }> = [];
     let guard = 0;
@@ -651,15 +705,15 @@ export class Vegetation {
         if (h < -1.6 || h > 1.8) continue;
         const scale = 0.6 + rand() * rand() * 2.2;
         // Sunk into the ground, so they look settled and not dropped on top.
-        placed.push({ pos: new THREE.Vector3(x, h - 0.25 * scale, z), scale, rotY: rand() * Math.PI * 2 });
+        placed.push({ pos: new THREE.Vector3(x, h - 0.15 * scale, z), scale, rotY: rand() * Math.PI * 2 });
       }
     }
-    const slotFor = this.buildTiles(geo, buildRockMaterial(), placed.map((p) => p.pos), true);
-    for (const p of placed) {
-      const slot = slotFor(p.pos);
+    const slotFors = geos.map((g, k) => this.buildTiles(g, mat, placed.filter((_, i) => i % geos.length === k).map((p) => p.pos), true));
+    placed.forEach((p, i) => {
+      const slot = slotFors[i % geos.length](p.pos);
       this.setInstance(slot.mesh, slot.instanceIndex, p.pos, p.rotY, p.scale);
       if (p.scale > 0.8) this.createRockCollider(p.pos, p.scale, false);
-    }
+    });
   }
 
   /**
