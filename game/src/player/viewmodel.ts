@@ -6,7 +6,8 @@
  * and per-weapon poses; this is the playable v1.)
  */
 import * as THREE from 'three';
-import { buildItemUnit, cloneItemModel } from '../ui/itemMeshes';
+import { buildItemUnit } from '../ui/itemMeshes';
+import { buildTool } from '../ui/toolKit';
 import { disposeObject3D } from '../core/three-utils';
 import type { ItemId } from '../survival/items';
 
@@ -28,9 +29,9 @@ const DEFAULT_POSE: HeldPose = { rot: [-0.3, -0.55, 0.3], pos: [0, -0.16, 0], sc
 const HELD_POSES: Partial<Record<ItemId, HeldPose>> = {
   knife_stone: { rot: [-0.45, -0.9, 0.2], pos: [0, -0.15, 0], scale: 1.5 },
   torch: { rot: [-0.15, 0, 0.22], pos: [0, -0.2, 0], scale: 1.25 },
-  bow_wood: { rot: [0.05, 0.3, 0.3], pos: [-0.04, 0.02, 0], scale: 1.25 },
+  bow_wood: { rot: [0.05, 0.3, 0.3], pos: [-0.04, 0.1, 0], scale: 1 },
   pickaxe_stone: { rot: [-0.3, -0.4, 0.3], pos: [0, -0.18, 0], scale: 1.1 },
-  sickle_stone: { rot: [-0.35, -0.7, 0.25], pos: [0, -0.16, 0], scale: 1.35 },
+  sickle_stone: { rot: [-0.3, -0.5, 0.25], pos: [0, -0.16, 0], scale: 1.2 },
   spear_wood: { rot: [-0.2, -0.3, 0.2], pos: [0, -0.2, 0], scale: 0.95 },
   club_wood: { rot: [-0.3, -0.4, 0.3], pos: [0, -0.18, 0], scale: 1.1 },
   axe_iron: { rot: [-0.3, -0.4, 0.3], pos: [0, -0.18, 0], scale: 1.1 },
@@ -66,7 +67,9 @@ function unlitHandle(root: THREE.Object3D): void {
     const old = mesh.material as THREE.MeshStandardMaterial;
     const color = old.color.clone();
     if (mesh.name !== 'flame') color.multiplyScalar(0.75);
-    mesh.material = new THREE.MeshBasicMaterial({ color });
+    mesh.material = new THREE.MeshBasicMaterial({
+      color, map: old.map, transparent: old.transparent, opacity: old.opacity, depthWrite: old.depthWrite,
+    });
     old.dispose();
   });
 }
@@ -92,7 +95,7 @@ export class Viewmodel {
     for (const child of this.holder.children) disposeObject3D(child);
     this.holder.clear();
     if (!itemId) return;
-    const mesh = cloneItemModel(itemId) ?? uprightUnit(itemId);
+    const mesh = buildTool(itemId) ?? uprightUnit(itemId);
     const pose = HELD_POSES[itemId] ?? DEFAULT_POSE;
     mesh.rotation.set(...pose.rot);
     mesh.position.set(...pose.pos);

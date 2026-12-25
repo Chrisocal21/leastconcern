@@ -281,3 +281,13 @@ The Forge has not run the game or any of the parts.
 - Not built (not approved): anything at the trail ends. The harbour end is just shore for now; the fishing village and resort buildings wait for approval or Phase 6.
 - Image: docs/art-reference/land/trails-and-deadwood.png.
 - Next: Chris to look at the trails in game and pick the next pass (water and beach, or more trails once the trail ends are decided).
+
+## Dec 25, 2026: Stone sickle and tool rebuild
+
+- Stone sickle: the item itself (recipe 1 stick, 2 sharp stones, 2 fiber; more fiber, berries and herbs from bushes; damage 12) went in with commit 87959fc. This pass gives it a real model: one curved flint blade on a lashed wooden handle.
+- Tools (new game/src/ui/toolKit.ts): all 17 tools and weapons are now built in code from one shared kit: knapped flint heads with flake scars, grey weathered wood grain, twisted cord lashing, resin, forged iron with rust, leather grips, bark and cut rings on the club. Same models in the hand and on the backpack cloth.
+- Removed: the old Kenney axe and Quaternius knife, torch and bow models are no longer loaded (files kept, see CREDITS.md). Old cartoon tool shapes in game/src/ui/itemMeshes.ts removed.
+- Fixed: several tools were held edge-on (thin); poses reset so the flat side faces you. The torch kept losing its wood texture at night; fixed in game/src/player/viewmodel.ts.
+- Speed: tools are a few hundred triangles each, only one held at a time. No change seen in the test browser.
+- Image: docs/art-reference/tools/ (sickle in hand, all tools on the cloth).
+- Next: Chris to try the tools in game. Then water and beach.

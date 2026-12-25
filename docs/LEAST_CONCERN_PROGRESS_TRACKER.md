@@ -70,7 +70,7 @@ Percent is finished tasks divided by all tasks. Tick a box only when it works in
 
 ### New look: 80%
 
-- [x] Held tools and weapons (Quaternius knife, torch and bow shipped and checked in hand and on the tarp; Kenney axe; code-made club)
+- [x] Held tools and weapons (Dec 25: all 17 tools rebuilt in code to match the world: knapped flint, real wood grain, cord lashing, forged iron, leather grips. Stone sickle added. Old Kenney and Quaternius models no longer used)
 - [x] Ground (Dec 24 colour pass: golden dry grass, olive patches, grey stone on slopes and outcrops. Dec 24 texture pass: less repeat, ragged edges, bare earth patches, colour blotches)
 - [x] Rocks (Dec 25: four broken boulder shapes with flat faces, real stone photo texture, moss on top, sunk into the ground)
 - [x] Bushes, ferns, stumps and logs (Dec 24: bushes now leaf cards, ferns added near trees, both toned down to the ground's colours. Dec 25: old stumps, fallen logs, and chopped trees leave a stump)

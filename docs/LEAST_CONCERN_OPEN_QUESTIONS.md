@@ -96,6 +96,8 @@ Built Dec 24 with a default: four rings (health, food, water, energy), number on
 - **Trail names and signs (Dec 25):** posts are plain with a faded red band, no words. Should trails have names or signposts? Needs approved story text.
 - **Stumps and logs (Dec 25):** scenery only. Should old logs and stumps give wood when chopped? Should chopped-tree stumps ever rot away?
 - **Trails and dead wood speed (Dec 25):** about 0.2 s more load time and a few more draw calls. Check on the laptop.
+- **Old tool models (Dec 25):** the Kenney axe and Quaternius knife, torch and bow files are no longer used. Delete them from the repo, or keep them for later?
+- **Sickle balance (Dec 25):** the sickle gives more fiber and berries from bushes and a 0.7 herb chance, damage 12. Too generous? Try it in game.
 - **Grass through floors (Dec 24):** new grass tufts can poke through player-built floors and foundations. Hide grass under buildings when they are placed, or leave it? Waiting for Chris.
 - **Plant density (Dec 24):** grass is patchy clumps, not a full lawn, to stay fast. More or less? Check on the laptop first.
 - **Tree leaf density (Dec 25):** far pines are a little thin and see-through at a distance. Add more leaf cards (costs speed) or leave it? Check on the laptop first.

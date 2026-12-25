@@ -15,6 +15,8 @@
 | Torch (`game/public/assets/models/quaternius/wooden-torch.glb`) | Quaternius, Survival Pack | https://poly.pizza/m/pNsfJzhXiD | CC0. See `game/public/assets/models/quaternius/License.txt`. |
 | Wooden bow (`game/public/assets/models/quaternius/wooden-bow.glb`) | Quaternius | https://poly.pizza/m/QnpqjLSKFU | CC0. See `game/public/assets/models/quaternius/License.txt`. |
 
+Note: since the tool rebuild, the four models above are no longer loaded by the game. Tools are now built in code (`game/src/ui/toolKit.ts`). The files stay in the repo for now.
+
 Every part added later gets a line here.
 
 ## Ground textures

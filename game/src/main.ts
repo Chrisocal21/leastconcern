@@ -22,7 +22,6 @@ import { PlayerController } from './player/controller';
 import { InteractionSystem } from './player/interaction';
 import { ArrowSystem } from './player/archery';
 import { Viewmodel } from './player/viewmodel';
-import { preloadItemModels } from './ui/itemMeshes';
 import { TorchSystem } from './player/torch';
 import { Journal } from './ui/journal';
 import { Tutorial } from './ui/tutorial';
@@ -75,8 +74,6 @@ async function main(): Promise<void> {
   setLoading(STRINGS.loadingPhysics);
   const { rapier, world: physicsWorld } = await initPhysics();
   physicsWorld.timestep = 1 / 30;
-
-  await preloadItemModels();
 
   setLoading(STRINGS.loadingWorld);
   // Continue from the last active save slot, or start fresh.
