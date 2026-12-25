@@ -20,11 +20,13 @@ export interface TipContext {
   canSleep: boolean;
   /** True while looking at a lake or the sea in reach. */
   lookingAtWater: boolean;
+  /** Within reach of a workspace (workbench, drying rack, forge, bench). */
+  nearStation: boolean;
 }
 
 export type TipId =
   | 'move' | 'gather' | 'backpack' | 'drink' | 'place' | 'cook' | 'eat'
-  | 'sleep' | 'strike' | 'journal' | 'build' | 'help';
+  | 'sleep' | 'strike' | 'journal' | 'build' | 'help' | 'fish' | 'workspace';
 
 interface TipDef {
   id: TipId;
@@ -63,6 +65,8 @@ const TIPS: TipDef[] = [
   },
   { id: 'journal', keys: ['J'], when: (s) => s.story.done.length >= 1 },
   { id: 'build', keys: ['B'], when: (s) => s.day >= 2, learned: (s) => n(s, 'build') >= 1 },
+  { id: 'fish', keys: ['E'], when: (s) => hasItem(s, 'fishing_rod'), learned: (s) => n(s, 'fish') >= 1 },
+  { id: 'workspace', keys: ['Tab'], when: (_s, c) => c.nearStation },
   { id: 'help', keys: ['H'], when: (s) => s.day >= 2 && known(s, 'journal') },
 ];
 

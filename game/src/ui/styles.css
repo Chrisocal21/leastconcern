@@ -1652,3 +1652,4 @@
 /* ---- compass story marker ---- */
 #nav-marker { top: 2px; width: 10px; height: 10px; margin-left: -5px; padding: 0; opacity: 0; }
 #nav-marker::before { content: ''; position: absolute; inset: 1px; background: #E4AA48; transform: rotate(45deg); box-shadow: 0 0 4px rgba(0, 0, 0, 0.8); }
+#journal .j-note { display: block; font-size: 0.85em; opacity: 0.7; margin-top: 2px; }

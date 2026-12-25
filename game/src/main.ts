@@ -27,7 +27,7 @@ import { TorchSystem } from './player/torch';
 import { Journal } from './ui/journal';
 import { Tutorial } from './ui/tutorial';
 import { Landing } from './world/landing';
-import { STAGES } from './survival/story';
+import { STAGES, BOAT_WAIT_SECONDS, boatMoment, boatWatchOpen, navGoal } from './survival/story';
 import { StatsSystem } from './survival/stats';
 import { Structures } from './building/structures';
 import { PlacementSystem } from './building/placement';
@@ -165,6 +165,7 @@ async function main(): Promise<void> {
   let fovKick = 0; // sprint FOV offset, in degrees
   const tutorial = new Tutorial(bus);
   let walked = 0; // metres this session, for the tutorial key
+  let boatWait = 0; // seconds stood on the jetty while the boat is due
   let lastX = state.player.pos[0];
   let lastZ = state.player.pos[2];
   const applySettings = (s: Settings) => {
@@ -500,12 +501,27 @@ async function main(): Promise<void> {
         lastX = p[0];
         lastZ = p[2];
         const t = interaction.target?.kind;
+        const nearStation =
+          structures.nearestDistance(p[0], p[2], ['workbench', 'drying_rack', 'forge', 'electronics_bench']) < 4.5;
+        if (nearStation && backpack.isOpen) tutorial.learn('workspace');
         tutorial.update(renderDt, {
           moved: walked,
           nearFire,
           canSleep: interaction.canSleep,
           lookingAtWater: t === 'drink' || t === 'fill',
+          nearStation,
         }, inGame && !backpack.isOpen && !menus.anyOpen && !journal.isOpen && !hud.helpOpen && !placement.isBusy);
+
+        // Stage 2 set piece: the empty horizon. Wait on the jetty while the
+        // boat is due; the sea stays empty and the journal gives up a little.
+        const waiting = inGame && boatWatchOpen(bus.state) && landing.onJetty(p[0], p[2]);
+        boatWait = waiting ? boatWait + renderDt : 0;
+        if (boatWait > BOAT_WAIT_SECONDS) {
+          boatWait = 0;
+          bus.dispatch({ type: 'NOTE', counter: 'boat_wait' });
+          journal.showMoment(boatMoment(bus.state.progress.counters.boat_wait ?? 0), 0.5);
+        }
+        hud.navTarget = navGoal(bus.state) === 'landing' ? { x: landing.end.x, z: landing.end.z } : null;
       }
 
       if (input.consumeKey('F3')) physicsDebug.toggle();

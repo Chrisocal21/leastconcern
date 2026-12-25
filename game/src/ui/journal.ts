@@ -12,6 +12,15 @@ import { STAGES, beatDone, currentStage, nextBeat, type MomentId } from '../surv
 import { STRINGS } from '../i18n';
 
 const INTENTION_SHOW = 7;
+
+/** One stage's text in the locale file (each stage names its own beats). */
+interface StageText {
+  title: string;
+  entry: string;
+  beats: Record<string, string>;
+  notes?: Record<string, string[]>;
+  side: string;
+}
 const MOMENT_IN = 1.6;
 const MOMENT_HOLD = 3.2;
 const MOMENT_OUT = 2.4;
@@ -82,7 +91,7 @@ export class Journal {
     // Current intention line.
     const beat = nextBeat(state);
     const stage = currentStage(state);
-    const text = beat && stage ? STRINGS.story.stages[stage.id].beats[beat.id] : '';
+    const text = beat && stage ? (STRINGS.story.stages[stage.id] as StageText).beats[beat.id] : '';
     if (active && text !== this.shownIntent) {
       this.shownIntent = text;
       this.intentText.textContent = text;
@@ -116,10 +125,15 @@ export class Journal {
     const last = Math.min(state.story.stage, STAGES.length - 1);
     for (let i = last; i >= 0; i--) {
       const def = STAGES[i];
-      const txt = STRINGS.story.stages[def.id];
+      const txt = STRINGS.story.stages[def.id] as StageText;
       const current = i === state.story.stage;
       const beats = def.beats
-        .map((b) => `<li class="${beatDone(state, b.id) ? 'done' : ''}">${txt.beats[b.id]}</li>`)
+        .map((b) => {
+          const done = beatDone(state, b.id);
+          // A beat can carry a line that changes as it moves along ("Maybe tomorrow.").
+          const note = done ? '' : txt.notes?.[b.id]?.[state.progress.counters[b.counter] ?? 0] ?? '';
+          return `<li class="${done ? 'done' : ''}">${txt.beats[b.id]}${note ? `<em class="j-note">${note}</em>` : ''}</li>`;
+        })
         .join('');
       pages.push(`
         <section class="j-page${current ? '' : ' past'}">

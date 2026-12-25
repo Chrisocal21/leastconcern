@@ -256,7 +256,9 @@
       "strike": "Strike with what you hold. Trees only fall to an axe.",
       "journal": "Open your journal to see what you mean to do next.",
       "build": "Build a shelter: foundation, walls, roof.",
-      "help": "Help: where every material comes from."
+      "help": "Help: where every material comes from.",
+      "fish": "Hold the fishing rod, face the water and press E.",
+      "workspace": "Open your backpack beside a workspace: its recipes join the tarp."
     }
   },
   "story": {
@@ -271,10 +273,25 @@
           "night": "Get through the night."
         },
         "side": "A sharp stone and an axe would make everything faster."
+      },
+      "boat_late": {
+        "title": "The Boat Is Late",
+        "entry": "The supply boat comes on the third. I'll be out on the landing in the morning when it's due.",
+        "beats": {
+          "landing": "Be at the landing when the boat is due.",
+          "food": "Make food last. Dry fish or meat on a rack.",
+          "shelter": "Build a place to sleep that has walls."
+        },
+        "notes": {
+          "landing": ["", "Maybe tomorrow."]
+        },
+        "side": "A workbench would help. So would a garden and a fish trap."
       }
     },
     "moments": {
-      "first_morning": "Still here."
+      "first_morning": "Still here.",
+      "maybe_tomorrow": "Maybe tomorrow.",
+      "not_coming": "It's not coming."
     },
     "end": "That is all for now. More pages soon."
   },

@@ -47,7 +47,7 @@ export type Action =
   | { type: 'HARVEST_PLOT'; objectId: string }
   | { type: 'COLLECT_TRAP'; objectId: string }
   /** A player event with no state change of its own (drank, ate something hot): counted for the story. */
-  | { type: 'NOTE'; counter: 'drink' | 'eat_hot' }
+  | { type: 'NOTE'; counter: 'drink' | 'eat_hot' | 'boat_wait' }
   /** The corner tutorial key saw the player use a control: stop showing that tip. */
   | { type: 'LEARN_TIP'; id: string };
 
@@ -475,6 +475,7 @@ function trackProgress(state: GameState, action: Action): void {
       break;
     case 'BUILD':
       bump(state, 'build');
+      if (action.buildType === 'wall' || action.buildType === 'wall_door' || action.buildType === 'wall_window') bump(state, 'walls');
       break;
     case 'CRAFT':
       bump(state, 'craft');
@@ -485,9 +486,13 @@ function trackProgress(state: GameState, action: Action): void {
     case 'ADD_ITEM':
       bump(state, 'items', action.count);
       if (action.itemId === 'meat_cooked' || action.itemId === 'fish_cooked') bump(state, 'cook');
+      if (action.itemId === 'fish_raw') bump(state, 'fish', action.count);
+      if (action.itemId === 'dried_fish' || action.itemId === 'jerky') bump(state, 'dry_food', action.count);
       break;
     case 'NOTE':
       bump(state, action.counter);
+      // The boat is waited for once a day.
+      if (action.counter === 'boat_wait') state.progress.counters.boat_wait_day = state.day;
       break;
     case 'RECORD_KILL':
       if (action.kind !== 'hollow') gainTradeXp(state, 'survival', PRACTICE_XP.kill);

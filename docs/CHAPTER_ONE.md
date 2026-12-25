@@ -1,7 +1,7 @@
 # Chapter One: Progression
 
 **Updated:** Dec 24, 2026
-**Status:** Stage 1 is BUILT (Dec 24, 2026, Chris said "add everything into the game"). Its journal lines are the drafts below and can still change. Stages 2 and 3 are PROPOSED.
+**Status:** Stage 1 is BUILT (Dec 24, 2026, Chris said "add everything into the game"). Its journal lines are the drafts below and can still change. Stage 2 is BUILT too (Dec 24, 2026, Chris said "work on stages 2-3"), with the boat landing, the empty-horizon set piece and a tutorial key in the corner. Stage 3 is PROPOSED.
 
 ---
 
@@ -65,7 +65,9 @@ Story beat 1. Ladder step: count the pantry.
 **Length:** about two in-game days.
 
 **Journal entry (DRAFT):**
-"The supply boat comes on the third. Today is the third. I'll be at the landing."
+"The supply boat comes on the third. I'll be out on the landing in the morning when it's due."
+
+(Changed from "Today is the third" because Stage 2 starts on the morning of day 2. In the game: the wait counts from day 3, 08:00 to 13:00, standing on the jetty for about 25 seconds, once a day. The first wait ends "Maybe tomorrow.", the second "It's not coming.")
 
 **Main beats:**
 1. Be at the boat landing when the boat is due.
