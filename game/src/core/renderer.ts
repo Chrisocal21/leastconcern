@@ -12,7 +12,9 @@ export interface RendererHandle {
 }
 
 export async function createRenderer(container: HTMLElement): Promise<RendererHandle> {
-  const renderer = new WebGPURenderer({ antialias: true });
+  // DEV: ?aa=0 turns edge smoothing off, for speed tests.
+  const aaOff = import.meta.env.DEV && new URLSearchParams(location.search).get('aa') === '0';
+  const renderer = new WebGPURenderer({ antialias: !aaOff });
   await renderer.init();
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));

@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { colliderSurface } from './surfaces';
 import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { MeshLambertNodeMaterial } from 'three/webgpu';
 import { attribute, bumpMap, dot, float, mix, normalWorld, positionWorld, smoothstep, texture, vec3 } from 'three/tsl';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { mulberry32 } from './rng';
@@ -219,7 +219,7 @@ function buildRockGeometry(variant: number): THREE.BufferGeometry {
  * and pits catch the sun. Moss on the tops and damp earth at the foot tie it
  * into the ground.
  */
-function buildRockMaterial(): MeshStandardNodeMaterial {
+function buildRockMaterial(): MeshLambertNodeMaterial {
   const t = new THREE.TextureLoader().load('/assets/textures/rocks/rock_boulder_dry.jpg');
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
@@ -242,7 +242,8 @@ function buildRockMaterial(): MeshStandardNodeMaterial {
   const moss = smoothstep(0.65, 0.92, normalWorld.y).mul(smoothstep(0.3, 0.7, grey)).mul(0.5);
   const mossy = mix(stone, vec3(0.2, 0.23, 0.1).mul(grey.add(0.4)), moss);
   const foot = smoothstep(-0.05, 0.3, attribute('position', 'vec3').y);
-  const mat = new MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
+  // Plain diffuse lighting, like the ground and plants (rocks were 0.92 rough).
+  const mat = new MeshLambertNodeMaterial();
   mat.colorNode = mix(vec3(0.16, 0.12, 0.08).mul(grey.add(0.5)), mossy, foot.mul(0.7).add(0.3));
   mat.normalNode = bumpMap(dot(big, lum).mul(0.5).add(fine), float(1.2));
   return mat;

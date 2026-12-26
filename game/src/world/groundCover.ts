@@ -6,7 +6,7 @@
  *   does not pop in and stays cheap.
  */
 import * as THREE from 'three';
-import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { MeshLambertNodeMaterial } from 'three/webgpu';
 import { attribute, cameraPosition, cos, float, length, max, normalViewGeometry, positionLocal, sin, smoothstep, time, vec3 } from 'three/tsl';
 import { mulberry32 } from './rng';
 import type { Terrain } from './terrain';
@@ -96,8 +96,11 @@ export function gradedTexture(url: string, kind: 'leaf' | 'bark', flipY = true):
  * Plant material: a slow wind sway that grows with height above the root, and
  * the plant sinks into the ground as it nears the edge of its draw distance.
  */
-export function swayMaterial(o: { map?: THREE.Texture; sway: number; fade: [number, number] }): MeshStandardNodeMaterial {
-  const mat = new MeshStandardNodeMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+export function swayMaterial(o: { map?: THREE.Texture; sway: number; fade: [number, number] }): MeshLambertNodeMaterial {
+  // Plain diffuse lighting (Lambert), not the full physical model: plants are
+  // fully rough, so the look is the same, and on the laptop it was 29 to 38 fps
+  // at 125% (Dec 26). Big games light foliage the cheap way for the same reason.
+  const mat = new MeshLambertNodeMaterial({ vertexColors: true, side: THREE.DoubleSide });
   if (o.map) {
     mat.map = o.map;
     mat.alphaTest = 0.45;

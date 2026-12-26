@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
+import { MeshLambertNodeMaterial, type Node } from 'three/webgpu';
 import { attribute, mix, positionWorld, texture, vec2, vec3, clamp, float, sin, abs, time, dot, max, smoothstep as smooth } from 'three/tsl';
 import { SimplexNoise2D } from './noise';
 import { mulberry32 } from './rng';
@@ -49,7 +49,7 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 export const TRAIL_MASK_SIZE = 1024;
 
 /** Real ground textures (Poly Haven, CC0), blended per vertex by height and slope. */
-function buildGroundMaterial(trailMap: THREE.Texture): MeshStandardNodeMaterial {
+function buildGroundMaterial(trailMap: THREE.Texture): MeshLambertNodeMaterial {
   const loader = new THREE.TextureLoader();
   const load = (name: string) => {
     const t = loader.load(`/assets/textures/ground/${name}.jpg`);
@@ -109,7 +109,9 @@ function buildGroundMaterial(trailMap: THREE.Texture): MeshStandardNodeMaterial 
   // The old vertex color still carries the large soft patches of color.
   const macro = attribute('color', 'vec3').mul(2.0);
 
-  const mat = new MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
+  // Plain diffuse lighting: the ground is fully rough, so it looks the same and
+  // costs the laptop less on every pixel (Dec 26, with rocks: 40 to 42 fps at 125%).
+  const mat = new MeshLambertNodeMaterial();
   const ground = mix(blend, blend.mul(macro), 0.55);
   // Trails: packed dirt, a little paler down the middle where feet wear it
   // smooth. The edge is ragged: bright grass bits poke into the dirt.

@@ -227,3 +227,36 @@ Found on the way: the test machine here has the same chip as Chris's laptop (AMD
 | Night | 46 | 50 | 50 | 38 | 40 |
 
 Every other frame gave nothing by day and made 1% lows worse (uneven frames), so it was not kept. Kept: the shadow map is not drawn at night (the sun is dark then, so no change to the look), and the 14 cloud sprites are gone (Chris asked). **What it means:** the laptop is no longer held back by the processor. 125% is about 20% slower than 100%, so the graphics chip's work on each pixel is now the limit. Next: measure which per-pixel cost is biggest before fixing anything.
+
+### What costs the laptop, per pixel (Dec 26)
+
+Measured here at Chris's laptop pixel count for 125% (pixel ratio 1.5625), standing at the start spot, noon. Base 30 fps, the same as Chris's F9.
+
+| Test | fps |
+|---|---|
+| As it was | 30 |
+| Rocks, bushes and far trees hidden | 43 |
+| Near trees hidden | 35 |
+| Grass and ferns, terrain, water, resort hidden (each) | under 1.5 gain |
+| Pixel ratio 1 (fewer pixels) | 48 |
+| Edge smoothing off (MSAA) | 35 |
+| Shadows off | 30 (no gain) |
+| Bark: no cut-out test, front faces only | 1 fps: broke the shadow pass (it shares one material and copies each material's settings; bark and leaves in one tree must agree). Front faces alone: no gain. Not kept. |
+| Plants lit with plain diffuse lighting (Lambert) | 38 |
+| Plants, ground and rocks with Lambert | 42 |
+
+### Fix 3: plain diffuse lighting for plants, ground and rocks (Dec 26)
+
+Plants, the ground and rocks were lit with the full physical model, which works out shine for every pixel. All three are fully rough, so there is no shine to show. Lambert lights them the plain way. Screenshots: about 1 to 2% of pixels change by a visible amount (partly grass sway), brightness the same within 1%.
+
+F9 on this machine (laptop chip, pixel ratio 1), back to back with the earlier run:
+
+| Spot | Before: 100% | Fix 3: 100% | Before: 125% | Fix 3: 125% |
+|---|---|---|---|---|
+| Beach | 47 | 67 | 38 | 54 |
+| Forest | 45 | 61 | 35 | 47 |
+| Peak | 51 | 68 | 40 | 53 |
+| Base | 47 | 67 | 38 | 54 |
+| Night | 50 | 75 | 40 | 57 |
+
+Chris's laptop renders more pixels (pixel ratio 1.25), so expect his numbers lower. Still to try: edge smoothing (about 5 fps, but edges get more jagged, so Chris decides), and the near trees.

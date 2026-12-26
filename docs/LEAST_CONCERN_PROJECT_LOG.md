@@ -511,3 +511,5 @@ Chris's rule for this file: keep the game exactly as it is, borrow only to make 
 - Clouds removed at Chris's request ("fake clouds"). The sky is now the gradient dome, sun, moon, glows and stars.
 - Found: the test machine here has the laptop's chip, so its runs track the laptop.
 - Next: the laptop is now limited by pixel work on the graphics chip. Measure which per-pixel cost is biggest, then fix that.
+- Measured it: plants (most of all far trees) cost the most per pixel. Fix 3: plants, ground and rocks lit with plain diffuse lighting (Lambert) instead of the full physical model. Same look. F9 here: 38 to 54 fps at 125%, 47 to 67 at 100%. Needs Chris's laptop F9.
+- Broke and fixed during testing (not shipped): bark with different settings from the leaves made the shadow pass rebuild every frame, 1 fps.
