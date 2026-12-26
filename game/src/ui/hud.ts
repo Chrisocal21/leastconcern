@@ -408,6 +408,7 @@ export class Hud {
         const keys = rows
           .map((i) => STRINGS.controls[i])
           .filter(Boolean)
+          .concat(title === STRINGS.pause.groups.menus ? [['M', STRINGS.brochure.control]] : [])
           .map(([key, label]) => `<div class="pm-key"><kbd>${key}</kbd><span>${label}</span></div>`)
           .join('');
         return `<div class="pm-group"><h3>${title}</h3>${keys}</div>`;

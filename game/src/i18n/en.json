@@ -1,4 +1,36 @@
 {
+  "brochure": {
+    "publisher": "Hunting resort",
+    "title": "Island trail map",
+    "guide": "Guest services",
+    "stops": "Around the island",
+    "north": "North",
+    "trail": "Marked trail",
+    "close": "Fold away",
+    "control": "Resort trail map",
+    "places": [
+      [
+        "Boat landing",
+        "Meet the boat at the end of the jetty."
+      ],
+      [
+        "Arrival lobby",
+        "Guest reception, inland from the landing."
+      ],
+      [
+        "Lakeside fishing",
+        "Cast from the bank by the trail junction."
+      ],
+      [
+        "Summit lookout",
+        "Walk up for a view across the island."
+      ],
+      [
+        "Old harbour",
+        "Follow the coast trail for a shoreline walk."
+      ]
+    ]
+  },
   "loading": "Loading...",
   "loadingPhysics": "Loading physics...",
   "loadingWorld": "Building the island...",

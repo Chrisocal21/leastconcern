@@ -35,6 +35,8 @@ export class Trails {
   /** Each trail as a smooth line of points on the ground. */
   readonly paths: V2[][] = [];
 
+  readonly destinations: { lake: V2; summit: V2; harbour: V2 };
+
   private height = new Float32Array(G * G);
   private cost = new Float32Array(G * G);
   private blocked = new Uint8Array(G * G);
@@ -62,6 +64,7 @@ export class Trails {
     const lake = lc.clone().addScaledVector(start.clone().sub(lc).normalize(), terrain.lakeRadius + 7);
     const harbour = this.coveShore(1);
     const summit = this.summit();
+    this.destinations = { lake, summit, harbour };
 
     for (const [a, b] of [[start, lake], [lake, summit], [lake, harbour]] as Array<[V2, V2]>) {
       const cells = this.search(a, b, MAX_GRADE) ?? this.search(a, b, MAX_GRADE * 1.5);

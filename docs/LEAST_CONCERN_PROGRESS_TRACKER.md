@@ -123,6 +123,8 @@ Added by Chris, Dec 21. The current HUD and menus are the original's and need to
 
 ### Screens: 0%
 
+- [x] M raises the hunting resort’s folded visitor map, with walking routes and guest activities.
+
 - [ ] Cloth still works as the main screen
 - [ ] Hotbar the player sets
 - [ ] Chest uses the same rules

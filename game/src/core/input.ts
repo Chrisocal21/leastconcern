@@ -75,6 +75,14 @@ export class Input {
     });
   }
 
+  clearPending(): void {
+    this.keys.clear();
+    this.taps.clear();
+    this.clicked = this.clickedUnlocked = this.rightClickedUnlocked = false;
+    this.leftHeld = this.rightHeld = false;
+    this.consumeMouseDelta();
+  }
+
   requestPointerLock(): void {
     this.lockTarget.requestPointerLock();
   }

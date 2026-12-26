@@ -23,6 +23,7 @@ import { InteractionSystem } from './player/interaction';
 import { ArrowSystem } from './player/archery';
 import { Viewmodel } from './player/viewmodel';
 import { TorchSystem } from './player/torch';
+import { ResortMap } from './ui/resortMap';
 import { Journal } from './ui/journal';
 import { LevelBanner } from './ui/levelBanner';
 import { Fishing, SPECIES } from './player/fishing';
@@ -281,6 +282,7 @@ async function main(): Promise<void> {
   const viewmodel = new Viewmodel(camera);
   const torch = new TorchSystem(camera, bus);
   const journal = new Journal();
+  const brochure = new ResortMap(terrain, trails, landing, resort);
   const levelBanner = new LevelBanner();
   levelBanner.onShow = (big) => audio.play('level_up', big ? 0.9 : 0.6, big ? 1 : 1.25);
   interaction.onSwing = () => {
@@ -547,6 +549,7 @@ async function main(): Promise<void> {
   const loop = new GameLoop(
     (cb) => renderer.setAnimationLoop(cb),
     (renderDt, alpha) => {
+      if (brochure.isOpen) return;
       if (menus.cinematic) {
         // Title/intro: slow cinematic orbit high above the island.
         menuOrbit += renderDt;
@@ -788,11 +791,34 @@ async function main(): Promise<void> {
 
   // Pause is tied to pointer lock: Esc releases the lock → menu appears.
   // Exception: the Σακίδιο needs a free cursor while the game keeps running.
+  function stowBrochure() {
+    brochure.close();
+    input.clearPending();
+    viewmodel.setVisible(true);
+    loop.paused = false;
+  }
+
+  window.addEventListener('keydown', (event) => {
+    if (event.code !== 'KeyM' || event.repeat || !input.pointerLocked) return;
+    if (brochure.isOpen) {
+      stowBrochure();
+    } else if (!loop.paused && !menus.anyOpen && !modMenu.isOpen && !backpack.isOpen &&
+        !chestPanel.isOpen && !journal.isOpen && !hud.helpOpen && !placement.isBusy) {
+      brochure.open();
+      input.clearPending();
+      viewmodel.setVisible(false);
+      renderer.render(scene, camera);
+      footsteps.update(0, false);
+      loop.paused = true;
+    }
+  });
+
   input.onLockChange = (locked) => {
     if (!locked) {
       // Player feedback: Esc should CANCEL whatever is active — the pause
       // menu only appears when nothing was open. (Esc always drops pointer
       // lock at browser level; a click resumes, as with the Σακίδιο.)
+      if (brochure.isOpen) stowBrochure();
       const hadActivity = placement.isBusy || hud.helpOpen || journal.isOpen;
       if (placement.isBusy) placement.cancel();
       hud.closeHelp();

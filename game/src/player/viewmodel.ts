@@ -91,6 +91,10 @@ export class Viewmodel {
     camera.add(this.root);
   }
 
+  setVisible(visible: boolean): void {
+    this.root.visible = visible;
+  }
+
   setItem(itemId: ItemId | null): void {
     if (itemId === this.current) return;
     this.current = itemId;
