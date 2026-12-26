@@ -1,6 +1,6 @@
 /**
  * Hand-made models for raw materials and the crafting cloth (made with
- * Meshy, supplied by Chris; see CREDITS.md). Each file is loaded once at
+ * Meshy, supplied by Chris; a few built by script, see ITEM_PROPS; see CREDITS.md). Each file is loaded once at
  * start; every copy shares its geometry and material, which are marked
  * `shared` so disposeObject3D leaves them alone.
  *
@@ -49,6 +49,11 @@ const ITEM_PROPS: Partial<Record<ItemId, PropDef>> = {
   carrot: { file: 'lc-carrot.glb', perModel: 1, max: 5, spread: 0.06 },
   potato: { file: 'lc-potato.glb', perModel: 1, max: 5, spread: 0.08 },
   potato_baked: { file: 'lc-potato.glb', perModel: 1, max: 4, spread: 0.08 },
+  // Stand-ins built in code by ChatGPT until Meshy tokens are back (procedural/ in assets-library).
+  circuit_board: { file: 'lc-circuit-board.glb', perModel: 1, max: 3, spread: 0.12 },
+  copper_wire: { file: 'lc-copper-wire.glb', perModel: 1, max: 4, spread: 0.09 },
+  scrap_metal: { file: 'lc-scrap-metal.glb', perModel: 1, max: 4, spread: 0.11 },
+  berry_seeds: { file: 'lc-berry-seeds.glb', perModel: 1, max: 5, spread: 0.035 },
 };
 
 /** Extra files a model is built from (stew = bowl + stew). */
