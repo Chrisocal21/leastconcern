@@ -129,6 +129,8 @@ Built Dec 24 with a default: four rings (health, food, water, energy), number on
 - **Lake Fork is not a fork yet (Dec 26):** on this island the summit and harbour trails leave the lake on one shared path and only part about 20 m below the summit. Lake Fork's post names both ways (same arrow direction), and a second post stands at the real split. Keep it like this, or re-route the harbour trail so it leaves the lake on its own path? Re-routing moves a trail on every save.
 - **Heron size (Dec 26):** the placeholder heron is about 1.9 m tall, a little over life size, so it shows over the lake reeds. Keep, or go life size once there is a real model?
 - **Wildlife drawing (Dec 26):** CREDITS.md lists game/public/assets/resort-wildlife.png as made for the game and supplied by Chris. Who or what made it, to note there?
+- **The fisherman (Dec 26):** Chris put a fisherman on the landing dock, standing relaxed. He has no name, story or talking yet, and the story file does not mention him. Who is he (a resort worker who stayed, like the night guard, or someone who comes by boat)? Should E near him say something?
+- **Big model originals (Dec 26):** the Meshy originals for the fish, dock, cabins, cabana and fisherman (about 5 MB each, 19 files) are not on GitHub; only the small game copies are. Commit the originals like the earlier ones, or keep them off GitHub?
 
 ## Resort design reference — Dec 26, 2026
 

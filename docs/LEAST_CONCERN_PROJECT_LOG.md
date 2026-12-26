@@ -590,3 +590,14 @@ M raises a folding guest brochure and pauses play while it is open. The map prin
 - Not touched: arms, handgun, heavy gun and hunting rifles (held back, guns are far later).
 - Checks: types, 93 tests, build. Test browser: all three fish show in the hand; speed about the same with and without the extra rocks and shrubs (the test browser's numbers jump around; the laptop is the judge).
 - Next: Chris checks speed on the laptop, then step 3 (play from waking up to the end of the goals).
+
+## Dec 26, 2026 (evening, later): the landing gets the real dock, cabin and fisherman
+
+- Chris: the fisherman should be in the game, just chilling, and the dock should replace the old one; replace the old buildings at the landing. The landing's box jetty and box shed were its only buildings.
+- Changed (Chris asked): the box jetty is now the Meshy dock, in 5 m pieces at 3 m wide (was 2.4 m), its deck at the same height. Posts are carried down to the sea floor where the water is deep. The box shed is now the grey dockside cabin (4.1 x 4.6 m, was 4.2 x 3.4), doorway facing the dock, on a grey stone plinth so it never floats on a slope. The table (where the radio goes) and the crate are inside, against the back wall. The bollards at the jetty end are gone.
+- The landing stands in exactly the same spot for every seed (the site search still uses the old shed size). Waiting for the boat at the end of the dock works the same.
+- The fisherman stands on the dock near the side, looking out over the water, playing his calm "Listening_Gesture" move (his "Idle" turns and shifts his feet, which looked like walking). You cannot walk through him. He moves only within 70 m and is hidden past 140 m. No talking or story yet (open question).
+- Box shapes stand in until each model loads, or if it fails; the colliders match the models from the start.
+- Files moved from game/public/assets/models/staged/ to game/public/assets/models/landing/. Still hidden: the covered cabana and the green cabin.
+- Checks: types, 93 tests, build. Test browser: dock, cabin outside and inside, fisherman up close and from the beach; standing on the dock end keeps you on the deck. Speed at the landing: 34.5 fps with the fisherman, 33.5 without (no cost).
+- Next: Chris looks at the landing and checks speed on the laptop, then step 3.

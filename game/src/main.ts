@@ -612,6 +612,7 @@ async function main(): Promise<void> {
       hollows.updateVisual(renderDt, camera);
       raiders.updateVisual(renderDt, camera);
       guard.update(renderDt, camera, !menus.cinematic && !loop.paused);
+      landing.update(renderDt, camera);
       physicsDebug.update();
 
       // Held torch: burn fuel, drive the light, and expose it to the enemy
