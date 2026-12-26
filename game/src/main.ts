@@ -77,6 +77,7 @@ async function main(): Promise<void> {
 
   setLoading(STRINGS.loading);
   const { renderer, backend } = await createRenderer(app);
+  if (import.meta.env.DEV) await (await import('./dev/inspector')).maybeAttachInspector(renderer);
 
   setLoading(STRINGS.loadingPhysics);
   const { rapier, world: physicsWorld } = await initPhysics();

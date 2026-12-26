@@ -100,7 +100,7 @@ Every donor **game** below draws with a different renderer than ours. Their grap
 
 | ID | Part | Where | What it does for us | Watch out | Status |
 |---|---|---|---|---|---|
-| G1 | Speed inspector | Three.js: `three/addons/inspector/Inspector.js` | Shows what each frame spends its time on. Built for finding stutters. Nothing to install. | Development only. Do not ship it. | FOUND |
+| G1 | Speed inspector | Three.js: `three/addons/inspector/Inspector.js` | Shows what each frame spends its time on. Built for finding stutters. Nothing to install. | Development only. Do not ship it. Turn on with `?inspect` at the end of the dev address (`game/src/dev/inspector.ts`). | BUILD OK |
 | G2 | FSR upscaling | Three.js: `FSR1Node.js`, example `webgpu_upscaling_fsr1` | Draws the game smaller, then sharpens it up. More fps for a small loss in looks. | Compare it with our plain 0.75 resolution setting first | FOUND |
 | G3 | Automatic quality | The Wilds: `js/quality.js` | Low, Medium and High, plus an Auto that steps down when fps drops. Lowers resolution first, then shadows. | One small file with no imports. Also ticks the open "Low, medium and high graphics" task. | FOUND |
 | G4 | Fewer draw calls for plants | Ocean Drive: `src/renderer/batched-cull.js` | Skips each hidden plant without needing many small tiles. Our tiles pushed draw calls from about 200 to 340. | Relies on the insides of Three.js 0.186, so an upgrade can break it. Test on one plant type first. | FOUND |
@@ -267,3 +267,4 @@ Rules:
 |---|---|
 | Dec 25, 2026 | File started. 26 active parts and 6 on the later shelf. P1 builds with our real game. Nothing transplanted yet. |
 | Dec 25, 2026 | Checked by Claude Code against the live game. Added Chris's rule (keep the game, borrow only to improve). Sorted the parts into "obvious first" and "together later". Fixed three facts: the lake has fishing, the crouch key already exists, and rain already exists. |
+| Dec 25, 2026 | G1 speed inspector added, dev build only. Open the dev game with `?inspect`, press Escape, click the fps bar at the top right. Costs about 2 fps while on (43.5 off, 41.3 on, busy machine). Checked the player build: none of it is included. Waiting for Chris to see it. |

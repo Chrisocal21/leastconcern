@@ -55,6 +55,12 @@ Trees are built in code (`game/src/world/trees.ts`) from these CC0 pictures. Fil
 ## Leaf textures
 - Leaf pictures from the Stylized Nature MegaKit (Standard) by Quaternius, CC0 1.0. https://quaternius.com/packs/stylizednaturemegakit.html. Files in game/public/assets/models/quaternius-nature/. Used on bushes and ferns. (The pack's tree models were used for near trees until the code-built trees replaced them.)
 
+## Code borrowed from other projects
+
+| Part | Author | Link | License |
+|---|---|---|---|
+| Speed inspector, development only (`game/src/dev/inspector.ts` loads `three/addons/inspector/Inspector.js`) | three.js authors, r186 | https://github.com/mrdoob/three.js | MIT. See `game/licenses/three-LICENSE.txt`. Not in the player build. |
+
 ## Notice about development assets
 
 Least Concern is in development. Some art, models and textures in this
