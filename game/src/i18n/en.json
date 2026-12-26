@@ -6,6 +6,17 @@
   "clickToPlay": "Click to play",
   "paused": "Paused",
   "resume": "Resume",
+  "pause": {
+    "saves": "Save and load",
+    "controls": "Controls",
+    "mods": "Mods",
+    "soon": "Coming soon",
+    "modsBody": "Mods are on the way. Soon you will be able to add community-made content here and switch it on or off.",
+    "level": "Level",
+    "hintMove": "choose",
+    "hintBack": "back",
+    "groups": { "move": "Moving", "act": "Doing", "menus": "Menus", "dev": "Developer" }
+  },
   "controlsTitle": "Controls",
   "controls": [
     ["WASD", "Move"],

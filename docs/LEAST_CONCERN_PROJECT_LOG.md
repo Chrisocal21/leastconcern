@@ -386,3 +386,16 @@ The Forge has not run the game or any of the parts.
 - Tested in the browser: both place and show, boiling works with no clay pot, demolishing returns the kit, no new errors. Frame rate the same with both out (43 fps) as before (41 fps).
 - Not used yet: the carrot and potato (later, as garden crops), pan, bowl, bottle, bandage pack, supply drops, flashlight and guns (later, as items or found loot).
 - Next: the pause menu redesign.
+
+## Dec 25, 2026: Pause menu redesign
+
+- The pause menu now has the title screen's look: the same serif heading, ember accent line, letter-spaced menu with the sliding ember dash, film grain and dark left-side fade over the blurred game.
+- Under PAUSED: day, time and level.
+- Menu: Resume, Save and load, Controls, Settings, Mods (Coming soon), Main menu. Each submenu opens in a panel on the right; a second click or Esc closes it. Arrow keys move through the menu.
+- Save and load: one row per slot with Save, Load and Delete, and New game set apart in red.
+- Controls: the old long list is now four small groups (Moving, Doing, Menus, Developer) with key caps.
+- Settings opens in the same right-hand panel from the pause menu. From the title screen it still opens in the middle. It got the same heading and ember sliders in both places.
+- Mods shows a short "on the way" note. Nothing behind it yet.
+- Nothing removed: every old button and control line is still there, just moved.
+- Tested in the browser: every submenu opens and closes, Esc and the settings Close button work, saving into a slot works, switching to Greek with settings open keeps everything in place. No new errors. Build passes.
+- Next: Chris's new list (holiday Hollow Ones, story scenes, ideas from other repos).

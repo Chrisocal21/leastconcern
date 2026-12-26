@@ -24,6 +24,8 @@ const BAR_FIRST_MS = 450;
 export class Menus {
   onPlay: (() => void) | null = null;
   onNewGame: (() => void) | null = null;
+  /** The settings panel was closed with its own button (the pause menu listens). */
+  onSettingsClosed: (() => void) | null = null;
   /**
    * Background shader warm-up for the first gameplay view (set by main).
    * Only its progress is read, to start the loading bar part-way.
@@ -38,6 +40,8 @@ export class Menus {
   private deathRespawn: (() => void) | null = null;
   /** Retained so a locale rebuild can restore these screens verbatim. */
   private hasSave = false;
+  /** Settings shown beside the pause menu instead of over the title. */
+  private settingsDocked = false;
   private deathDay = 0;
   /** Intro is played one beat (line) per click. */
   private introBeat = 0;
@@ -110,7 +114,10 @@ export class Menus {
         `${STRINGS.menu.deathSurvived} ${this.deathDay}`;
       this.deathEl.classList.remove('hidden');
     }
-    if (open.settings) this.settingsEl.classList.remove('hidden');
+    if (open.settings) {
+      this.settingsEl.classList.remove('hidden');
+      this.settingsEl.classList.toggle('docked', this.settingsDocked);
+    }
   }
 
   private build(): void {
@@ -211,7 +218,10 @@ export class Menus {
       this.deathEl.classList.add('hidden');
       this.deathRespawn?.();
     });
-    this.settingsEl.querySelector('#settings-close')!.addEventListener('click', () => this.toggleSettings());
+    this.settingsEl.querySelector('#settings-close')!.addEventListener('click', () => {
+      this.setSettings(false);
+      this.onSettingsClosed?.();
+    });
     this.bindSettingInputs();
   }
 
@@ -375,7 +385,14 @@ export class Menus {
   }
 
   toggleSettings(): void {
-    this.settingsEl.classList.toggle('hidden');
+    this.setSettings(this.settingsEl.classList.contains('hidden'));
+  }
+
+  /** Show or hide settings; `docked` puts it beside the pause menu. */
+  setSettings(open: boolean, docked = false): void {
+    this.settingsDocked = open && docked;
+    this.settingsEl.classList.toggle('hidden', !open);
+    this.settingsEl.classList.toggle('docked', this.settingsDocked);
   }
 
   private bindSettingInputs(): void {

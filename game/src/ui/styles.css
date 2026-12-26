@@ -275,127 +275,6 @@
   opacity: 0.85;
 }
 
-#pause-menu {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  background: rgba(6, 12, 20, 0.72);
-  backdrop-filter: blur(4px);
-  pointer-events: auto;
-}
-
-#pause-menu.hidden {
-  display: none;
-}
-
-#pause-menu h1 {
-  margin: 0;
-  font-size: 34px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-}
-
-#pause-menu button {
-  padding: 10px 34px;
-  font-size: 17px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  cursor: pointer;
-}
-
-#pause-menu button:hover {
-  background: rgba(255, 255, 255, 0.18);
-}
-
-#controls-list {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 4px 18px;
-  font-size: 14px;
-  opacity: 0.85;
-}
-
-#controls-list kbd {
-  font-family: inherit;
-  text-align: right;
-  opacity: 0.75;
-}
-
-.pause-row {
-  display: flex;
-  gap: 8px;
-}
-
-#pause-menu .pause-row button {
-  padding: 6px 16px;
-  font-size: 13px;
-}
-
-#saves {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-items: stretch;
-  min-width: 460px;
-  margin-top: 6px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.15);
-}
-
-#saves h3 {
-  margin: 0;
-  font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  opacity: 0.65;
-  text-align: center;
-}
-
-.save-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  font-size: 12.5px;
-}
-
-.save-label {
-  opacity: 0.85;
-}
-
-#pause-menu .save-actions button,
-#pause-menu #new-game-btn {
-  padding: 3px 10px;
-  font-size: 11.5px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
-  cursor: pointer;
-}
-
-#pause-menu .save-actions button:hover:not(:disabled),
-#pause-menu #new-game-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-}
-
-#pause-menu .save-actions button:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-#pause-menu #new-game-btn {
-  align-self: center;
-  margin-top: 4px;
-  padding: 5px 18px;
-}
-
 #build-menu {
   position: absolute;
   left: 50%;
@@ -1088,27 +967,12 @@
   border: 1px solid rgba(223, 230, 238, 0.2);
   color: #dfe6ee;
 }
-#build-menu h2, #help-menu h2, #quests-menu h2, #help-menu h3, #quests-menu h3, #chest-panel .chest-col h3, #pause-menu h1 {
+#build-menu h2, #help-menu h2, #quests-menu h2, #help-menu h3, #quests-menu h3, #chest-panel .chest-col h3 {
   font-weight: 300;
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: #dfe6ee;
 }
-#pause-menu {
-  background: linear-gradient(rgba(14, 20, 28, 0.6), rgba(5, 8, 12, 0.9));
-  backdrop-filter: blur(3px) saturate(0.75);
-  color: #dfe6ee;
-}
-#pause-menu button {
-  border-radius: 0;
-  border: none;
-  background: transparent;
-  color: #dfe6ee;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  font-weight: 300;
-}
-#pause-menu button:hover { background: transparent; color: #e0894a; }
 
 #loading { background: #05080c; color: #dfe6ee; letter-spacing: 0.3em; text-transform: uppercase; font-size: 13px; }
 
@@ -1865,7 +1729,7 @@ body.cinematic > *:not(#app):not(.menu-overlay):not(#loading) {
 }
 
 /* film grain, very faint, drifting */
-.cine::after {
+.cine::after, #pause-menu::after {
   content: "";
   position: absolute;
   inset: -50%;
@@ -2261,7 +2125,432 @@ body.cinematic > *:not(#app):not(.menu-overlay):not(#loading) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cine::after { animation: none; }
+  .cine::after, #pause-menu::after { animation: none; }
+  #pause-menu, #pause-menu *, #settings-panel.docked { animation: none !important; }
   #intro-screen .load-bar::after,
   #intro-screen .load-label { animation: none; }
+}
+
+/* ---- Least Concern: pause menu in the title-screen look (Dec 25) ----
+   Menu on the left like the title; submenus open in a panel on the right. */
+#pause-menu {
+  --cine-ink: #e9e4d8;
+  --cine-dim: rgba(233, 228, 216, 0.55);
+  --cine-accent: #e0894a;
+  --cine-serif: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --pm-side: max(320px, 34vw);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: var(--pm-side) 1fr;
+  overflow: hidden;
+  pointer-events: auto;
+  color: var(--cine-ink);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-weight: 300;
+  background:
+    radial-gradient(ellipse 120% 90% at 70% 50%, transparent 40%, rgba(0, 0, 0, 0.5) 100%),
+    linear-gradient(90deg, rgba(4, 6, 9, 0.94) 0%, rgba(4, 6, 9, 0.8) 30%, rgba(4, 6, 9, 0.5) 62%, rgba(4, 6, 9, 0.35) 100%);
+  backdrop-filter: blur(5px) saturate(0.7);
+  animation: cine-fade 0.35s ease both;
+}
+
+#pause-menu.hidden {
+  display: none;
+}
+
+#pause-menu .pm-side {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 2vw 0 9vw;
+}
+
+#pause-menu .pm-kicker {
+  margin: 0 0 14px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: rgba(233, 228, 216, 0.38);
+}
+
+#pause-menu h1 {
+  margin: 0;
+  font-family: var(--cine-serif);
+  font-size: clamp(40px, 4.6vw, 72px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cine-ink);
+  text-shadow: 0 4px 40px rgba(0, 0, 0, 0.7);
+  animation: title-rise 0.9s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+}
+
+#pause-menu .pm-status {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 20px 0 0;
+  font-family: var(--cine-serif);
+  font-size: clamp(14px, 1.1vw, 17px);
+  font-style: italic;
+  letter-spacing: 0.06em;
+  color: var(--cine-accent);
+}
+
+#pause-menu .pm-status::before {
+  content: "";
+  width: 56px;
+  height: 1px;
+  background: var(--cine-accent);
+  opacity: 0.8;
+}
+
+#pause-menu .pm-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-top: 6vh;
+}
+
+#pause-menu .pm-menu button {
+  position: relative;
+  padding: 9px 0;
+  border: none;
+  background: none;
+  outline: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.32em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--cine-dim);
+  transition: color 0.25s, padding-left 0.35s cubic-bezier(0.2, 0.7, 0.1, 1);
+  animation: menu-in 0.7s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+}
+#pause-menu .pm-menu button:nth-child(2) { animation-delay: 0.04s; }
+#pause-menu .pm-menu button:nth-child(3) { animation-delay: 0.08s; }
+#pause-menu .pm-menu button:nth-child(4) { animation-delay: 0.12s; }
+#pause-menu .pm-menu button:nth-child(5) { animation-delay: 0.16s; }
+#pause-menu .pm-menu button:nth-child(6) { animation-delay: 0.2s; margin-top: 18px; }
+
+#pause-menu .pm-menu button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 0;
+  height: 1px;
+  background: var(--cine-accent);
+  transition: width 0.35s cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+
+#pause-menu .pm-menu button:hover,
+#pause-menu .pm-menu button:focus-visible,
+#pause-menu .pm-menu button.active {
+  color: var(--cine-ink);
+  padding-left: 40px;
+}
+
+#pause-menu .pm-menu button:hover::before,
+#pause-menu .pm-menu button:focus-visible::before,
+#pause-menu .pm-menu button.active::before {
+  width: 26px;
+}
+
+#pause-menu .pm-menu button.active {
+  color: var(--cine-accent);
+}
+
+#pause-menu .pm-menu em,
+#pause-menu .pm-soon {
+  display: inline-block;
+  margin-left: 14px;
+  padding: 2px 7px;
+  font-size: 9.5px;
+  font-style: normal;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+  color: var(--cine-accent);
+  border: 1px solid rgba(224, 137, 74, 0.5);
+}
+
+#pause-menu .pm-hint {
+  position: absolute;
+  left: 9vw;
+  bottom: 7vh;
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(233, 228, 216, 0.32);
+}
+
+#pause-menu kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  border: 1px solid rgba(233, 228, 216, 0.3);
+  border-radius: 3px;
+}
+
+#pause-menu .pm-hint kbd {
+  margin: 0 4px 0 0;
+}
+#pause-menu .pm-hint kbd:nth-of-type(3) {
+  margin-left: 14px;
+}
+
+/* the panel on the right, shared by every submenu (and docked settings) */
+#pause-menu .pm-panel,
+#settings-panel.docked {
+  width: min(560px, 46vw);
+  max-height: 78vh;
+  overflow-y: auto;
+  padding: 34px 38px;
+  box-sizing: border-box;
+  background: rgba(8, 11, 15, 0.74);
+  border-left: 1px solid rgba(224, 137, 74, 0.45);
+}
+
+#pause-menu .pm-panel {
+  position: relative;
+  z-index: 1;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  justify-self: start;
+  margin-left: 4vw;
+  display: none;
+}
+
+#pause-menu .pm-panel.open {
+  display: block;
+  animation: pm-panel-in 0.4s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+}
+
+#pause-menu .pm-panel[data-panel="controls"] {
+  width: min(700px, 54vw);
+}
+
+@keyframes pm-panel-in {
+  from { opacity: 0; transform: translateX(-12px); }
+  to { opacity: 1; transform: none; }
+}
+
+#pause-menu .pm-panel h2,
+#settings-panel h2 {
+  margin: 0 0 22px;
+  font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #e9e4d8;
+}
+
+/* saves */
+#pause-menu .save-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(233, 228, 216, 0.1);
+}
+#pause-menu .save-row:first-child {
+  border-top: 1px solid rgba(233, 228, 216, 0.1);
+}
+
+#pause-menu .save-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+#pause-menu .save-info b {
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+#pause-menu .save-info i {
+  margin-left: 10px;
+  font-size: 10px;
+  font-style: normal;
+  letter-spacing: 0.18em;
+  color: var(--cine-accent);
+}
+
+#pause-menu .save-info span {
+  font-size: 12.5px;
+  color: var(--cine-dim);
+}
+#pause-menu .save-row.empty .save-info span {
+  font-style: italic;
+  opacity: 0.7;
+}
+
+#pause-menu .save-actions {
+  display: flex;
+  gap: 4px;
+}
+
+#pause-menu .save-actions button,
+#pause-menu #new-game-btn {
+  padding: 6px 12px;
+  border: 1px solid rgba(233, 228, 216, 0.22);
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--cine-ink);
+  transition: color 0.2s, border-color 0.2s;
+}
+
+#pause-menu .save-actions button:hover:not(:disabled) {
+  color: var(--cine-accent);
+  border-color: var(--cine-accent);
+}
+
+#pause-menu .save-actions button:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+#pause-menu #new-game-btn {
+  margin-top: 24px;
+  color: #e0a29d;
+  border-color: rgba(206, 102, 96, 0.45);
+}
+
+#pause-menu #new-game-btn:hover {
+  color: #ce6660;
+  border-color: #ce6660;
+}
+
+/* controls */
+#pause-menu .pm-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 36px;
+}
+
+#pause-menu .pm-group {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-content: start;
+  column-gap: 16px;
+}
+
+#pause-menu .pm-group h3 {
+  grid-column: 1 / -1;
+  margin: 0 0 10px;
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--cine-accent);
+}
+
+#pause-menu .pm-key {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding: 4px 0;
+  font-size: 13px;
+  color: rgba(233, 228, 216, 0.82);
+}
+
+#pause-menu .pm-key kbd {
+  justify-self: start;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--cine-ink);
+  border-bottom-width: 2px;
+}
+
+/* mods */
+#pause-menu .pm-panel[data-panel="mods"] .pm-soon {
+  margin: 0 0 18px;
+}
+
+#pause-menu .pm-body {
+  max-width: 40ch;
+  margin: 0;
+  font-family: var(--cine-serif);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--cine-dim);
+}
+
+/* settings: same type as the menus wherever it opens */
+#settings-panel input[type='range'],
+#settings-panel input[type='checkbox'] {
+  accent-color: #e0894a;
+}
+
+#settings-panel select {
+  background: rgba(8, 11, 15, 0.8);
+  color: #e9e4d8;
+  border: 1px solid rgba(233, 228, 216, 0.25);
+  border-radius: 0;
+}
+
+/* settings opened from the pause menu: docked in the panel spot */
+#settings-panel.docked {
+  inset: 0 auto 0 calc(var(--pm-side-docked, max(320px, 34vw)) + 4vw);
+  height: fit-content;
+  margin: auto 0;
+  display: block;
+  backdrop-filter: none;
+  animation: pm-panel-in 0.4s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+}
+
+#settings-panel.docked.hidden {
+  display: none;
+}
+
+#settings-panel.docked .settings-rows {
+  min-width: 0;
+}
+
+#settings-panel.docked .settings-rows label {
+  font-size: 13.5px;
+  color: rgba(233, 228, 216, 0.85);
+}
+
+#settings-panel.docked .menu-buttons {
+  align-items: flex-start;
+  min-width: 0;
+  margin-top: 22px;
+}
+
+#settings-panel.docked .menu-buttons button {
+  padding: 6px 12px;
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  border: 1px solid rgba(233, 228, 216, 0.22);
+}
+
+#settings-panel.docked .menu-buttons button:hover {
+  color: #e0894a;
+  border-color: #e0894a;
+  letter-spacing: 0.22em;
 }

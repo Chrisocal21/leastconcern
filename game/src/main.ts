@@ -685,7 +685,8 @@ async function main(): Promise<void> {
     hud.setPaused(!locked);
   };
   hud.onResume = () => input.requestPointerLock();
-  hud.onOpenSettings = () => menus.toggleSettings();
+  hud.onSettings = (open) => menus.setSettings(open, true);
+  menus.onSettingsClosed = () => hud.settingsClosed();
   hud.onMainMenu = () => {
     if (!isFresh || playedSeconds > 60) saveToSlot(state, AUTOSAVE_SLOT);
     window.location.reload();

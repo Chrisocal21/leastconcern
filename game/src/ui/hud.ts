@@ -38,7 +38,8 @@ export class Hud {
   onResume: (() => void) | null = null;
   /** Set by main after each render: live renderer stats for the dev line. */
   perf: { calls: number; triangles: number } | null = null;
-  onOpenSettings: (() => void) | null = null;
+  /** Pause menu asks main to show (docked beside it) or hide the settings panel. */
+  onSettings: ((open: boolean) => void) | null = null;
   onMainMenu: (() => void) | null = null;
   onSaveSlot: ((slot: number) => void) | null = null;
   onLoadSlot: ((slot: number) => void) | null = null;
@@ -69,6 +70,12 @@ export class Hud {
   private statRows = new Map<string, { row: HTMLElement; lag: SVGElement; val: HTMLElement }>();
   private devVisible = false;
   private pauseMenu!: HTMLElement;
+  /** Which pause submenu is open on the right ('' = none). */
+  private pmPanel = '';
+  /** Last day and clock seen, for the pause status line (kept across rebuilds). */
+  private lastDay = 0;
+  private lastClock = '';
+  private lastLevel = 1;
   private buildMenu!: HTMLElement;
   private helpMenu!: HTMLElement;
   private prompt!: HTMLElement;
@@ -100,16 +107,23 @@ export class Hud {
     root.appendChild(this.hudEl);
     this.build();
     onLocaleChange(() => this.applyLocale());
+    window.addEventListener('keydown', (e) => this.onPauseKey(e));
   }
 
   /** Rebuild the markup in the active language, preserving what was open. */
   private applyLocale(): void {
     const paused = !this.pauseMenu.classList.contains('hidden');
     const helpOpen = this.helpOpen;
+    const panel = this.pmPanel;
     this.build();
     this.pauseMenu.classList.toggle('hidden', !paused);
     this.helpMenu.classList.toggle('hidden', !helpOpen);
-    if (paused) this.refreshSaves();
+    if (paused) {
+      this.refreshSaves();
+      this.refreshPauseStatus();
+      // Menus rebuilds the settings panel itself, so only restore the look here.
+      this.setPanel(panel, false);
+    }
     // The prompt is dirty-checked; force the next frame to repaint it.
     this.lastPromptText = '';
     this.toastTimer = 0;
@@ -214,22 +228,34 @@ export class Hud {
         <div class="menu-hint">${STRINGS.help.closeHint}</div>
       </div>
       <div id="pause-menu">
-        <h1>${STRINGS.paused}</h1>
-        <button id="resume-btn">${STRINGS.resume}</button>
-        <div class="pause-row">
-          <button id="pause-settings-btn">${STRINGS.menu.settings}</button>
-          <button id="pause-mainmenu-btn">${STRINGS.menu.mainMenu}</button>
+        <div class="pm-side">
+          <p class="pm-kicker">Least Concern</p>
+          <h1>${STRINGS.paused}</h1>
+          <p class="pm-status" id="pm-status"></p>
+          <nav class="pm-menu">
+            <button data-pm="resume">${STRINGS.resume}</button>
+            <button data-pm="saves">${STRINGS.pause.saves}</button>
+            <button data-pm="controls">${STRINGS.pause.controls}</button>
+            <button data-pm="settings">${STRINGS.menu.settings}</button>
+            <button data-pm="mods">${STRINGS.pause.mods}<em>${STRINGS.pause.soon}</em></button>
+            <button data-pm="mainmenu">${STRINGS.menu.mainMenu}</button>
+          </nav>
+          <p class="pm-hint"><kbd>&uarr;</kbd><kbd>&darr;</kbd> ${STRINGS.pause.hintMove} <kbd>Esc</kbd> ${STRINGS.pause.hintBack}</p>
         </div>
-        <div>
-          <div id="controls-list">
-            ${STRINGS.controls.map(([key, label]) => `<kbd>${key}</kbd><span>${label}</span>`).join('')}
-          </div>
-        </div>
-        <div id="saves">
-          <h3>${STRINGS.saves.title}</h3>
+        <section class="pm-panel" data-panel="saves">
+          <h2>${STRINGS.pause.saves}</h2>
           <div id="save-rows"></div>
           <button id="new-game-btn">${STRINGS.saves.newGame}</button>
-        </div>
+        </section>
+        <section class="pm-panel" data-panel="controls">
+          <h2>${STRINGS.pause.controls}</h2>
+          <div class="pm-controls">${this.controlGroups()}</div>
+        </section>
+        <section class="pm-panel" data-panel="mods">
+          <h2>${STRINGS.pause.mods}</h2>
+          <p class="pm-soon">${STRINGS.pause.soon}</p>
+          <p class="pm-body">${STRINGS.pause.modsBody}</p>
+        </section>
       </div>`;
   }
 
@@ -288,9 +314,15 @@ export class Hud {
     this.devStats.textContent = `— fps · ${this.backend}`;
     this.devStats.classList.toggle('hidden', !this.devVisible);
 
-    hud.querySelector('#resume-btn')!.addEventListener('click', () => this.onResume?.());
-    hud.querySelector('#pause-settings-btn')!.addEventListener('click', () => this.onOpenSettings?.());
-    hud.querySelector('#pause-mainmenu-btn')!.addEventListener('click', () => this.onMainMenu?.());
+    this.pmPanel = '';
+    hud.querySelector('.pm-menu')!.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('button[data-pm]');
+      if (!btn) return;
+      const id = btn.dataset.pm!;
+      if (id === 'resume') this.onResume?.();
+      else if (id === 'mainmenu') this.onMainMenu?.();
+      else this.setPanel(this.pmPanel === id ? '' : id); // a second click closes it
+    });
     hud.querySelector('#new-game-btn')!.addEventListener('click', () => this.onNewGame?.());
     this.saveRows.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLElement>('button[data-act]');
@@ -304,7 +336,77 @@ export class Hud {
 
   setPaused(paused: boolean): void {
     this.pauseMenu.classList.toggle('hidden', !paused);
-    if (paused) this.refreshSaves();
+    if (paused) {
+      this.refreshSaves();
+      this.refreshPauseStatus();
+    } else {
+      this.setPanel('');
+    }
+  }
+
+  /** The settings panel was closed from its own button. */
+  settingsClosed(): void {
+    if (this.pmPanel === 'settings') this.setPanel('', false);
+  }
+
+  /** Open one pause submenu on the right, or none. Settings lives in menus.ts. */
+  private setPanel(id: string, notify = true): void {
+    if (notify && this.pmPanel === 'settings' && id !== 'settings') this.onSettings?.(false);
+    this.pmPanel = id;
+    for (const el of this.pauseMenu.querySelectorAll<HTMLElement>('.pm-panel')) {
+      el.classList.toggle('open', el.dataset.panel === id);
+    }
+    for (const b of this.pauseMenu.querySelectorAll<HTMLElement>('.pm-menu button')) {
+      b.classList.toggle('active', b.dataset.pm === id);
+    }
+    if (notify && id === 'settings') this.onSettings?.(true);
+  }
+
+  /** Arrows move through the pause menu; Esc closes the open submenu. */
+  private onPauseKey(e: KeyboardEvent): void {
+    if (this.pauseMenu.classList.contains('hidden')) return;
+    if (e.code === 'Escape') {
+      if (this.pmPanel) {
+        e.preventDefault();
+        this.setPanel('');
+      }
+      return;
+    }
+    if (e.code !== 'ArrowDown' && e.code !== 'ArrowUp') return;
+    if ((e.target as HTMLElement)?.tagName === 'SELECT' || (e.target as HTMLElement)?.tagName === 'INPUT') return;
+    e.preventDefault();
+    const items = [...this.pauseMenu.querySelectorAll<HTMLButtonElement>('.pm-menu button')];
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    const step = e.code === 'ArrowDown' ? 1 : -1;
+    const next = at < 0 ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length;
+    items[next]?.focus();
+  }
+
+  /** Day, time and level under the PAUSED title. */
+  private refreshPauseStatus(): void {
+    const status = this.pauseMenu.querySelector('#pm-status')!;
+    status.textContent =
+      `${STRINGS.day} ${this.lastDay} · ${this.lastClock} · ${STRINGS.pause.level} ${this.lastLevel}`;
+  }
+
+  /** The controls list, split into small groups with key caps. */
+  private controlGroups(): string {
+    const groups: Array<[string, number[]]> = [
+      [STRINGS.pause.groups.move, [0, 1, 2, 3]],
+      [STRINGS.pause.groups.act, [4, 5, 8, 9]],
+      [STRINGS.pause.groups.menus, [6, 7, 10, 11, 12, 13]],
+      [STRINGS.pause.groups.dev, [14, 15, 16]],
+    ];
+    return groups
+      .map(([title, rows]) => {
+        const keys = rows
+          .map((i) => STRINGS.controls[i])
+          .filter(Boolean)
+          .map(([key, label]) => `<div class="pm-key"><kbd>${key}</kbd><span>${label}</span></div>`)
+          .join('');
+        return `<div class="pm-group"><h3>${title}</h3>${keys}</div>`;
+      })
+      .join('');
   }
 
   refreshSaves(): void {
@@ -312,13 +414,13 @@ export class Hud {
     this.saveRows.innerHTML = listSaves()
       .map((meta, i) => {
         const slot = i + 1;
-        const auto = slot === AUTOSAVE_SLOT ? ` ${STRINGS.saves.autoLabel}` : '';
+        const auto = slot === AUTOSAVE_SLOT ? `<i>${STRINGS.saves.autoLabel}</i>` : '';
         const label = meta
-          ? `${STRINGS.saves.day} ${meta.day} — ${meta.savedAt ? new Date(meta.savedAt).toLocaleString(tag) : ''}`
+          ? `${STRINGS.saves.day} ${meta.day} · ${meta.savedAt ? new Date(meta.savedAt).toLocaleString(tag) : ''}`
           : STRINGS.saves.empty;
         return `
-          <div class="save-row" data-slot="${slot}">
-            <span class="save-label">${STRINGS.saves.slot} ${slot}${auto}: ${label}</span>
+          <div class="save-row${meta ? '' : ' empty'}" data-slot="${slot}">
+            <span class="save-info"><b>${STRINGS.saves.slot} ${slot}${auto}</b><span>${label}</span></span>
             <span class="save-actions">
               <button data-act="save">${STRINGS.saves.save}</button>
               <button data-act="load" ${meta ? '' : 'disabled'}>${STRINGS.saves.load}</button>
@@ -417,6 +519,8 @@ export class Hud {
     }
     const night = isNight(state);
     this.damageVignette.classList.toggle('low', state.survival.health < 20);
+    this.lastDay = state.day;
+    this.lastClock = clockText;
     const navKey = `${night ? 'n' : 'd'}|${state.day}|${clockText}`;
     if (navKey !== this.lastNav) {
       this.lastNav = navKey;
@@ -562,6 +666,7 @@ export class Hud {
 
   private renderLevel(state: GameState): void {
     const p = state.progress;
+    this.lastLevel = p.level;
     this.levelNum.textContent = String(p.level);
     const next = p.level >= MAX_LEVEL ? null : xpForNextLevel(p.level);
     this.xpFill.style.width = next ? `${Math.min(100, (p.xp / next) * 100)}%` : '100%';
