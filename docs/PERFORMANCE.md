@@ -260,3 +260,20 @@ F9 on this machine (laptop chip, pixel ratio 1), back to back with the earlier r
 | Night | 50 | 75 | 40 | 57 |
 
 Chris's laptop renders more pixels (pixel ratio 1.25), so expect his numbers lower. Still to try: edge smoothing (about 5 fps, but edges get more jagged, so Chris decides), and the near trees.
+
+### Laptop after Fix 3 (Dec 26, 2026, 16:51): close, still under the limit
+
+| Spot | Resolution | fps | ms | 1% low fps | Draw calls | Triangles |
+|---|---|---|---|---|---|---|
+| Beach | 100% | 61 | 16.3 | 36 | 261 | 1493050 |
+| Forest | 100% | 59 | 17 | 26 | 268 | 1552765 |
+| Peak | 100% | 59 | 17.1 | 27 | 180 | 1324438 |
+| Base (where you stood) | 100% | 55 | 18 | 29 | 255 | 1490971 |
+| Night (same place) | 100% | 64 | 15.5 | 27 | 182 | 1015657 |
+| Beach | 125% | 52 | 19.2 | 27 | 265 | 1504069 |
+| Forest | 125% | 44 | 22.5 | 18 | 272 | 1581735 |
+| Peak | 125% | 52 | 19.1 | 11 | 233 | 1538700 |
+| Base (where you stood) | 125% | 46 | 21.8 | 25 | 254 | 1494461 |
+| Night (same place) | 125% | 49 | 20.3 | 22 | 182 | 1017361 |
+
+**Verdict: fails, but close.** 44 to 52 fps at 125% (was 27 to 35 after Fix 1, 12 to 21 this morning). 100% is around 60. Forest at 125% is the worst spot, 16 fps short. Peak at 125% had one big hitch (1% low 11).
