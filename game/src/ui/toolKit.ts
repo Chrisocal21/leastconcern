@@ -23,6 +23,11 @@ const MODEL_URLS: Partial<Record<ItemId, string>> = {
   axe_iron: '/assets/models/tools/axe_iron.glb',
   knife_iron: '/assets/models/tools/knife_iron.glb',
   pickaxe_iron: '/assets/models/tools/pickaxe_iron.glb',
+  // Crafted on the island, so they use the hand-made models.
+  torch: '/assets/models/tools/torch.glb',
+  bow_wood: '/assets/models/tools/bow_wood.glb',
+  spear_wood: '/assets/models/tools/spear_wood.glb',
+  fishing_rod: '/assets/models/tools/fishing_rod.glb',
 };
 const models = new Map<ItemId, THREE.Object3D>();
 let modelVersion = 0;
@@ -611,7 +616,10 @@ const BUILDERS: Partial<Record<ItemId, () => THREE.Group>> = {
 /** The tool upright in the hand frame, or null if it is not a built tool. */
 export function buildTool(itemId: ItemId): THREE.Group | null {
   const model = fromModel(itemId);
-  if (model) return model;
+  if (model) {
+    if (itemId === 'torch') flame(model, 0.33); // the model is the unlit head
+    return model;
+  }
   const make = BUILDERS[itemId];
   return make ? make() : null;
 }

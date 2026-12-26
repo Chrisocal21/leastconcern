@@ -106,3 +106,4 @@ Built Dec 24 with a default: four rings (health, food, water, energy), number on
 - **Plant density (Dec 24):** grass is patchy clumps, not a full lawn, to stay fast. More or less? Check on the laptop first.
 - **Tree leaf density (Dec 25):** far pines are a little thin and see-through at a distance. Add more leaf cards (costs speed) or leave it? Check on the laptop first.
 - **Rock detail (Dec 25):** rocks now have about four times the triangles. If the laptop slows down near rocky areas, lower the rock detail in vegetation.ts first.
+- **Found items (Dec 25):** Chris decided crafted things look hand-made and found things look factory-made. Nothing can be found yet. When loot crates or raider drops come, which factory models go where? Ready: recurve bow, sport and turkey-killer arrows, trident spear, modern fishing rod, flashlight. They need their own item names so the game can tell them apart from the crafted ones.

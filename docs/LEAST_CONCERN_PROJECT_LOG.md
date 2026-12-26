@@ -354,3 +354,14 @@ The Forge has not run the game or any of the parts.
 - Speed: each model is 1,200-2,200 triangles with one 1024 px texture (about 200 KB a file, down from about 5 MB).
 - Still built from boxes (no model yet): forge, fish trap, barricade, and the walls, floors and roofs.
 - Next: set 3, tools in the hand (torch, bow, arrows, wooden spear, fishing rod).
+
+## Dec 25, 2026: New Meshy models, set 3 of 3 (tools in the hand)
+
+- Chris's rule: things you craft look hand-made, things you find look factory-made.
+- Nothing in the game can be found yet (every bow, arrow, spear, rod and torch is crafted), so all four use the hand-made models: torch, crafted bow, wooden spear, crafted fishing rod (game/src/ui/toolKit.ts). They show in the hand and on the backpack cloth.
+- The models were stood upright and scaled to match the old hand tools (the real-size files are 2-3 times bigger than the hand tools are drawn). The torch keeps its flame and light.
+- Arrows stay as they are: both arrow models are factory-made, and there is no hand-made arrow model yet.
+- Tested in the browser: all four load, the bow still shoots (10 arrows to 9), no new errors.
+- Speed: 900-2,000 triangles each, 90-200 KB a file (down from 0.8-5.6 MB).
+- Waiting for something to find (loot crates or raider drops): recurve bow, sport and turkey-killer arrows, trident spear, modern fishing rod, flashlight.
+- Known, not new: the torch sits half off the backpack cloth's top-left edge (it did before too). The hand-held fishing rod no longer shows a short dangling line.
