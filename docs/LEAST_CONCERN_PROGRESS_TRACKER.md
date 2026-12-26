@@ -4,6 +4,8 @@
 **Game build:** 10% (9/88). Planning is counted separately.
 **Now:** Phase 0 done Dec 22, 2026. Ready for Phase 1.
 
+**Built Dec 25, waiting for Chris to play-check before ticking:** pause menu, holiday Hollow night, supply cases (loot crates), carrots and potatoes, rain (Phase 5 "Weather"), level-up banner. Note: the boxes below are behind the live game; many earlier features are built but not yet ticked.
+
 | Phase | Done | Percent |
 |---|---|---|
 | Planning | 10/11 | 91% |
