@@ -29,6 +29,8 @@ import type { PlacedObject } from '../core/GameState';
 import { ITEM_DEFS, type ItemId, type KitPlaceable } from '../survival/items';
 import { canAfford } from '../survival/crafting';
 import { buildCampfireMesh } from './structures';
+import { onPieceModel } from './pieceModels';
+import { disposeObject3D } from '../core/three-utils';
 import {
   BUILD_DEFS, buildDefFor, buildPieceMesh, FLOOR_TOP, FOUNDATION_TOP, GRID, ROOF_TOP, WALL_HEIGHT,
   type BuildType,
@@ -87,7 +89,22 @@ export class PlacementSystem implements System {
     private player: PlayerController,
     private input: Input,
     private bus: ActionBus,
-  ) {}
+  ) {
+    // A preview built before its model loaded shows the old shape: drop it
+    // (and rebuild it now if it is on screen).
+    onPieceModel((key) => {
+      const entry = this.ghostCache.get(key);
+      if (!entry) return;
+      this.ghostCache.delete(key);
+      disposeObject3D(entry.group);
+      if (this.ghost === entry.group) {
+        this.scene.remove(entry.group);
+        this.showGhost(key);
+        this.ghost!.position.copy(entry.group.position);
+        this.ghost!.rotation.copy(entry.group.rotation);
+      }
+    });
+  }
 
   /** True while placement owns E/click/R/digit input (menu or ghost). */
   get isBusy(): boolean {

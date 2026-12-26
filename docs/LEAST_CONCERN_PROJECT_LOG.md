@@ -342,3 +342,15 @@ The Forge has not run the game or any of the parts.
 - Speed: each item is 400-1,600 triangles at 512 px; the boar is 8,500 triangles (like the other animals). Open cloth with these items: about 28k triangles.
 - Not used yet (no matching thing in the game): tent, supply drop, flashlight, carrot, potato and both growing plants, cast iron pan, BBQ grill, hook and pot, white bowl, metal bottle, medical bandage pack, recurve bow, trident spear, modern fishing rod, second arrow type.
 - Next: set 2, buildings (workbench, electronics bench, drying rack, garden plot, chest, bed, campfire, radio).
+
+## Dec 25, 2026: New Meshy models, set 2 of 3 (buildings)
+
+- New loader for placed pieces (game/src/building/pieceModels.ts). Workbench, electronics bench, drying rack, garden plot, chest, bed (now a bedroll on the ground) and campfire use the new models. The flames and fire light stay as they were.
+- The radio model is a hand-held set, so it stands at real size on the old radio table next to the antenna mast.
+- A save builds its pieces before the model files arrive, so standing pieces swap to the model when it loads. The placing preview does the same. Tested by holding the files back: all eight swapped, no errors.
+- Colliders resized to the new models (game/src/building/pieces.ts). The chest is 15% bigger than the file, the drying rack 15% smaller (it is 2.15 m wide at real size), the campfire 25% bigger.
+- Garden plot crops now stand on the plot's soil (0.3 m) instead of inside it.
+- Kits on the backpack cloth show the new models too.
+- Speed: each model is 1,200-2,200 triangles with one 1024 px texture (about 200 KB a file, down from about 5 MB).
+- Still built from boxes (no model yet): forge, fish trap, barricade, and the walls, floors and roofs.
+- Next: set 3, tools in the hand (torch, bow, arrows, wooden spear, fishing rod).

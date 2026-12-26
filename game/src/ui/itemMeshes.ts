@@ -42,14 +42,17 @@ function handleAlongX(g: THREE.Group, len: number, color = HANDLE): void {
 
 /**
  * A workspace kit on the tarp: a small copy of the workspace it becomes.
- * Materials are cloned, so the tarp may dispose them without touching the
- * shared materials of real placed pieces.
+ * Built-shape materials are cloned, so the tarp may dispose them without
+ * touching the shared materials of real placed pieces. Loaded models are
+ * marked shared already, so the tarp leaves them alone as they are.
  */
 function miniature(type: PieceType): THREE.Group {
   const model = buildPieceMesh(type);
   model.traverse((n) => {
     const mesh = n as THREE.Mesh;
-    if (mesh.isMesh) mesh.material = (mesh.material as THREE.Material).clone();
+    if (!mesh.isMesh) return;
+    const mat = mesh.material as THREE.Material;
+    if (!mat.userData.shared) mesh.material = mat.clone();
   });
   const box = new THREE.Box3().setFromObject(model);
   const size = Math.max(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z);

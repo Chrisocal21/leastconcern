@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ItemId } from '../survival/items';
+import { isPieceModelKey, pieceModel } from './pieceModels';
 
 export type BuildType =
   | 'foundation' | 'wall' | 'wall_door' | 'wall_window' | 'roof' | 'floor' | 'stairs'
@@ -104,15 +105,16 @@ export const PIECE_COLLIDERS: Record<PieceType, ColliderBox[]> = {
   roof: [{ half: [1.6, 0.07, 1.6], offset: [0, 0.07, 0] }],
   floor: [{ half: [1.5, 0.07, 1.5], offset: [0, 0.07, 0] }],
   stairs: stairTreads(),
-  chest: [{ half: [0.45, 0.35, 0.3], offset: [0, 0.35, 0] }],
-  bed: [{ half: [0.55, 0.25, 1.05], offset: [0, 0.25, 0] }],
-  garden_plot: [{ half: [0.8, 0.12, 0.8], offset: [0, 0.12, 0] }],
-  workbench: [{ half: [0.8, 0.45, 0.4], offset: [0, 0.45, 0] }],
-  drying_rack: [{ half: [0.8, 0.7, 0.25], offset: [0, 0.7, 0] }],
+  // Sized to the Meshy models (pieceModels.ts), which almost always load.
+  chest: [{ half: [0.46, 0.21, 0.28], offset: [0, 0.21, 0] }],
+  bed: [{ half: [0.5, 0.12, 1.0], offset: [0, 0.12, 0] }],
+  garden_plot: [{ half: [0.75, 0.17, 0.75], offset: [0, 0.17, 0] }],
+  workbench: [{ half: [0.85, 0.45, 0.45], offset: [0, 0.45, 0] }],
+  drying_rack: [{ half: [0.9, 0.64, 0.4], offset: [0, 0.64, 0] }],
   forge: [{ half: [0.55, 0.6, 0.55], offset: [0, 0.6, 0] }],
   fish_trap: [{ half: [0.45, 0.25, 0.3], offset: [0, 0.25, 0] }],
   barricade: [{ half: [1.4, 0.6, 0.3], offset: [0, 0.6, 0] }],
-  electronics_bench: [{ half: [0.8, 0.45, 0.4], offset: [0, 0.45, 0] }],
+  electronics_bench: [{ half: [0.93, 0.45, 0.41], offset: [0, 0.45, 0] }],
   radio: [{ half: [0.4, 0.45, 0.3], offset: [0, 0.45, 0] }],
 };
 
@@ -264,8 +266,16 @@ function tilt(m: THREE.Mesh, rx: number, rz = 0): THREE.Mesh {
   return m;
 }
 
-/** Piece origin: center of the footprint at its BASE (ground/platform level). */
+/**
+ * Piece origin: center of the footprint at its BASE (ground/platform level).
+ * Uses the Meshy model when it has loaded, else the built box shape.
+ */
 export function buildPieceMesh(type: PieceType): THREE.Group {
+  if (isPieceModelKey(type)) {
+    const model = pieceModel(type);
+    if (model && type === 'radio') return radioStation(model);
+    if (model) return model;
+  }
   const g = new THREE.Group();
   switch (type) {
     case 'foundation': {
@@ -447,4 +457,23 @@ export function buildPieceMesh(type: PieceType): THREE.Group {
   function topBeam(): THREE.Mesh {
     return box(3, 0.16, 0.16, 0, 2.52, 0, WOOD_DARK);
   }
+}
+
+/**
+ * The radio model is a hand-held set, so it stands at real size on the small
+ * table, next to the same mast as the built shape.
+ */
+function radioStation(handset: THREE.Group): THREE.Group {
+  const t = new THREE.Group();
+  t.add(box(0.8, 0.06, 0.55, 0, 0.62, 0));
+  for (const [x, z] of [[-0.34, -0.22], [0.34, -0.22], [-0.34, 0.22], [0.34, 0.22]]) {
+    t.add(box(0.06, 0.6, 0.06, x, 0.3, z, WOOD_DARK));
+  }
+  t.add(box(0.03, 1.4, 0.03, 0.3, 1.5, -0.1, METAL)); // antenna mast
+  t.add(box(0.5, 0.02, 0.02, 0.3, 2.1, -0.1, METAL));
+  const out = mergeByColor(t);
+  handset.position.set(-0.05, 0.65, 0.05);
+  handset.rotation.y = 0.25;
+  out.add(handset);
+  return out;
 }

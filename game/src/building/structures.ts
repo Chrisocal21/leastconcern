@@ -9,6 +9,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import type { ActionBus } from '../core/actions';
 import type { PlacedObject, PlacedObjectType } from '../core/GameState';
 import { buildPieceMesh, PIECE_COLLIDERS, PIECE_SHARED_MATERIALS, type PieceType } from './pieces';
+import { hasPieceModel, onPieceModel, pieceModel, PLOT_SOIL_Y, type PieceModelKey } from './pieceModels';
 import { GROW_DAYS } from '../core/actions';
 import { disposeObject3D } from '../core/three-utils';
 
@@ -56,12 +57,25 @@ function buildCropMesh(ready: boolean, crop: string): THREE.Group {
   return g;
 }
 
-/**
- * Low-poly campfire: stone ring + log teepee + two crossed flame cones.
- * `ghost` builds the untextured preview variant for the placement system.
- */
-export function buildCampfireMesh(ghost = false): THREE.Group {
+/** The built crop shapes stand on this height; the plot model's soil is higher. */
+const CROP_BASE_Y = 0.18;
+
+function cropLift(): number {
+  return hasPieceModel('garden_plot') ? PLOT_SOIL_Y - CROP_BASE_Y : 0;
+}
+
+const CAMPFIRE_BODY = 'campfire-body';
+
+/** The ring of stones and the logs, without the flames: the Meshy model once it loads, else built shapes. */
+function buildCampfireBody(ghost: boolean): THREE.Group {
+  const model = pieceModel('campfire');
+  if (model) {
+    model.name = CAMPFIRE_BODY;
+    if (ghost) model.traverse((n) => { n.castShadow = false; });
+    return model;
+  }
   const g = new THREE.Group();
+  g.name = CAMPFIRE_BODY;
   const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8b8578, roughness: 1, flatShading: true });
   const logMat = new THREE.MeshStandardMaterial({ color: 0x5c3f24, roughness: 1, flatShading: true });
 
@@ -80,6 +94,16 @@ export function buildCampfireMesh(ghost = false): THREE.Group {
     log.castShadow = !ghost;
     g.add(log);
   }
+  return g;
+}
+
+/**
+ * Campfire: the stone ring and logs + two crossed flame cones.
+ * `ghost` builds the preview variant for the placement system.
+ */
+export function buildCampfireMesh(ghost = false): THREE.Group {
+  const g = new THREE.Group();
+  g.add(buildCampfireBody(ghost));
 
   if (!ghost) {
     const flameMat = new THREE.MeshStandardMaterial({
@@ -138,6 +162,7 @@ export class Structures {
     private bus: ActionBus,
   ) {
     for (const obj of bus.state.world.placedObjects) this.add(obj);
+    onPieceModel((key) => this.swapToModel(key));
     bus.subscribe((action, state) => {
       if (action.type === 'PLACE_OBJECT' || action.type === 'BUILD') {
         const newest = state.world.placedObjects[state.world.placedObjects.length - 1];
@@ -212,8 +237,37 @@ export class Structures {
       inst.crop.stage = stage;
       if (plot) {
         inst.crop.group = buildCropMesh(stage.endsWith('ready'), plot.crop);
+        inst.crop.group.position.y = cropLift();
         inst.group.add(inst.crop.group);
       }
+    }
+  }
+
+  /**
+   * A model finished loading: rebuild the look of every standing piece of
+   * that kind (a save builds its pieces before the files arrive). Colliders,
+   * crops, flames and the fire light stay as they are.
+   */
+  private swapToModel(key: PieceModelKey): void {
+    for (const inst of this.byType.get(key) ?? []) {
+      if (key === 'campfire') {
+        const old = inst.group.getObjectByName(CAMPFIRE_BODY);
+        if (old) {
+          inst.group.remove(old);
+          disposeObject3D(old);
+        }
+        inst.group.add(buildCampfireBody(false));
+        continue;
+      }
+      const keep = inst.crop?.group;
+      for (const child of [...inst.group.children]) {
+        if (child === keep) continue;
+        inst.group.remove(child);
+        disposeObject3D(child, PIECE_SHARED_MATERIALS);
+      }
+      const fresh = buildPieceMesh(key);
+      for (const child of [...fresh.children]) inst.group.add(child);
+      if (keep) keep.position.y = cropLift();
     }
   }
 
