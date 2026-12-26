@@ -37,6 +37,13 @@ const TREE_COUNT = 1100;
 const ROCK_COUNT = 320;
 const BUSH_COUNT = 380;
 /**
+ * Dec 26 (Chris): a few more small rocks and shrubs, not many (each one is
+ * drawn every frame). They come from their own random stream and take ids
+ * after the old ones, so old saves still name the same rocks and bushes.
+ */
+const EXTRA_SMALL_ROCKS = 60;
+const EXTRA_BUSHES = 70;
+/**
  * Junk piles near the shore: broken crates and drums, the resort's leftovers.
  * A stand-in source of scrap, cloth, wire and parts until the resort itself
  * is built (Phase 6). They do not come back once searched.
@@ -372,6 +379,25 @@ export class Vegetation {
       if (h < 1.6 || h > 20 || terrain.slopeAt(x, z) > 0.55 || isNearLake(x, z)) continue;
       bushes.push(new THREE.Vector3(x, h, z));
     }
+    const extraRand = mulberry32(seed ^ 0x51ed);
+    const baseRocks = rocks.length;
+    const baseBushes = bushes.length;
+    guard = 0;
+    while (rocks.length < baseRocks + EXTRA_SMALL_ROCKS && guard++ < EXTRA_SMALL_ROCKS * 20) {
+      const x = (extraRand() * 2 - 1) * ISLAND_SCATTER_RADIUS;
+      const z = (extraRand() * 2 - 1) * ISLAND_SCATTER_RADIUS;
+      const h = terrain.heightAt(x, z);
+      if (h < 1 || terrain.slopeAt(x, z) > 0.8 || isNearLake(x, z)) continue;
+      rocks.push(new THREE.Vector3(x, h, z));
+    }
+    guard = 0;
+    while (bushes.length < baseBushes + EXTRA_BUSHES && guard++ < EXTRA_BUSHES * 20) {
+      const x = (extraRand() * 2 - 1) * ISLAND_SCATTER_RADIUS;
+      const z = (extraRand() * 2 - 1) * ISLAND_SCATTER_RADIUS;
+      const h = terrain.heightAt(x, z);
+      if (h < 1.6 || h > 20 || terrain.slopeAt(x, z) > 0.55 || isNearLake(x, z)) continue;
+      bushes.push(new THREE.Vector3(x, h, z));
+    }
 
     const pines = trees.filter((t) => !t.olive);
     const olives = trees.filter((t) => t.olive);
@@ -451,8 +477,10 @@ export class Vegetation {
       });
     }
     rocks.forEach((pos, i) => {
-      const scale = 0.5 + rand() * 1.3;
-      const rotY = rand() * Math.PI * 2;
+      // The extra rocks are all small (0.4-0.8): stones you walk past, not boulders.
+      const extra = i >= baseRocks;
+      const scale = extra ? 0.4 + extraRand() * 0.4 : 0.5 + rand() * 1.3;
+      const rotY = (extra ? extraRand() : rand()) * Math.PI * 2;
       const id = `rock_${String(i).padStart(4, '0')}`;
       const slot = rockSlots[i % ROCK_SHAPES](pos);
       this.setInstance(slot.mesh, slot.instanceIndex, pos, rotY, scale);
@@ -465,8 +493,9 @@ export class Vegetation {
       });
     });
     bushes.forEach((pos, i) => {
-      const scale = 0.7 + rand() * 0.8;
-      const rotY = rand() * Math.PI * 2;
+      const r = i >= baseBushes ? extraRand : rand;
+      const scale = 0.7 + r() * 0.8;
+      const rotY = r() * Math.PI * 2;
       const id = `bush_${String(i).padStart(4, '0')}`;
       const slot = bushSlot(pos);
       this.setInstance(slot.mesh, slot.instanceIndex, pos, rotY, scale);

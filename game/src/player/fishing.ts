@@ -4,7 +4,8 @@
  * (lake or sea, some only at night) with a weight; bigger fish give more raw
  * fish, so every fish recipe keeps working. The fish log saves in GameState.
  *
- * Fish models are placeholders built from simple shapes until real ones exist.
+ * Bluegill, flounder and northern pike are held up with real models
+ * (fishModels.ts); the other kinds use shapes built here until theirs exist.
  */
 import * as THREE from 'three';
 import type { ActionBus } from '../core/actions';
@@ -13,6 +14,7 @@ import type { Terrain } from '../world/terrain';
 import { SEA_LEVEL } from '../world/terrain';
 import { PRACTICE_XP, biteTime, tradeLevel } from '../survival/trades';
 import { STRINGS } from '../i18n';
+import { fishModel, loadFishModels } from './fishModels';
 
 export type WaterKind = 'lake' | 'sea';
 export type FishPhase = 'idle' | 'flying' | 'waiting' | 'bite' | 'catch';
@@ -167,6 +169,7 @@ export class Fishing {
     this.castFrom.copy(ROD_TIP);
     this.camera.localToWorld(this.castFrom);
     this.phase = 'flying';
+    loadFishModels();
     this.t = 0;
     this.bobber.visible = true;
     this.line.visible = true;
@@ -372,8 +375,10 @@ export class Fishing {
 
   // ---------- placeholder fish models ----------
 
-  /** One cached model per kind, built from simple shapes. Cloned for each catch. */
+  /** The real model if this kind has one, else a cached built shape. Cloned for each catch. */
   modelFor(species: Species): THREE.Group {
+    const real = fishModel(species.id, species.look.len);
+    if (real) return real;
     let m = this.models.get(species.id);
     if (!m) {
       m = buildFish(species.look);

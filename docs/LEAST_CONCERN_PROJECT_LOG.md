@@ -579,3 +579,14 @@ M raises a folding guest brochure and pauses play while it is open. The map prin
 - Fixed on the way: E did not always close the chest panel (the game step that reads keys threw the press away first). E and Esc now close the chest and fire panels every time.
 - Checks: 10 new rule tests (93 in all), types, build. Test browser: put meat, water and potatoes on, water waited for the pot, took cooked meat, boiled water and stew out, let the fire burn out at night (went dark, no sleep), relit with sticks. Speed: same as before the change (the first 2 s after placing a new fire stall in the test browser before and after, from building the fire's look).
 - Next: step 3, Chris plays from waking up to the end of the written goals.
+
+## Dec 26, 2026 (evening): a few more rocks and shrubs, real fish, staged models
+
+- Chris: a bit more small rocks and shrubs, not a lot (speed). Added 60 small rocks (0.4-0.8 size, you walk past them and can still mine them) and 70 shrubs (game/src/world/vegetation.ts). They use their own random stream and new ids after the old ones, so old saves still name the same rocks and bushes (317 to 377 rocks, 379 to 449 bushes).
+- Chris added new Meshy models and asked to put in what we can, the rest hidden in the code until used.
+- In the game now: bluegill, flounder and northern pike. A caught one is held up with its real model (game/src/player/fishModels.ts); the other seven kinds keep their built shapes. The files load on the first cast, not at start.
+- Hidden (game/src/world/stagedModels.ts, nothing loads it): dock platform, covered cabana, two dockside cabins (resort, Phase 6) and the fisherman (a person; characters are on the far-later list). The four fisherman files were merged into one with all five moves (Idle, Walking, Running, Talk_with_Hands_Open, Listening_Gesture). Game copies are in game/public/assets/models/staged/.
+- All new game copies have textures shrunk to 1024 px JPEG: fish 175-225 KB, buildings 225-420 KB, fisherman 2 MB (mostly his moves).
+- Not touched: arms, handgun, heavy gun and hunting rifles (held back, guns are far later).
+- Checks: types, 93 tests, build. Test browser: all three fish show in the hand; speed about the same with and without the extra rocks and shrubs (the test browser's numbers jump around; the laptop is the judge).
+- Next: Chris checks speed on the laptop, then step 3 (play from waking up to the end of the goals).
