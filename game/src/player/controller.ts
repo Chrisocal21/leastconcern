@@ -11,6 +11,7 @@ import type { System } from '../core/loop';
 import { cheats } from '../dev/cheats';
 import { hasItem } from '../survival/crafting';
 import { ISLAND_SIZE, SEA_LEVEL } from '../world/terrain';
+import { BOW_DRAW_WALK_FACTOR } from '../survival/items';
 
 const WALK_SPEED = 4.4;
 const RUN_SPEED = 7.2;
@@ -101,6 +102,8 @@ export class PlayerController implements System {
 
   /** Set by main.ts: terrain height at (x, z), used to rescue a player who fell through. */
   groundHeight: ((x: number, z: number) => number) | null = null;
+  /** Set by main.ts: how far the bow is pulled (0..1). Pulling slows you and stops a sprint. */
+  bowDraw: (() => number) | null = null;
 
   /** Fixed-timestep movement. */
   update(dt: number): void {
@@ -127,10 +130,12 @@ export class PlayerController implements System {
     this.onRaft = this.floating && rafting;
     // Ctrl is left out on purpose: Ctrl+W while walking would close the browser tab.
     this.crouching = locked && !flying && !this.floating && input.isDown('KeyC');
-    const sprintOk = canSprint && !this.floating && !this.crouching;
+    const draw = this.bowDraw?.() ?? 0;
+    const sprintOk = canSprint && !this.floating && !this.crouching && draw === 0;
     const waterFactor = !this.floating ? 1 : this.onRaft ? (hasItem(st, 'sail') ? SAIL_FACTOR : 1) : SWIM_FACTOR;
+    const drawFactor = 1 - (1 - BOW_DRAW_WALK_FACTOR) * draw;
     const speed = (wantSprint && sprintOk ? RUN_SPEED : WALK_SPEED)
-      * (this.crouching ? CROUCH_FACTOR : 1) * cheats.speed * (flying ? 1.6 : 1) * waterFactor;
+      * (this.crouching ? CROUCH_FACTOR : 1) * cheats.speed * (flying ? 1.6 : 1) * waterFactor * drawFactor;
     const move = new THREE.Vector3(strafe, 0, -forward);
     this.isSprinting = wantSprint && sprintOk && move.lengthSq() > 0;
     if (move.lengthSq() > 0) {

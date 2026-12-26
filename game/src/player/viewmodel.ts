@@ -81,6 +81,8 @@ export class Viewmodel {
   private current: ItemId | null = null;
   private swingT = 1; // >= 1 means idle
   private bobPhase = 0;
+  /** Bow pull, 0..1: the bow comes back toward the eye and steadies. */
+  draw = 0;
   private modelVersion = toolModelVersion();
 
   constructor(camera: THREE.Camera) {
@@ -129,12 +131,15 @@ export class Viewmodel {
       this.holder.position.z = -k * 0.28;
       this.holder.position.y = -k * 0.08;
     } else {
-      // ease back to rest
+      // ease back to rest, or toward the pulled pose while drawing the bow
       this.holder.rotation.x *= 0.75;
-      this.holder.position.multiplyScalar(0.75);
+      this.holder.position.x *= 0.75;
+      this.holder.position.y += (this.draw * 0.03 - this.holder.position.y) * 0.25;
+      this.holder.position.z += (this.draw * 0.14 - this.holder.position.z) * 0.25;
     }
+    const steady = 1 - 0.7 * this.draw; // a pulled bow is held still
     this.bobPhase += dt * (moving ? 9 : 2.2);
-    this.root.position.y = REST_POS.y + Math.sin(this.bobPhase) * (moving ? 0.016 : 0.005);
-    this.root.position.x = REST_POS.x + Math.cos(this.bobPhase * 0.5) * (moving ? 0.008 : 0.002);
+    this.root.position.y = REST_POS.y + Math.sin(this.bobPhase) * (moving ? 0.016 : 0.005) * steady;
+    this.root.position.x = REST_POS.x + Math.cos(this.bobPhase * 0.5) * (moving ? 0.008 : 0.002) * steady;
   }
 }

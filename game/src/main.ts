@@ -181,6 +181,7 @@ async function main(): Promise<void> {
     rapier, physicsWorld, vegetation, structures, animals, hollows, raiders, archery,
     terrain, player, input, bus,
   );
+  if (import.meta.env.DEV) Object.assign(window, { __interaction: interaction, __archery: archery, __camera: camera });
   const stats = new StatsSystem(bus, player);
   const placement = new PlacementSystem(scene, terrain, player, input, bus);
 
@@ -267,6 +268,7 @@ async function main(): Promise<void> {
     viewmodel.swing();
     audio.play(isBow(state.player.equippedWeapon) ? 'bow_release' : 'swing', 0.6);
   };
+  interaction.onDrawStart = () => audio.play('bow_draw', 0.45);
   animals.onKill = (kind, at) => {
     bus.dispatch({ type: 'RECORD_KILL', kind });
     hud.showToast(`${STRINGS.animals[kind]} — ${STRINGS.toasts.kill.toLowerCase()}`);
@@ -479,6 +481,7 @@ async function main(): Promise<void> {
     }
   });
   interaction.isCaptured = () => placement.isBusy;
+  player.bowDraw = () => interaction.drawAmount;
   interaction.onSleep = () => {
     hud.sleepFade();
     hud.showToast(STRINGS.toasts.morning);
@@ -672,6 +675,7 @@ async function main(): Promise<void> {
       if (placement.menuOpen) tutorial.learn('build');
 
       viewmodel.setItem(state.player.equippedWeapon);
+      viewmodel.draw = interaction.drawAmount;
       viewmodel.update(
         renderDt,
         input.pointerLocked &&
@@ -714,9 +718,10 @@ async function main(): Promise<void> {
       }
       backpack.update(renderDt, camera);
 
-      // Small FOV kick while sprinting (look only; off with Reduce HUD motion).
+      // Small FOV kick while sprinting, a small zoom at full bow pull (look
+      // only; both off with Reduce HUD motion).
       if (!backpack.isOpen) {
-        const want = player.isSprinting && !settings.reducedMotion ? 5 : 0;
+        const want = settings.reducedMotion ? 0 : player.isSprinting ? 5 : -6 * interaction.drawAmount;
         const next = fovKick + (want - fovKick) * Math.min(1, renderDt * 6);
         if (Math.abs(next - fovKick) > 0.01) {
           camera.fov += next - fovKick;

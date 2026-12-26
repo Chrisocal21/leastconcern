@@ -210,6 +210,20 @@ export function armorDamageFactor(inventory: Array<{ itemId: ItemId; count: numb
 
 export const BOW_DAMAGE = 26;
 export const ARROW_SPEED = 30;
+/**
+ * Bow draw (H2, idea from The Wilds, MIT): hold to pull the string, let go
+ * to shoot. A full pull takes BOW_DRAW_SECONDS and is exactly the old click
+ * shot; a quick tap flies short and weak.
+ */
+export const BOW_DRAW_SECONDS = 0.8;
+/** Walking speed while the string is fully pulled (no sprinting while pulling). */
+export const BOW_DRAW_WALK_FACTOR = 0.55;
+/** How hard and fast a shot is, from the pull (0 = a tap, 1 = full). */
+export function drawPower(draw: number): { speed: number; damage: number } {
+  const d = Math.min(1, Math.max(0, draw));
+  const ease = d * (2 - d); // most of the power comes early in the pull
+  return { speed: 0.4 + 0.6 * ease, damage: 0.3 + 0.7 * ease };
+}
 /** Found gear: the factory recurve hits harder and a sport arrow adds a little more. */
 export const RECURVE_DAMAGE_FACTOR = 1.35;
 export const SPORT_ARROW_BONUS = 8;

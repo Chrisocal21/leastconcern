@@ -17,6 +17,8 @@ export class Input {
   cursorY = 0;
   /** True while the right mouse button is held — shield block. */
   rightHeld = false;
+  /** True while the left mouse button is held in game — bow draw. */
+  leftHeld = false;
   pointerLocked = false;
   onLockChange: ((locked: boolean) => void) | null = null;
 
@@ -37,18 +39,22 @@ export class Input {
       this.keys.clear();
       this.taps.clear();
       this.rightHeld = false;
+      this.leftHeld = false;
     });
 
     document.addEventListener('mousedown', (e) => {
       if (e.button === 0) {
-        if (this.pointerLocked) this.clicked = true;
-        else this.clickedUnlocked = true;
+        if (this.pointerLocked) {
+          this.clicked = true;
+          this.leftHeld = true;
+        } else this.clickedUnlocked = true;
       } else if (e.button === 2) {
         this.rightHeld = true;
         if (!this.pointerLocked) this.rightClickedUnlocked = true;
       }
     });
     document.addEventListener('mouseup', (e) => {
+      if (e.button === 0) this.leftHeld = false;
       if (e.button === 2) this.rightHeld = false;
     });
     document.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -61,7 +67,10 @@ export class Input {
     });
     document.addEventListener('pointerlockchange', () => {
       this.pointerLocked = document.pointerLockElement === this.lockTarget;
-      if (!this.pointerLocked) this.keys.clear();
+      if (!this.pointerLocked) {
+        this.keys.clear();
+        this.leftHeld = false;
+      }
       this.onLockChange?.(this.pointerLocked);
     });
   }

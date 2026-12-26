@@ -14,6 +14,12 @@ import { ARROW_SPEED, BOW_DAMAGE } from '../survival/items';
 const GRAVITY = 6.5; // gentler than real for a pleasant arc
 const MAX_LIFE = 3;
 const STUCK_SECONDS = 6;
+/**
+ * Hits are checked every HIT_STEP metres along the arrow's path. At 27 fps an
+ * arrow moves over 1 m a frame, which used to skip clean past a rabbit.
+ */
+const HIT_STEP = 0.25;
+const MAX_SAMPLES = 12;
 
 interface Arrow {
   pos: THREE.Vector3;
@@ -48,6 +54,8 @@ export class ArrowSystem implements System {
   readonly group = new THREE.Group();
   private arrows: Arrow[] = [];
   private forward = new THREE.Vector3(0, 0, 1);
+  private prev = new THREE.Vector3();
+  private probe = new THREE.Vector3();
 
   constructor(
     private terrain: Terrain,
@@ -56,12 +64,12 @@ export class ArrowSystem implements System {
     private raiders: RaiderSystem,
   ) {}
 
-  shoot(origin: THREE.Vector3, dir: THREE.Vector3, damage = BOW_DAMAGE, sport = false): void {
+  shoot(origin: THREE.Vector3, dir: THREE.Vector3, damage = BOW_DAMAGE, sport = false, speed = ARROW_SPEED): void {
     const mesh = buildArrowMesh(sport);
     const arrow: Arrow = {
       damage,
       pos: origin.clone().addScaledVector(dir, 0.5),
-      vel: dir.clone().multiplyScalar(ARROW_SPEED),
+      vel: dir.clone().multiplyScalar(speed),
       mesh,
       life: MAX_LIFE,
       stuckTimer: 0,
@@ -82,31 +90,45 @@ export class ArrowSystem implements System {
       }
 
       arrow.vel.y -= GRAVITY * dt;
+      this.prev.copy(arrow.pos);
       arrow.pos.addScaledVector(arrow.vel, dt);
       arrow.life -= dt;
+      arrow.mesh.quaternion.setFromUnitVectors(this.forward, this.probe.copy(arrow.vel).normalize());
+
+      // Walk the path since last tick, so a fast arrow cannot pass through.
+      const samples = Math.min(MAX_SAMPLES, Math.max(1, Math.ceil(this.prev.distanceTo(arrow.pos) / HIT_STEP)));
+      let outcome: 'hit' | 'ground' | null = null;
+      for (let k = 1; k <= samples && !outcome; k++) {
+        const p = this.probe.lerpVectors(this.prev, arrow.pos, k / samples);
+        const raiderHit = this.raiders.hitTest(p, 0.8);
+        if (raiderHit) {
+          this.raiders.damage(raiderHit, arrow.damage, p.x, p.z);
+          outcome = 'hit';
+          break;
+        }
+        const hollowHit = this.hollows.hitTest(p, 0.8);
+        if (hollowHit) {
+          this.hollows.damage(hollowHit, arrow.damage, p.x, p.z);
+          outcome = 'hit';
+          break;
+        }
+        const animalHit = this.animals.hitTest(p, 0.7);
+        if (animalHit) {
+          this.animals.damage(animalHit, arrow.damage);
+          outcome = 'hit';
+          break;
+        }
+        if (p.y <= this.terrain.heightAt(p.x, p.z) + 0.03) {
+          arrow.pos.copy(p); // plant it where it met the ground
+          outcome = 'ground';
+        }
+      }
       arrow.mesh.position.copy(arrow.pos);
-      arrow.mesh.quaternion.setFromUnitVectors(this.forward, arrow.vel.clone().normalize());
-
-      const raiderHit = this.raiders.hitTest(arrow.pos, 0.8);
-      if (raiderHit) {
-        this.raiders.damage(raiderHit, arrow.damage, arrow.pos.x, arrow.pos.z);
+      if (outcome === 'hit') {
         this.remove(i);
         continue;
       }
-      const hollowHit = this.hollows.hitTest(arrow.pos, 0.8);
-      if (hollowHit) {
-        this.hollows.damage(hollowHit, arrow.damage, arrow.pos.x, arrow.pos.z);
-        this.remove(i);
-        continue;
-      }
-      const animalHit = this.animals.hitTest(arrow.pos, 0.7);
-      if (animalHit) {
-        this.animals.damage(animalHit, arrow.damage);
-        this.remove(i);
-        continue;
-      }
-
-      if (arrow.pos.y <= this.terrain.heightAt(arrow.pos.x, arrow.pos.z) + 0.03) {
+      if (outcome === 'ground') {
         arrow.stuckTimer = STUCK_SECONDS; // stays planted in the ground a while
         this.animals.makeNoise(arrow.pos.x, arrow.pos.z, 6); // a miss thuds: nearby animals look up
         continue;

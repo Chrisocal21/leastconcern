@@ -19,7 +19,7 @@ import type { RaiderSystem } from '../enemies/raiders';
 import type { PlayerController } from './controller';
 import {
   BARE_HANDS_DAMAGE, BIG_ROCK, BIG_ROCK_SCALE, HARVEST_RULES, PICKAXES, SICKLE_BUSH, ITEM_DEFS, WEAPON_DAMAGE, isEquippable, toolPower, type ItemId,
-  BOW_DAMAGE, RECURVE_DAMAGE_FACTOR, SPORT_ARROW_BONUS, isBow,
+  ARROW_SPEED, BOW_DAMAGE, BOW_DRAW_SECONDS, RECURVE_DAMAGE_FACTOR, SPORT_ARROW_BONUS, drawPower, isBow,
 } from '../survival/items';
 import type { LootCrates } from '../world/lootCrates';
 import { countItem, getHotbarStacks, hasItem } from '../survival/crafting';
@@ -110,6 +110,8 @@ export class InteractionSystem implements System {
   onCrateOpened: ((found: Array<{ item: ItemId; count: number }>) => void) | null = null;
   /** Fired on every melee hit / bow shot — drives the viewmodel swing. */
   onSwing: (() => void) | null = null;
+  /** The bow string starts to pull (sound). */
+  onDrawStart: (() => void) | null = null;
   /** Hotbar key on a placeable item starts placement mode (set by main). */
   onPlaceRequest: ((kitItem: ItemId) => void) | null = null;
   /** Another system (placement) owns the E/click input right now. */
@@ -117,6 +119,13 @@ export class InteractionSystem implements System {
 
   private cooldown = 0;
   private bufferedPress = 0;
+  /** Bow string pull, 0..1, while the left button is held; -1 = not pulling. */
+  private draw = -1;
+
+  /** How far the bow is pulled right now (0 when not pulling). Read by the hand, view and walk. */
+  get drawAmount(): number {
+    return Math.max(0, this.draw);
+  }
   private eye = new THREE.Vector3();
   private dir = new THREE.Vector3();
 
@@ -139,6 +148,7 @@ export class InteractionSystem implements System {
     // Inert while the cursor is free (Σακίδιο / pause) or while the placement
     // ghost owns the input — no targeting, no hotbar, stale presses dropped.
     if (!this.input.pointerLocked || this.isCaptured?.()) {
+      this.draw = -1; // lowering the bow keeps the arrow
       this.target = null;
       this.canSleep = false;
       this.input.consumeClick();
@@ -160,25 +170,38 @@ export class InteractionSystem implements System {
     const clickPressed = this.input.consumeClick();
     const keyPressed = this.input.consumeKey('KeyE');
 
-    // With the bow equipped, click looses an arrow; E stays melee/interact.
+    // With the bow equipped, hold the left button to pull and let go to shoot
+    // (H2). Right-click lowers the bow and keeps the arrow. E stays melee/interact.
     const held = this.bus.state.player.equippedWeapon;
     const bowEquipped = isBow(held);
-    if (bowEquipped && clickPressed && this.cooldown === 0) {
-      // Sport arrows (found) go first; they hit a little harder.
-      const ammo: ItemId | null = countItem(this.bus.state, 'arrow_sport') > 0 ? 'arrow_sport'
-        : countItem(this.bus.state, 'arrow') > 0 ? 'arrow' : null;
+    if (!bowEquipped) this.draw = -1;
+    // Sport arrows (found) go first; they hit a little harder.
+    const ammo: ItemId | null = countItem(this.bus.state, 'arrow_sport') > 0 ? 'arrow_sport'
+      : countItem(this.bus.state, 'arrow') > 0 ? 'arrow' : null;
+    if (bowEquipped && this.draw < 0 && clickPressed && this.cooldown === 0) {
       if (ammo) {
-        this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: ammo, count: 1 });
-        const sport = ammo === 'arrow_sport';
-        const damage = Math.round(
-          BOW_DAMAGE * (held === 'bow_recurve' ? RECURVE_DAMAGE_FACTOR : 1) + (sport ? SPORT_ARROW_BONUS : 0),
-        );
-        this.archery.shoot(this.eye.clone(), this.dir.clone(), damage, sport);
-        this.onSwing?.();
-        this.cooldown = 0.75;
+        this.draw = 0;
+        this.onDrawStart?.();
       } else {
         this.onNotify?.(STRINGS.toasts.noArrows);
         this.cooldown = 0.4;
+      }
+    }
+    if (this.draw >= 0) {
+      if (this.input.rightHeld || !ammo) this.draw = -1;
+      else if (this.input.leftHeld) this.draw = Math.min(1, this.draw + dt / BOW_DRAW_SECONDS);
+      else {
+        this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: ammo, count: 1 });
+        const sport = ammo === 'arrow_sport';
+        const power = drawPower(this.draw);
+        const damage = Math.round(
+          (BOW_DAMAGE * (held === 'bow_recurve' ? RECURVE_DAMAGE_FACTOR : 1) + (sport ? SPORT_ARROW_BONUS : 0))
+            * power.damage,
+        );
+        this.archery.shoot(this.eye.clone(), this.dir.clone(), damage, sport, ARROW_SPEED * power.speed);
+        this.onSwing?.();
+        this.draw = -1;
+        this.cooldown = 0.4; // nocking the next arrow
       }
     }
 

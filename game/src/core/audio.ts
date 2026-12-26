@@ -18,7 +18,7 @@ export type SoundId =
   | 'hurt' | 'death' | 'eat' | 'drink' | 'sleep' | 'morning' | 'bandage_use'
   // harvesting & combat
   | 'chop_wood' | 'tree_fall' | 'hit_stone' | 'bush_rustle' | 'pickup' | 'swing'
-  | 'bow_release' | 'shield_block' | 'animal_die' | 'wolf_howl'
+  | 'bow_draw' | 'bow_release' | 'shield_block' | 'animal_die' | 'wolf_howl'
   // backpack & crafting
   | 'backpack_open' | 'backpack_close' | 'craft_done' | 'level_up'
   // fishing
@@ -289,6 +289,7 @@ export class AudioSystem {
       case 'sleep': return this.noiseBurst(0.5, 900, 0.25);
       // whooshes
       case 'swing': return this.whoosh(0.18);
+      case 'bow_draw': return this.stringPull(0.6);
       case 'bow_release': return this.whoosh(0.12);
       case 'hollow_dissolve': return this.whoosh(0.7);
       // tonal blips & stings
@@ -357,6 +358,22 @@ export class AudioSystem {
       const k = 0.05 + 0.25 * env;
       lp += k * ((Math.random() * 2 - 1) - lp);
       return lp * env * 0.5;
+    });
+  }
+
+  /** Wood and string under strain: tiny clicks that come faster, over a low hum. */
+  private stringPull(dur: number): AudioBuffer {
+    let next = 0;
+    let tick = 0;
+    return this.makeBuffer(dur, (t) => {
+      if (t >= next) {
+        tick = 1;
+        next = t + 0.045 - 0.03 * (t / dur);
+      }
+      tick *= 0.9;
+      const fade = Math.min(1, t * 12) * Math.min(1, (dur - t) * 10);
+      const hum = Math.sin(2 * Math.PI * (110 + 60 * t / dur) * t) * 0.05;
+      return (tick * (Math.random() * 2 - 1) * 0.35 + hum) * fade;
     });
   }
 
