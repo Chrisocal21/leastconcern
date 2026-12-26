@@ -213,3 +213,17 @@ Run by Chris on the gaming PC (RTX 3070, WebGPU this time, 1920x991, pixel ratio
 | Night (same place) | 125% | 35 | 28.5 | 14 | 276 | 1490213 |
 
 **Verdict: fails, 27 to 35 fps at 125%** (was 12 to 21). Fix 1 helped the laptop far more than the dev PC. Now 125% is about 25% slower than 100% (it was 12%), so the graphics chip's own work (pixels, triangles, the shadow pass) is now a real part of the cost, not only draw calls. Triangles are 1.5M, five times Dec 22.
+
+### Fix 2: sun shadow every other frame, tried and dropped (Dec 26)
+
+Found on the way: the test machine here has the same chip as Chris's laptop (AMD Radeon 0x1681), so these runs track the laptop, a little faster (pixel ratio 1, no other windows). Back to back, same session:
+
+| Spot | Before: 100% | Shadow every other frame: 100% | Kept (night skip, no clouds): 100% | Before: 125% | Kept: 125% |
+|---|---|---|---|---|---|
+| Beach | 47 | 47 | 47 | 37 | 38 |
+| Forest | 45 | 47 | 45 | 35 | 35 |
+| Peak | 50 | 52 | 51 | 40 | 40 |
+| Base | 47 | 47 | 47 | 38 | 38 |
+| Night | 46 | 50 | 50 | 38 | 40 |
+
+Every other frame gave nothing by day and made 1% lows worse (uneven frames), so it was not kept. Kept: the shadow map is not drawn at night (the sun is dark then, so no change to the look), and the 14 cloud sprites are gone (Chris asked). **What it means:** the laptop is no longer held back by the processor. 125% is about 20% slower than 100%, so the graphics chip's work on each pixel is now the limit. Next: measure which per-pixel cost is biggest before fixing anything.

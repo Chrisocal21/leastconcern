@@ -29,7 +29,6 @@ const HEMI_GROUND_DAY = new THREE.Color(0x6f7f62);
 const HEMI_GROUND_GOLDEN = new THREE.Color(0x857252);
 const SKY_GLOW_DAY = new THREE.Color(0xfff0d0);
 const SKY_GLOW_GOLDEN = new THREE.Color(0xffa838);
-const CLOUD_GOLDEN = new THREE.Color(0xffdcae);
 
 const SUN_DISTANCE = 400;
 
@@ -47,84 +46,6 @@ function glowTexture(): THREE.CanvasTexture {
   g.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-/**
- * A cumulus cloud: a lumpy bright top, a flat shaded base, soft edges.
- * Two passes of puffs: a blue-grey shadow layer, then a white lit layer
- * shifted up and in, so the cloud reads as a solid shape with volume.
- * kind 0 = big cumulus, 1 = small cumulus, 2 = long thin stratus.
- */
-function cloudTexture(rand: () => number, kind: number): THREE.CanvasTexture {
-  const W = 512;
-  const H = 192;
-  const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
-  const g = c.getContext('2d')!;
-  const base = H * 0.72;
-  const puffs: { x: number; y: number; r: number }[] = [];
-  if (kind === 2) {
-    // Long, thin, flat streak made of low wide puffs.
-    const n = 16;
-    for (let i = 0; i < n; i++) {
-      const t = i / (n - 1);
-      const r = 14 + Math.sin(t * Math.PI) * 14 * (0.6 + rand() * 0.8);
-      puffs.push({ x: 50 + t * (W - 100), y: base - r * 0.5 - rand() * 6, r });
-    }
-  } else {
-    const span = kind === 0 ? W - 130 : W * 0.55;
-    const x0 = (W - span) / 2;
-    const n = kind === 0 ? 14 : 8;
-    const maxR = kind === 0 ? 62 : 40;
-    for (let i = 0; i < n; i++) {
-      const t = 0.06 + 0.88 * ((i + rand() * 0.6) / n);
-      // Taller in the middle, so the outline is a dome of bumps.
-      const dome = Math.sin(Math.min(1, t) * Math.PI);
-      const r = 26 + dome * maxR * (0.5 + rand() * 0.5);
-      puffs.push({ x: x0 + t * span, y: base - r * 0.55 - rand() * dome * 14, r });
-    }
-    // A few small bumps stacked on top, clustered on the body (never alone).
-    const tops = kind === 0 ? 5 : 2;
-    for (let i = 0; i < tops; i++) {
-      const p = puffs[2 + Math.floor(rand() * (puffs.length - 4))];
-      const r = p.r * (0.45 + rand() * 0.25);
-      puffs.push({ x: p.x + (rand() - 0.5) * p.r, y: p.y - p.r * 0.65, r });
-    }
-  }
-  const draw = (dx: number, dy: number, shrink: number, rgb: string, edge: number) => {
-    for (const p of puffs) {
-      const r = p.r * shrink;
-      const x = p.x + dx * p.r;
-      const y = p.y + dy * p.r;
-      const grad = g.createRadialGradient(x, y, 0, x, y, r);
-      grad.addColorStop(0, 'rgba(' + rgb + ',1)');
-      grad.addColorStop(edge, 'rgba(' + rgb + ',0.9)');
-      grad.addColorStop(1, 'rgba(' + rgb + ',0)');
-      g.fillStyle = grad;
-      g.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-  };
-  draw(0, 0.12, 1.0, '120,138,170', 0.7); // shadow layer (the whole body)
-  draw(-0.1, -0.12, 0.8, '255,255,255', 0.55); // lit layer, up and toward the sun
-  // Soft warm-white highlight on top, only on the upper puffs.
-  g.globalCompositeOperation = 'source-atop';
-  const shade = g.createLinearGradient(0, base - 70, 0, base + 4);
-  shade.addColorStop(0, 'rgba(255,255,255,0)');
-  shade.addColorStop(1, 'rgba(110,125,155,0.45)');
-  g.fillStyle = shade;
-  g.fillRect(0, 0, W, H);
-  // Flat base: fade everything out just under the base line.
-  g.globalCompositeOperation = 'destination-out';
-  const cut = g.createLinearGradient(0, base - 6, 0, base + 14);
-  cut.addColorStop(0, 'rgba(0,0,0,0)');
-  cut.addColorStop(1, 'rgba(0,0,0,1)');
-  g.fillStyle = cut;
-  g.fillRect(0, base - 6, W, H);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
   return t;
 }
 
@@ -147,8 +68,6 @@ export class DayNightCycle implements System {
   private skyDome: THREE.Mesh;
   private sunGlow: THREE.Sprite;
   private moonGlow: THREE.Sprite;
-  private clouds = new THREE.Group();
-  private cloudMats: THREE.SpriteMaterial[] = [];
   private horizonU = uniform(new THREE.Color());
   private zenithU = uniform(new THREE.Color());
   private sunDirU = uniform(new THREE.Vector3(0, 1, 0));
@@ -214,31 +133,6 @@ export class DayNightCycle implements System {
     this.sunGlow = mkGlow(520);
     this.moonGlow = mkGlow(300);
 
-    // A few clouds drifting slowly across the sky.
-    const cloudRand = mulberry32(seed ^ 0xc10ad);
-    const cloudTex = [0, 0, 0, 1, 1, 2].map((k) => cloudTexture(cloudRand, k));
-    const cloudKind = [0, 0, 0, 1, 1, 2];
-    for (let i = 0; i < 14; i++) {
-      const ti = i % cloudTex.length;
-      const mat = new THREE.SpriteMaterial({
-        map: cloudTex[ti], transparent: true, depthWrite: false, fog: false, opacity: 0.95,
-      });
-      this.cloudMats.push(mat);
-      const sp = new THREE.Sprite(mat);
-      const az = cloudRand() * Math.PI * 2;
-      const kind = cloudKind[ti];
-      // Thin streaks sit higher; big cumulus sit lower and nearer the horizon.
-      const el = THREE.MathUtils.degToRad(kind === 2 ? 32 + cloudRand() * 26 : 8 + cloudRand() * 34);
-      const r = 650;
-      sp.position.set(Math.cos(az) * Math.cos(el) * r, Math.sin(el) * r, Math.sin(az) * Math.cos(el) * r);
-      const w = (kind === 0 ? 300 : kind === 1 ? 190 : 420) + cloudRand() * 140;
-      sp.scale.set(w, w * 0.375, 1);
-      sp.frustumCulled = false;
-      sp.renderOrder = -800;
-      this.clouds.add(sp);
-    }
-    scene.add(this.clouds);
-
     // Sky dome: pale at the horizon (matches the fog), deeper blue overhead.
     const domeMat = new MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
     // Plus a wide warm wash on the side of the sky the sun is on.
@@ -293,13 +187,13 @@ export class DayNightCycle implements System {
     // rebuilds every material, which froze the game for about 13 s. Instead,
     // "shadows off" fades them to nothing and stops drawing the shadow map, so
     // the saving is the same with no rebuild. At night the sun has no
-    // intensity, so its shadows do not show anyway.
+    // intensity, so its shadows do not show, and since Dec 26 the map is not
+    // drawn at night either (Night on the laptop: 46 to 50 fps). Drawing the
+    // map every other frame by day was tried too: no gain on the laptop, and
+    // less even frames, so it was not kept.
     const shadow = this.sun.shadow;
-    if (shadow.autoUpdate !== this.shadowsEnabled) {
-      shadow.autoUpdate = this.shadowsEnabled;
-      shadow.intensity = this.shadowsEnabled ? 1 : 0;
-      shadow.needsUpdate = this.shadowsEnabled;
-    }
+    shadow.intensity = this.shadowsEnabled ? 1 : 0;
+    shadow.autoUpdate = this.shadowsEnabled && daylight > 0;
 
     this.moon.position.copy(playerPos).addScaledVector(moonDir, SUN_DISTANCE);
     this.moon.target.position.copy(playerPos);
@@ -360,19 +254,6 @@ export class DayNightCycle implements System {
     const moonGlowMat = this.moonGlow.material as THREE.SpriteMaterial;
     moonGlowMat.color.setHex(0x9db6e0);
     moonGlowMat.opacity = 0.5 * night;
-
-    // Clouds: white by day, warm at dusk, dark blue-grey at night. Slow drift.
-    this.clouds.position.copy(playerPos);
-    this.clouds.rotation.y += 0.00012;
-    const cloudColor = new THREE.Color(0xffffff)
-      .lerp(CLOUD_GOLDEN, golden * 0.6)
-      .lerp(new THREE.Color(0xffb27a), duskBand * 0.8)
-      .lerp(new THREE.Color(0x1b2640), night)
-      .lerp(RAIN_GREY.clone().multiplyScalar(0.25 + 0.6 * daylight), 0.75 * g);
-    for (const m of this.cloudMats) {
-      m.color.copy(cloudColor);
-      m.opacity = 0.35 + 0.55 * daylight;
-    }
   }
 
   private buildStars(seed: number): THREE.Points {

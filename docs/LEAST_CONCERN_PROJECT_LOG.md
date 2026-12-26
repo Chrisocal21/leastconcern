@@ -503,3 +503,11 @@ Chris's rule for this file: keep the game exactly as it is, borrow only to make 
 - Fix 1: plant tiles 240 m instead of 80 m (120 m for trees). Draw calls about halved (536 to 275). Dev PC fps at 100% up about 25% (43 to 54 at the beach), 125% the same or a little better. Same look.
 - Not enough for the laptop. Next: draw the sun's shadow less often, find a 2 ms game-rules cost, fewer far-tree triangles. Laptop F9 again after each step.
 - Dev only: the browser tests can now read draw calls, the renderer and the game loop (`__perf`, `__renderer`, `__loop`, `__interaction`, `__archery`, `__camera`). Not in the player build.
+
+## Dec 26, 2026 (later): Laptop speed, Fix 2, clouds removed
+
+- Laptop F9 after Fix 1 (bigger plant tiles): 36 to 46 fps at 100%, 27 to 35 at 125%. Was 12 to 21. Still fails the 60 limit. Gaming PC: 99 to 141 at 125%, passes.
+- Fix 2 (sun shadow every other frame): no gain, worse 1% lows, dropped. Kept: no shadow drawing at night (Night 46 to 50 fps).
+- Clouds removed at Chris's request ("fake clouds"). The sky is now the gradient dome, sun, moon, glows and stars.
+- Found: the test machine here has the laptop's chip, so its runs track the laptop.
+- Next: the laptop is now limited by pixel work on the graphics chip. Measure which per-pixel cost is biggest, then fix that.
