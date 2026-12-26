@@ -29,7 +29,7 @@ import type { PlacedObject } from '../core/GameState';
 import { ITEM_DEFS, type ItemId, type KitPlaceable } from '../survival/items';
 import { canAfford } from '../survival/crafting';
 import { buildCampfireMesh } from './structures';
-import { onPieceModel } from './pieceModels';
+import { COOK_RIG_KEYS, onPieceModel } from './pieceModels';
 import { disposeObject3D } from '../core/three-utils';
 import {
   BUILD_DEFS, buildDefFor, buildPieceMesh, FLOOR_TOP, FOUNDATION_TOP, GRID, ROOF_TOP, WALL_HEIGHT,
@@ -92,16 +92,22 @@ export class PlacementSystem implements System {
   ) {
     // A preview built before its model loaded shows the old shape: drop it
     // (and rebuild it now if it is on screen).
-    onPieceModel((key) => {
-      const entry = this.ghostCache.get(key);
-      if (!entry) return;
-      this.ghostCache.delete(key);
-      disposeObject3D(entry.group);
-      if (this.ghost === entry.group) {
-        this.scene.remove(entry.group);
-        this.showGhost(key);
-        this.ghost!.position.copy(entry.group.position);
-        this.ghost!.rotation.copy(entry.group.rotation);
+    onPieceModel((loaded) => {
+      // The cooking fire's preview is the campfire model plus the rig parts.
+      const keys: Array<BuildType | KitPlaceable> = COOK_RIG_KEYS.includes(loaded) ? ['cookfire']
+        : loaded === 'campfire' ? ['campfire', 'cookfire']
+        : [loaded as BuildType | KitPlaceable];
+      for (const key of keys) {
+        const entry = this.ghostCache.get(key);
+        if (!entry) continue;
+        this.ghostCache.delete(key);
+        disposeObject3D(entry.group);
+        if (this.ghost === entry.group) {
+          this.scene.remove(entry.group);
+          this.showGhost(key);
+          this.ghost!.position.copy(entry.group.position);
+          this.ghost!.rotation.copy(entry.group.rotation);
+        }
       }
     });
   }
@@ -258,14 +264,14 @@ export class PlacementSystem implements System {
 
   /** Kits: the campfire on open ground, a fish trap in the shallows, the rest like furniture. */
   private computeKitGhost(type: KitPlaceable): GhostTransform {
-    if (type === 'campfire') return this.computeCampfireGhost();
+    if (type === 'campfire' || type === 'cookfire') return this.computeCampfireGhost();
     if (type === 'fish_trap') {
       const { tx, tz } = this.targetPoint();
       const y = this.terrain.heightAt(tx, tz);
       return { x: tx, y, z: tz, rotY: this.player.yaw, valid: y < 0.1 && y > -1.2 };
     }
     const { tx, tz } = this.targetPoint();
-    return this.furnitureGhost(type === 'barricade' ? 1.8 : 1.3, tx, tz);
+    return this.furnitureGhost(type === 'barricade' || type === 'tent' ? 1.8 : 1.3, tx, tz);
   }
 
   private computeBuildGhost(type: BuildType): GhostTransform {
@@ -465,7 +471,9 @@ export class PlacementSystem implements System {
   private showGhost(key: BuildType | KitPlaceable): void {
     let entry = this.ghostCache.get(key);
     if (!entry) {
-      const group = key === 'campfire' ? buildCampfireMesh(true) : buildPieceMesh(key);
+      const group = key === 'campfire' || key === 'cookfire'
+        ? buildCampfireMesh(true, key === 'cookfire')
+        : buildPieceMesh(key);
       const mats: THREE.MeshStandardMaterial[] = [];
       group.traverse((n) => {
         if (n instanceof THREE.Mesh) {

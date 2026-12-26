@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { ITEM_DEFS, type ItemId } from '../survival/items';
-import { buildPieceMesh, type PieceType } from '../building/pieces';
+import { buildCookRig, buildPieceMesh, type PieceType } from '../building/pieces';
 import { buildArrow, buildShield, buildTool, layFlat } from './toolKit';
 import { buildItemProp, propPileSize, propPlacement } from './propModels';
 
@@ -46,8 +46,9 @@ function handleAlongX(g: THREE.Group, len: number, color = HANDLE): void {
  * touching the shared materials of real placed pieces. Loaded models are
  * marked shared already, so the tarp leaves them alone as they are.
  */
-function miniature(type: PieceType): THREE.Group {
-  const model = buildPieceMesh(type);
+function miniature(type: PieceType | 'cookfire'): THREE.Group {
+  // The cooking fire kit shows its iron rig (tripod, pot and grate).
+  const model = type === 'cookfire' ? buildCookRig() : buildPieceMesh(type);
   model.traverse((n) => {
     const mesh = n as THREE.Mesh;
     if (!mesh.isMesh) return;

@@ -46,7 +46,13 @@ export type PlacedObjectType =
   | 'fish_trap'
   | 'barricade'
   | 'electronics_bench'
-  | 'radio';
+  | 'radio'
+  | 'tent'
+  /** A campfire with an iron tripod, pot and grate: cooks and boils without a clay pot. */
+  | 'cookfire';
+
+/** Everything that burns: a campfire, or a cooking fire (a campfire with an iron rig). */
+export const FIRE_TYPES: PlacedObjectType[] = ['campfire', 'cookfire'];
 
 export interface PlacedObject {
   id: string;

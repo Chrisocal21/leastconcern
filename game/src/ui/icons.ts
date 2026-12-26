@@ -111,6 +111,8 @@ const BODIES: Record<string, string> = {
   barricade_kit: '<path d="M3 18l4-12M9 18l4-12M15 18l4-12M2 14h20"/>',
   electronics_bench_kit: '<path d="M3 10h18v2H3zM5 12v8M19 12v8"/><rect x="7" y="5" width="6" height="5"/><path d="M15 7h3"/>',
   radio_kit: '<rect x="3" y="9" width="18" height="11" rx="1.5"/><circle cx="8" cy="14.5" r="2.5"/><path d="M14 13h4M14 16h4M15 9l4-6"/>',
+  tent_kit: '<path d="M3 20L12 4l9 16z"/><path d="M9 20l3-7 3 7"/>',
+  cookfire_kit: '<path d="M12 3L5 21M12 3l7 18M12 3v6"/><path d="M8 10h8l-1 5H9z"/>',
 };
 
 /** Icon markup for a name above (an item id or a vitals/status name). */

@@ -375,3 +375,14 @@ The Forge has not run the game or any of the parts.
 - The flashlight is a real spotlight plus a faint visible cone and a lens glow. The light is in the scene from the start at zero brightness, so the light count never changes (no shader rebuilds).
 - Tested in the browser: he spawns at night, notices and walks away, and is gone by day. Frame rate in the test browser was about the same at night with him (26 fps) as by day (28 fps). Laptop check still needed.
 - Next: which new models go in the crafting table build menu, then the pause menu redesign.
+
+## Dec 25, 2026: Two new workbench kits (tent and cooking fire)
+
+- Chris picked my plan: new models go in as workbench kits that reuse jobs the game already has, so there is nothing new to balance.
+- Tent kit (3 cloth, 4 sticks, 2 rope; Carpentry 2, at a workbench). Place it like furniture. Sleep near it at night and set your respawn point on it, the same as the bedroll. Solid, so you cannot walk inside.
+- Cooking fire kit (3 sticks, 3 stones, 2 iron ingots; Cooking 2, at a workbench). A campfire with an iron tripod, a pot on the hook and a grate on the stones. It does everything a campfire does: cooks, gives light and warmth, keeps wolves back, unlocks fire recipes, counts for the fire quest and story beat. It also boils water and cooks stew without a clay pot. Pulling it down gives the kit back (a plain campfire gives nothing back).
+- Both models are hand-made looking (canvas and poles, black iron), so they fit Chris's rule that crafted things look crafted.
+- The tripod model's top was 15 cm off its own center, so it is shifted to stand over the fire. The flames are lower under the pot.
+- Tested in the browser: both place and show, boiling works with no clay pot, demolishing returns the kit, no new errors. Frame rate the same with both out (43 fps) as before (41 fps).
+- Not used yet: the carrot and potato (later, as garden crops), pan, bowl, bottle, bandage pack, supply drops, flashlight and guns (later, as items or found loot).
+- Next: the pause menu redesign.

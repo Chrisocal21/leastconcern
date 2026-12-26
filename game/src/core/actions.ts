@@ -5,7 +5,7 @@
  * Phase 8): the same actions get serialized over the network unchanged.
  */
 import type { GameState, InventorySlot, PlacedObjectType } from './GameState';
-import { CONTAINER_SLOTS, INVENTORY_SLOTS, NIGHT_START } from './GameState';
+import { CONTAINER_SLOTS, FIRE_TYPES, INVENTORY_SLOTS, NIGHT_START } from './GameState';
 import { ITEM_DEFS, KIT_FOR, armorDamageFactor, type ItemId, type KitPlaceable } from '../survival/items';
 import { RECIPES, canAfford, countItem, craftBlocker, recipeXp } from '../survival/crafting';
 import { MANUAL_XP, PRACTICE_XP, harvestBonus, tradeLevel, type TradeId } from '../survival/trades';
@@ -482,7 +482,7 @@ function trackProgress(state: GameState, action: Action): void {
       bump(state, 'craft');
       break;
     case 'PLACE_OBJECT':
-      if (action.objectType === 'campfire') bump(state, 'campfire');
+      if (FIRE_TYPES.includes(action.objectType)) bump(state, 'campfire');
       break;
     case 'ADD_ITEM':
       bump(state, 'items', action.count);

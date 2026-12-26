@@ -7,9 +7,9 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { ActionBus } from '../core/actions';
-import type { PlacedObject, PlacedObjectType } from '../core/GameState';
-import { buildPieceMesh, PIECE_COLLIDERS, PIECE_SHARED_MATERIALS, type PieceType } from './pieces';
-import { hasPieceModel, onPieceModel, pieceModel, PLOT_SOIL_Y, type PieceModelKey } from './pieceModels';
+import { FIRE_TYPES, type PlacedObject, type PlacedObjectType } from '../core/GameState';
+import { buildCookRig, buildPieceMesh, PIECE_COLLIDERS, PIECE_SHARED_MATERIALS, type PieceType } from './pieces';
+import { COOK_RIG_KEYS, hasPieceModel, onPieceModel, pieceModel, PLOT_SOIL_Y, type PieceModelKey } from './pieceModels';
 import { GROW_DAYS } from '../core/actions';
 import { disposeObject3D } from '../core/three-utils';
 
@@ -65,6 +65,7 @@ function cropLift(): number {
 }
 
 const CAMPFIRE_BODY = 'campfire-body';
+const COOK_RIG = 'cook-rig';
 
 /** The ring of stones and the logs, without the flames: the Meshy model once it loads, else built shapes. */
 function buildCampfireBody(ghost: boolean): THREE.Group {
@@ -97,13 +98,21 @@ function buildCampfireBody(ghost: boolean): THREE.Group {
   return g;
 }
 
+function buildRig(): THREE.Group {
+  const rig = buildCookRig();
+  rig.name = COOK_RIG;
+  return rig;
+}
+
 /**
  * Campfire: the stone ring and logs + two crossed flame cones.
- * `ghost` builds the preview variant for the placement system.
+ * `ghost` builds the preview variant for the placement system; `rig` adds
+ * the cooking fire's tripod, pot and grate.
  */
-export function buildCampfireMesh(ghost = false): THREE.Group {
+export function buildCampfireMesh(ghost = false, rig = false): THREE.Group {
   const g = new THREE.Group();
   g.add(buildCampfireBody(ghost));
+  if (rig) g.add(buildRig());
 
   if (!ghost) {
     const flameMat = new THREE.MeshStandardMaterial({
@@ -117,11 +126,12 @@ export function buildCampfireMesh(ghost = false): THREE.Group {
     const innerMat = flameMat.clone();
     innerMat.color.setHex(0xffd45c);
     innerMat.emissive.setHex(0xffb400);
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.55, 6), flameMat);
-    flame.position.y = 0.5;
+    // Under the cooking fire's pot the flames stay low, licking its bottom.
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.18, rig ? 0.3 : 0.55, 6), flameMat);
+    flame.position.y = rig ? 0.33 : 0.5;
     flame.name = 'flame';
-    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.38, 6), innerMat);
-    inner.position.y = 0.45;
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.1, rig ? 0.22 : 0.38, 6), innerMat);
+    inner.position.y = rig ? 0.3 : 0.45;
     inner.name = 'flame';
     g.add(flame, inner);
   }
@@ -249,23 +259,31 @@ export class Structures {
    * crops, flames and the fire light stay as they are.
    */
   private swapToModel(key: PieceModelKey): void {
-    for (const inst of this.byType.get(key) ?? []) {
-      if (key === 'campfire') {
-        const old = inst.group.getObjectByName(CAMPFIRE_BODY);
-        if (old) {
-          inst.group.remove(old);
-          disposeObject3D(old);
+    // Fires: swap only the part that changed (the stones or the iron rig).
+    if (key === 'campfire' || COOK_RIG_KEYS.includes(key)) {
+      const part = key === 'campfire' ? CAMPFIRE_BODY : COOK_RIG;
+      const types: PlacedObjectType[] = key === 'campfire' ? FIRE_TYPES : ['cookfire'];
+      for (const t of types) {
+        for (const inst of this.byType.get(t) ?? []) {
+          const old = inst.group.getObjectByName(part);
+          if (old) {
+            inst.group.remove(old);
+            disposeObject3D(old, PIECE_SHARED_MATERIALS);
+          }
+          inst.group.add(key === 'campfire' ? buildCampfireBody(false) : buildRig());
         }
-        inst.group.add(buildCampfireBody(false));
-        continue;
       }
+      return;
+    }
+    const type = key as PieceType;
+    for (const inst of this.byType.get(type) ?? []) {
       const keep = inst.crop?.group;
       for (const child of [...inst.group.children]) {
         if (child === keep) continue;
         inst.group.remove(child);
         disposeObject3D(child, PIECE_SHARED_MATERIALS);
       }
-      const fresh = buildPieceMesh(key);
+      const fresh = buildPieceMesh(type);
       for (const child of [...fresh.children]) inst.group.add(child);
       if (keep) keep.position.y = cropLift();
     }
@@ -303,7 +321,7 @@ export class Structures {
   }
 
   private add(obj: PlacedObject): void {
-    if (obj.type === 'campfire') this.addCampfire(obj);
+    if (FIRE_TYPES.includes(obj.type)) this.addCampfire(obj);
     else this.addPiece(obj);
     if (obj.type === 'garden_plot') this.syncCrops();
     // Restore persisted door state (instant, no swing animation on load).
@@ -353,7 +371,7 @@ export class Structures {
   }
 
   private addCampfire(obj: PlacedObject): void {
-    const mesh = buildCampfireMesh();
+    const mesh = buildCampfireMesh(false, obj.type === 'cookfire');
     mesh.position.set(obj.pos[0], obj.pos[1], obj.pos[2]);
     mesh.rotation.y = obj.rotY;
     this.group.add(mesh);
@@ -364,7 +382,7 @@ export class Structures {
 
     const inst: StructureInstance = {
       id: obj.id,
-      type: 'campfire',
+      type: obj.type,
       pos: new THREE.Vector3(...obj.pos),
       group: mesh,
       colliderHandles: [],

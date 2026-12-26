@@ -23,6 +23,7 @@ const STATION_OF: Partial<Record<PlacedObjectType, StationId>> = {
   drying_rack: 'drying_rack',
   forge: 'forge',
   electronics_bench: 'electronics_bench',
+  cookfire: 'fire',
 };
 
 /** How close (meters) the player must stand to a workspace to use it. */
@@ -79,6 +80,8 @@ export const RECIPES: Recipe[] = [
   r('dried_fish', [n('fish_raw', 2)], 'dried_fish', 2, 'cooking', 2, 'drying_rack'),
   r('fish_stew', [n('fish_cooked'), n('herbs'), n('container_boiled'), tool('clay_pot')], 'stew', 1, 'cooking', 2, 'fire'),
   r('hearty_meal', [n('meat_cooked'), n('herbs'), n('berries', 2)], 'hearty_meal', 1, 'cooking', 3, 'fire'),
+  // A campfire kit with two iron ingots: the tripod, pot and grate come with it.
+  r('cookfire_kit', [n('stick', 3), n('stone', 3), n('iron_ingot', 2)], 'cookfire_kit', 1, 'cooking', 2, 'workbench'),
 
   // ---- Medicine ----
   r('bandage', [n('fiber', 3), n('resin')], 'bandage', 1, 'medicine'),
@@ -104,6 +107,7 @@ export const RECIPES: Recipe[] = [
   r('repair_kit', [n('plank', 2), n('nails', 4), tool('hammer_stone')], 'repair_kit', 1, 'carpentry', 2, 'workbench'),
   r('barricade_kit', [n('log', 2), n('stick', 6), n('rope', 2)], 'barricade_kit', 1, 'carpentry', 2, 'workbench'),
   r('electronics_bench_kit', [n('plank', 4), n('nails', 6)], 'electronics_bench_kit', 1, 'carpentry', 3, 'workbench'),
+  r('tent_kit', [n('cloth', 3), n('stick', 4), n('rope', 2)], 'tent_kit', 1, 'carpentry', 2, 'workbench'),
 
   // ---- Metalwork ----
   r('forge_kit', [n('stone', 6), n('clay', 4)], 'forge_kit', 1, 'metalwork'),

@@ -28,7 +28,7 @@ const KITS: Array<[string, Array<[ItemId, number]>]> = [
   ['Hunter kit', [['bow_wood', 1], ['arrow', 30], ['knife_stone', 1], ['club_wood', 1], ['pickaxe_stone', 1], ['spear_wood', 1], ['shield_wood', 1]]],
   ['Food and water', [['berries', 20], ['meat_cooked', 12], ['container_boiled', 3], ['bandage', 5], ['stew', 5]]],
   ['Pot and sewing', [['clay', 9], ['resin', 5], ['bone', 10], ['clay_pot', 1], ['bone_needle', 1], ['fish_hook', 2]]],
-  ['Workspaces', [['workbench_kit', 1], ['drying_rack_kit', 1], ['forge_kit', 1], ['electronics_bench_kit', 1], ['garden_plot_kit', 2], ['fish_trap_kit', 1], ['barricade_kit', 3], ['radio_kit', 1]]],
+  ['Workspaces', [['workbench_kit', 1], ['drying_rack_kit', 1], ['forge_kit', 1], ['electronics_bench_kit', 1], ['garden_plot_kit', 2], ['fish_trap_kit', 1], ['barricade_kit', 3], ['radio_kit', 1], ['tent_kit', 1], ['cookfire_kit', 1]]],
   ['Metal and salvage', [['iron_ore', 10], ['charcoal', 10], ['iron_ingot', 8], ['nails', 30], ['plank', 12], ['scrap_metal', 10], ['cloth', 8], ['copper_wire', 8], ['battery', 6], ['circuit_board', 3], ['leather', 6]]],
   ['Farm, fish, medicine', [['berry_seeds', 6], ['herbs', 10], ['fishing_rod', 1], ['fish_raw', 6], ['cloth_bandage', 3], ['herbal_salve', 3], ['medkit', 1]]],
   ['Iron tools and raft', [['axe_iron', 1], ['pickaxe_iron', 1], ['knife_iron', 1], ['machete', 1], ['hammer_stone', 1], ['solder_kit', 1], ['raft', 1], ['paddle', 1], ['sail', 1], ['repair_kit', 3]]],

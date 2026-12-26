@@ -11,7 +11,7 @@ import { initPhysics, PhysicsDebugRenderer } from './core/physics';
 import { GameLoop } from './core/loop';
 import { Input } from './core/input';
 import { ActionBus } from './core/actions';
-import { createInitialState, isNight } from './core/GameState';
+import { createInitialState, FIRE_TYPES, isNight } from './core/GameState';
 import { DayNightCycle } from './core/daynight';
 import { Terrain } from './world/terrain';
 import { Water } from './world/water';
@@ -334,7 +334,7 @@ async function main(): Promise<void> {
       }
       case 'BUILD': audio.play('build_place'); break;
       case 'PLACE_OBJECT':
-        audio.play(action.objectType === 'campfire' ? 'fire_light' : 'build_place');
+        audio.play(FIRE_TYPES.includes(action.objectType) ? 'fire_light' : 'build_place');
         break;
       case 'TOGGLE_DOOR':
         audio.play(s.world.doorOpen[action.objectId] ? 'door_open' : 'door_close');
@@ -501,7 +501,7 @@ async function main(): Promise<void> {
 
       const nearFire =
         torch.lit ||
-        structures.nearestDistance(state.player.pos[0], state.player.pos[2], ['campfire']) < 9;
+        structures.nearestDistance(state.player.pos[0], state.player.pos[2], FIRE_TYPES) < 9;
 
       // Ambience & fire loops (idempotent per frame) + footsteps + nightfall howl.
       const night = isNight(state);

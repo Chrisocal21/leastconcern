@@ -15,9 +15,9 @@ export type BuildType =
 /** Workspaces and other placeables that come from kits (not the build menu). */
 export type StationType =
   | 'garden_plot' | 'workbench' | 'drying_rack' | 'forge' | 'fish_trap'
-  | 'barricade' | 'electronics_bench' | 'radio';
+  | 'barricade' | 'electronics_bench' | 'radio' | 'tent';
 
-/** Every placed piece that is built from boxes (all but the campfire). */
+/** Every placed piece that is built from boxes (all but the campfire and cooking fire). */
 export type PieceType = BuildType | StationType;
 
 export const GRID = 3; // foundation edge length
@@ -77,6 +77,8 @@ export const STRUCTURE_HP: Record<string, number> = {
   barricade: 260,
   electronics_bench: 120,
   radio: 80,
+  tent: 60,
+  cookfire: 80,
 };
 
 /** Hollow Ones that strike a spiked barricade take this much damage back. */
@@ -116,6 +118,7 @@ export const PIECE_COLLIDERS: Record<PieceType, ColliderBox[]> = {
   barricade: [{ half: [1.4, 0.6, 0.3], offset: [0, 0.6, 0] }],
   electronics_bench: [{ half: [0.93, 0.45, 0.41], offset: [0, 0.45, 0] }],
   radio: [{ half: [0.4, 0.45, 0.3], offset: [0, 0.45, 0] }],
+  tent: [{ half: [0.95, 0.5, 1.15], offset: [0, 0.5, 0] }],
 };
 
 /**
@@ -437,6 +440,18 @@ export function buildPieceMesh(type: PieceType): THREE.Group {
       g.add(box(0.12, 0.08, 0.12, 0.1, 0.93, 0.2, 0xb87333)); // wire spool
       break;
     }
+    case 'tent': {
+      // Two canvas sides leaning on a ridge pole, with a pole at each end.
+      for (const s of [-1, 1]) {
+        const side = box(0.04, 1.35, 2.3, s * 0.48, 0.5, 0, 0x6f6a4a);
+        side.rotation.z = s * 0.78;
+        g.add(side);
+      }
+      g.add(box(0.05, 0.05, 2.4, 0, 0.98, 0, WOOD_DARK));
+      g.add(box(0.05, 1.0, 0.05, 0, 0.5, -1.15, WOOD_DARK));
+      g.add(box(0.05, 1.0, 0.05, 0, 0.5, 1.15, WOOD_DARK));
+      break;
+    }
     case 'radio': {
       g.add(box(0.8, 0.06, 0.55, 0, 0.62, 0)); // small table
       for (const [x, z] of [[-0.34, -0.22], [0.34, -0.22], [-0.34, 0.22], [0.34, 0.22]]) {
@@ -457,6 +472,52 @@ export function buildPieceMesh(type: PieceType): THREE.Group {
   function topBeam(): THREE.Mesh {
     return box(3, 0.16, 0.16, 0, 2.52, 0, WOOD_DARK);
   }
+}
+
+/** Top of the campfire model's stones, where the cooking fire's grate rests. */
+const COOK_GRATE_Y = 0.27;
+/** The tripod model's top is 0.15 m off its own center: shift it over the fire. */
+const COOK_TRIPOD_X = 0.15;
+/** The bottom of the pot, hung so its handle sits in the hook (lowest at y 0.79). */
+const COOK_POT_Y = 0.46;
+const COOK_POT_X = -0.02;
+
+/**
+ * The cooking fire's iron rig, without the fire under it: a tripod over the
+ * fire, a pot on its hook and a grate on the stones. Each part is its Meshy
+ * model once loaded, else a few plain shapes.
+ */
+export function buildCookRig(): THREE.Group {
+  const g = new THREE.Group();
+  const tripod = pieceModel('cook_tripod');
+  const pot = pieceModel('cook_pot');
+  const grate = pieceModel('cook_grate');
+  const built = new THREE.Group();
+  if (tripod) {
+    tripod.position.x = COOK_TRIPOD_X;
+    g.add(tripod);
+  } else {
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      const leg = box(0.03, 1.45, 0.03, Math.cos(a) * 0.25, 0.68, Math.sin(a) * 0.25, METAL);
+      leg.rotation.set(Math.sin(a) * 0.36, 0, -Math.cos(a) * 0.36);
+      built.add(leg);
+    }
+  }
+  if (pot) {
+    pot.position.set(COOK_POT_X, COOK_POT_Y, 0);
+    g.add(pot);
+  } else {
+    built.add(box(0.3, 0.24, 0.3, 0, COOK_POT_Y + 0.12, 0, 0x3a3a3a));
+  }
+  if (grate) {
+    grate.position.y = COOK_GRATE_Y;
+    g.add(grate);
+  } else {
+    built.add(box(0.66, 0.03, 0.66, 0, COOK_GRATE_Y + 0.015, 0, METAL));
+  }
+  if (built.children.length) g.add(mergeByColor(built));
+  return g;
 }
 
 /**

@@ -133,7 +133,9 @@
     "fish_trap_kit": "Fish trap",
     "barricade_kit": "Spiked barricade",
     "electronics_bench_kit": "Electronics bench",
-    "radio_kit": "Radio"
+    "radio_kit": "Radio",
+    "tent_kit": "Tent",
+    "cookfire_kit": "Cooking fire"
   },
 
   "trades": {
@@ -171,7 +173,9 @@
     "fish_trap": "Fish trap",
     "barricade": "Spiked barricade",
     "electronics_bench": "Electronics bench",
-    "radio": "Radio"
+    "radio": "Radio",
+    "tent": "Tent",
+    "cookfire": "Cooking fire"
   },
 
   "stationNames": {
@@ -562,6 +566,8 @@
       "battery_bank": "Three batteries wired together with a soldering kit. Enough power for a radio. The kit is kept.",
       "antenna": "Scrap metal and copper wire made into an antenna mast.",
       "radio_kit": "Two circuit boards, wire, a battery bank and an antenna, soldered into a working radio. Place it and listen.",
+      "tent_kit": "Cloth stretched over a stick frame and pegged with rope. Place it and sleep there at night.",
+      "cookfire_kit": "A campfire with an iron tripod, pot and grate. Boils water and cooks stew without a clay pot.",
       "raft": "Six logs lashed with rope at a workbench. Carry it, hold a paddle, and walk into deep water to float.",
       "paddle": "A plank blade on a stick handle. Hold it while carrying a raft to paddle.",
       "sail": "Cloth on a stick mast, rigged with rope. Carried on the raft, you move much faster."

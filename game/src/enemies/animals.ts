@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { ActionBus } from '../core/actions';
-import { isNight } from '../core/GameState';
+import { FIRE_TYPES, isNight } from '../core/GameState';
 import type { System } from '../core/loop';
 import type { Terrain } from '../world/terrain';
 import type { Structures } from '../building/structures';
@@ -508,7 +508,7 @@ export class AnimalSystem implements System {
   /** Horizontal probe: a solid collider (wall, tree trunk) within a step ahead. */
   /** Distance to the nearest firelight — placed campfires or the held torch. */
   private fireDistance(x: number, z: number): number {
-    let d = this.structures.nearestDistance(x, z, ['campfire']);
+    let d = this.structures.nearestDistance(x, z, FIRE_TYPES);
     if (this.litTorch) d = Math.min(d, Math.hypot(x - this.litTorch.x, z - this.litTorch.z));
     return d;
   }

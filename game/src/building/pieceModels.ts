@@ -18,7 +18,9 @@ const BASE = '/assets/models/pieces/';
 
 export type PieceModelKey =
   | 'chest' | 'bed' | 'garden_plot' | 'workbench' | 'drying_rack'
-  | 'electronics_bench' | 'radio' | 'campfire';
+  | 'electronics_bench' | 'radio' | 'campfire' | 'tent'
+  // The cooking fire's iron rig: three parts set over a campfire (pieces.ts).
+  | 'cook_tripod' | 'cook_pot' | 'cook_grate';
 
 interface ModelDef {
   file: string;
@@ -35,7 +37,14 @@ const DEFS: Record<PieceModelKey, ModelDef> = {
   electronics_bench: { file: 'lc-electronics-bench.glb', scale: 1 },
   radio: { file: 'lc-radio.glb', scale: 1 },
   campfire: { file: 'lc-campfire.glb', scale: 1.25 },
+  tent: { file: 'lc-tent.glb', scale: 1 },
+  cook_tripod: { file: 'lc-cook-tripod.glb', scale: 1 },
+  cook_pot: { file: 'lc-cook-pot.glb', scale: 1 },
+  cook_grate: { file: 'lc-cook-grate.glb', scale: 1 },
 };
+
+/** The cooking fire's rig parts. */
+export const COOK_RIG_KEYS: PieceModelKey[] = ['cook_tripod', 'cook_pot', 'cook_grate'];
 
 /** Top of the soil in the garden plot model, where crops stand. */
 export const PLOT_SOIL_Y = 0.3;

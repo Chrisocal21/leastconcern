@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { ActionBus } from '../core/actions';
-import { isNight } from '../core/GameState';
+import { FIRE_TYPES, isNight } from '../core/GameState';
 import type { System } from '../core/loop';
 import type { Input } from '../core/input';
 import type { Terrain } from '../world/terrain';
@@ -151,7 +151,7 @@ export class InteractionSystem implements System {
     const [px, , pz] = this.bus.state.player.pos;
     this.canSleep =
       isNight(this.bus.state) &&
-      this.structures.nearestDistance(px, pz, ['campfire', 'bed']) < SLEEP_FIRE_RADIUS;
+      this.structures.nearestDistance(px, pz, [...FIRE_TYPES, 'bed', 'tent']) < SLEEP_FIRE_RADIUS;
 
     // Consume both every tick so neither stays queued while the other fires.
     const clickPressed = this.input.consumeClick();
@@ -382,25 +382,32 @@ export class InteractionSystem implements System {
       }
       const structureId = this.structures.structureIdByColliderHandle(hit.collider.handle);
       if (structureId) {
-        switch (this.structures.typeOf(structureId)) {
+        const type = this.structures.typeOf(structureId);
+        switch (type) {
           case 'campfire':
+          case 'cookfire': {
+            const s = this.bus.state;
+            // Water boils in a fired clay pot (a hide skin would burn). The
+            // cooking fire has its own iron pot, so it needs none.
+            const pot = type === 'cookfire' || hasItem(s, 'clay_pot');
             return {
               kind: 'campfire',
               id: structureId,
-              // Water boils in a fired clay pot (a hide skin would burn).
-              canBoil: hasItem(this.bus.state, 'container_water') && hasItem(this.bus.state, 'clay_pot'),
-              needsPot: hasItem(this.bus.state, 'container_water') && !hasItem(this.bus.state, 'clay_pot'),
-              canCook: hasItem(this.bus.state, 'meat_raw') || hasItem(this.bus.state, 'fish_raw'),
-              canFire: hasItem(this.bus.state, 'clay_pot_raw'),
+              canBoil: hasItem(s, 'container_water') && pot,
+              needsPot: hasItem(s, 'container_water') && !pot,
+              canCook: hasItem(s, 'meat_raw') || hasItem(s, 'fish_raw'),
+              canFire: hasItem(s, 'clay_pot_raw'),
               canStew:
-                hasItem(this.bus.state, 'clay_pot') && hasItem(this.bus.state, 'meat_cooked') &&
-                countItem(this.bus.state, 'berries') >= 2 && hasItem(this.bus.state, 'container_boiled'),
+                pot && hasItem(s, 'meat_cooked') &&
+                countItem(s, 'berries') >= 2 && hasItem(s, 'container_boiled'),
             };
+          }
           case 'wall_door':
             return { kind: 'door', id: structureId, open: !!this.bus.state.world.doorOpen[structureId] };
           case 'chest':
             return { kind: 'chest', id: structureId };
           case 'bed':
+          case 'tent':
             return { kind: 'bed', id: structureId };
           case 'garden_plot': {
             const s = this.bus.state;

@@ -585,6 +585,7 @@ export class Hud {
     if (placement?.kind === 'menu') return '';
     if (placement?.kind === 'ghost') {
       if (placement.buildType === 'campfire') return STRINGS.prompts.place;
+      if (placement.buildType === 'cookfire') return `${STRINGS.stations.cookfire} · ${STRINGS.prompts.place}`;
       if (!BUILD_DEFS.some((d) => d.type === placement.buildType)) {
         // A workspace kit from the hotbar.
         const kit = placement.buildType as keyof typeof STRINGS.stations;

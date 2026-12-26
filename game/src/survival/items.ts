@@ -18,12 +18,14 @@ export type ItemId =
   | 'hammer_stone' | 'fishing_rod' | 'axe_iron' | 'pickaxe_iron' | 'knife_iron' | 'machete'
   | 'repair_kit' | 'raft' | 'paddle' | 'sail'
   | 'garden_plot_kit' | 'workbench_kit' | 'drying_rack_kit' | 'forge_kit' | 'fish_trap_kit'
-  | 'barricade_kit' | 'electronics_bench_kit' | 'radio_kit';
+  | 'barricade_kit' | 'electronics_bench_kit' | 'radio_kit'
+  // Workbench kits (Dec 25, 2026)
+  | 'tent_kit' | 'cookfire_kit';
 
 /** Placed things a kit item turns into (campfire plus the workspaces). */
 export type KitPlaceable =
   | 'campfire' | 'garden_plot' | 'workbench' | 'drying_rack' | 'forge' | 'fish_trap'
-  | 'barricade' | 'electronics_bench' | 'radio';
+  | 'barricade' | 'electronics_bench' | 'radio' | 'tent' | 'cookfire';
 
 export interface ItemDef {
   id: ItemId;
@@ -147,6 +149,8 @@ export const ITEM_DEFS: Record<ItemId, ItemDef> = {
   barricade_kit: { id: 'barricade_kit', stack: 6, placeable: 'barricade' },
   electronics_bench_kit: { id: 'electronics_bench_kit', stack: 1, placeable: 'electronics_bench' },
   radio_kit: { id: 'radio_kit', stack: 1, placeable: 'radio' },
+  tent_kit: { id: 'tent_kit', stack: 1, placeable: 'tent' },
+  cookfire_kit: { id: 'cookfire_kit', stack: 1, placeable: 'cookfire' },
 };
 
 /** The kit that builds each placeable (refunded when a workspace is pulled down). */
@@ -160,6 +164,8 @@ export const KIT_FOR: Record<KitPlaceable, ItemId> = {
   barricade: 'barricade_kit',
   electronics_bench: 'electronics_bench_kit',
   radio: 'radio_kit',
+  tent: 'tent_kit',
+  cookfire: 'cookfire_kit',
 };
 
 export const AXES: ItemId[] = ['axe_stone', 'axe_iron'];
