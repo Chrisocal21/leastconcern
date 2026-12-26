@@ -99,6 +99,8 @@ export class Hud {
   private lastPromptText = '';
   private frames = 0;
   private fpsTimer = 0;
+  /** Always-on fps next to the day and level, for play-testers. */
+  private fpsText!: HTMLElement;
   private toastTimer = 0;
   private backend: string;
 
@@ -178,6 +180,7 @@ export class Hud {
         <div id="v-info">
           <span id="nav-info"><span id="nav-icon"></span><span id="nav-text"></span></span>
           <span id="v-level"><span class="v-level-text">${STRINGS.hud.level} <b id="level-num">1</b></span><span id="xp-mini"><span id="xp-mini-fill"></span></span></span>
+          <span id="v-fps" class="v-level-text">— fps</span>
         </div>
       </div>
       <div id="equip" class="hidden"><span class="eq-icon"></span><div class="eq-text"><span class="eq-name"></span><span class="eq-sub"></span></div></div>
@@ -266,6 +269,7 @@ export class Hud {
     this.devStats = hud.querySelector('#dev-stats')!;
     this.navText = hud.querySelector('#nav-text')!;
     this.navIcon = hud.querySelector('#nav-icon')!;
+    this.fpsText = hud.querySelector('#v-fps')!;
     this.itemName = hud.querySelector('#item-name')!;
     this.equipEl = hud.querySelector('#equip')!;
     this.equipIcon = hud.querySelector('.eq-icon')!;
@@ -508,16 +512,19 @@ export class Hud {
   ): void {
     this.frames++;
     this.fpsTimer += renderDt;
-    if (this.devVisible && this.fpsTimer >= 0.5) {
+    if (this.fpsTimer >= 0.5) {
       const fps = Math.round(this.frames / this.fpsTimer);
       const ms = ((this.fpsTimer / this.frames) * 1000).toFixed(1);
       this.frames = 0;
       this.fpsTimer = 0;
-      let line = `${fps} fps · ${ms}ms · ${this.backend}`;
-      if (this.perf) {
-        line += ` · ${this.perf.calls} calls · ${Math.round(this.perf.triangles / 1000)}k tris`;
+      this.fpsText.textContent = `${fps} fps`;
+      if (this.devVisible) {
+        let line = `${fps} fps · ${ms}ms · ${this.backend}`;
+        if (this.perf) {
+          line += ` · ${this.perf.calls} calls · ${Math.round(this.perf.triangles / 1000)}k tris`;
+        }
+        this.devStats.textContent = line;
       }
-      this.devStats.textContent = line;
     }
     const night = isNight(state);
     this.damageVignette.classList.toggle('low', state.survival.health < 20);
