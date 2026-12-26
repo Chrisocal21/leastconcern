@@ -59,7 +59,7 @@ export const RECIPES: Recipe[] = [
   r('container', [n('hide', 2), n('fiber', 2)], 'container_empty', 1, 'survival'),
   r('club_wood', [n('log'), n('fiber', 2)], 'club_wood', 1, 'survival'),
   r('bow_wood', [n('stick', 2), n('rope', 2)], 'bow_wood', 1, 'survival'),
-  r('arrows', [n('stick'), n('stone'), n('fiber')], 'arrow', 3, 'survival'),
+  r('arrows', [n('stick'), n('stone'), n('fiber')], 'arrow', 10, 'survival'), // a bundle of 10 per craft (Chris, Dec 26; was 3)
   r('hide_vest', [n('hide', 4), n('rope', 2), tool('bone_needle')], 'hide_vest', 1, 'survival'),
   r('hide_helmet', [n('hide', 2), n('rope'), tool('bone_needle')], 'hide_helmet', 1, 'survival'),
   r('knife_stone', [n('stick'), n('sharp_stone'), n('fiber')], 'knife_stone', 1, 'survival'),

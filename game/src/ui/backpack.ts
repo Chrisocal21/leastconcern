@@ -22,7 +22,7 @@ import type { ActionBus } from '../core/actions';
 import type { Input } from '../core/input';
 import type { Terrain } from '../world/terrain';
 import type { PlayerController } from '../player/controller';
-import type { ItemId } from '../survival/items';
+import { ITEM_DEFS, isEquippable, type ItemId } from '../survival/items';
 import { craftBlocker, matchRecipe, type Recipe } from '../survival/crafting';
 import { buildItemUnit, pilePlacement, pileShown } from './itemMeshes';
 import { buildBlanket, buildCog } from './propModels';
@@ -68,50 +68,52 @@ const SURFACE_STEP = 0.1;
 const OPEN_FOV = 58;
 
 /**
- * Every item type owns a PERMANENT spot on the cloth (muscle memory — the
- * axe is always right, the logs always top-left), spaced ≥0.5m so piles
- * never overlap. Grouped: materials top, storage left, tools/weapons right
- * and inner, food & water bottom. The center stays free for crafting.
+ * The cloth is an invisible grid (Chris, Dec 26: "dedicated areas"). Every
+ * kind of thing has its own part of the cloth, each pile gets a whole cell to
+ * itself, and the middle stays free for crafting, exactly as before:
+ *
+ *   far side       materials along the top, and either side of the circle
+ *   left           tools and weapons
+ *   middle         crafting circle, cog in front of it
+ *   right          kits to place (campfire, workbench...)
+ *   player's side  food, drink and medicine
+ *
+ * A pile keeps its cell for as long as it is carried.
  */
-const ITEM_ANCHORS: Partial<Record<ItemId, [number, number]>> = {
-  // materials — top row
-  log: [-1.0, -0.72],
-  stick: [-0.5, -0.72],
-  stone: [0, -0.72],
-  fiber: [0.5, -0.72],
-  rope: [1.0, -0.72],
-  // storage/misc — left column
-  hide: [-1.05, -0.25],
-  campfire_kit: [-1.05, 0.25],
-  // tools & weapons — inner ring + right column
-  axe_stone: [-0.55, -0.3],
-  club_wood: [0.55, -0.3],
-  pickaxe_stone: [-0.3, -0.05],
-  spear_wood: [0.3, -0.05],
-  clay: [-0.8, -0.5],
-  resin: [0.8, -0.5],
-  bone: [-0.8, 0],
-  clay_pot_raw: [0.8, 0],
-  clay_pot: [-0.8, 0.5],
-  stew: [0.8, 0.5],
-  fish_hook: [0, -0.42],
-  sharp_stone: [-0.3, -0.45],
-  bone_needle: [1.0, 0.72],
-  bow_wood: [-0.55, 0.3],
-  arrow: [0.55, 0.3],
-  container_empty: [1.05, -0.25],
-  container_water: [1.05, 0.25],
-  // food & drink — bottom row
-  container_boiled: [-1.0, 0.72],
-  berries: [-0.5, 0.72],
-  meat_raw: [0, 0.72],
-  meat_cooked: [0.5, 0.72],
+const COLS = [-1.02, -0.68, -0.34, 0, 0.34, 0.68, 1.02];
+const ROWS = [-0.72, -0.36, 0, 0.36, 0.72];
+const CELL_W = 0.34;
+const CELL_H = 0.36;
+/** The widest a pile may spread in its cell, and the smallest it is shown (m). */
+const PILE_MAX = 0.27;
+const PILE_MIN = 0.11;
+/** How far a pile rises under the cursor (m). */
+const HOVER_LIFT = 0.014;
+type Zone = 'materials' | 'tools' | 'kits' | 'food';
+const at = (c: number, r: number): [number, number] => [COLS[c], ROWS[r]];
+const ZONE_CELLS: Record<Zone, Array<[number, number]>> = {
+  materials: [at(0, 0), at(1, 0), at(2, 0), at(3, 0), at(4, 0), at(5, 0), at(6, 0), at(0, 1), at(1, 1), at(5, 1), at(6, 1)],
+  tools: [at(0, 2), at(1, 2), at(0, 3), at(1, 3)],
+  kits: [at(6, 2), at(5, 2), at(6, 3), at(5, 3)],
+  food: [at(0, 4), at(1, 4), at(2, 4), at(4, 4), at(5, 4), at(6, 4)],
 };
+/** When its own part is full, a pile borrows a cell from these, in order. */
+const BORROW: Zone[] = ['materials', 'kits', 'tools', 'food'];
+const RAW_FOOD = new Set<ItemId>([
+  'meat_raw', 'fish_raw', 'potato', 'carrot', 'container_empty', 'container_water', 'clay_pot',
+]);
+/** Which part of the cloth an item belongs in. */
+function zoneOf(itemId: ItemId): Zone {
+  const def = ITEM_DEFS[itemId];
+  if (def.placeable || itemId === 'raft' || itemId === 'sail') return 'kits';
+  if (isEquippable(itemId) || def.armor || itemId === 'arrow' || itemId === 'arrow_sport') return 'tools';
+  if (def.consumable || RAW_FOOD.has(itemId)) return 'food';
+  return 'materials';
+}
 
 /**
- * Candidate spots for item types without a fixed anchor: a grid over the
- * cloth, skipping the crafting circle. Each new item takes the first spot
- * clear of every pile already on the cloth, and keeps it while carried.
+ * Overflow spots, used only once every cell is taken: a finer grid over the
+ * cloth, skipping the crafting circle. Each takes the clearest one left.
  */
 const FREE_SPOTS: Array<[number, number]> = [];
 for (let z = -0.8; z <= 0.81; z += 0.2) {
@@ -187,7 +189,12 @@ export class BackpackView {
   private surfaceCols = 0;
   private surfaceRows = 0;
   private stacks = new Map<ItemId, THREE.Group>();
-  private freeAnchors = new Map<ItemId, [number, number]>();
+  /** The cell each carried item's pile sits in. */
+  private cells = new Map<ItemId, [number, number]>();
+  /** Soft tile under whatever the cursor is on. */
+  private hoverTile: THREE.Mesh;
+  /** Crafted things still flying to their pile: not shown on the pile until they land. */
+  private incoming = new Map<ItemId, number>();
   /** Says why a recognised mix cannot be made here (level or workspace). */
   private needEl: HTMLElement;
   private centerUnits: Array<{ itemId: ItemId; mesh: THREE.Group }> = [];
@@ -222,6 +229,8 @@ export class BackpackView {
     this.gear = this.buildGear();
     this.gear.visible = false;
     this.root.add(this.gear);
+    this.hoverTile = this.buildHoverTile();
+    this.root.add(this.hoverTile);
 
     const light = new THREE.PointLight(0xffdcae, 8, 5);
     light.position.set(0, 1.1, 0.3);
@@ -306,6 +315,7 @@ export class BackpackView {
     this.itemsGroup.clear();
     this.disposeAndClear(this.centerGroup);
     this.centerUnits = [];
+    this.incoming.clear();
     this.disposeAndClear(this.ghostGroup);
     this.tooltip.style.display = 'none';
     this.needEl.style.display = 'none';
@@ -379,11 +389,85 @@ export class BackpackView {
     return null;
   }
 
+  /**
+   * The thing under the cursor rises a little and grows, a soft light tile
+   * shows under it, and the cursor turns to a hand (Chris, Dec 26: know you
+   * have the right item before you click).
+   */
   private setHovered(obj: THREE.Group | null): void {
     if (this.hovered === obj) return;
-    if (this.hovered) this.hovered.scale.setScalar(1);
+    const prev = this.hovered;
+    if (prev) {
+      prev.scale.setScalar((prev.userData.baseScale as number | undefined) ?? 1);
+      if (prev.userData.lifted) {
+        prev.position.y -= HOVER_LIFT;
+        prev.userData.lifted = false;
+      }
+    }
     this.hovered = obj;
-    if (obj) obj.scale.setScalar(1.09);
+    this.hoverTile.visible = false;
+    document.body.style.cursor = obj ? 'pointer' : '';
+    if (!obj) return;
+    obj.scale.setScalar(((obj.userData.baseScale as number | undefined) ?? 1) * 1.08);
+    const data = obj.userData.pick as Pick;
+    if (data.type === 'stack') {
+      obj.position.y += HOVER_LIFT;
+      obj.userData.lifted = true;
+      this.placeTile(obj.position.x, obj.position.z, CELL_W - 0.03, CELL_H - 0.03);
+    } else if (data.type === 'center') {
+      const r = (obj.userData.foot as { r: number } | undefined)?.r ?? 0.06;
+      this.placeTile(obj.position.x, obj.position.z, r * 2 + 0.05, r * 2 + 0.05);
+    } else {
+      this.placeTile(obj.position.x, obj.position.z, GEAR_HALF * 2 + 0.06, GEAR_HALF * 2 + 0.06);
+    }
+  }
+
+  /** Lay the hover tile flat on the fabric at a spot, just over its highest crease. */
+  private placeTile(x: number, z: number, w: number, h: number): void {
+    let y = this.surfaceAt(x, z);
+    for (const fx of [-0.5, 0, 0.5]) {
+      for (const fz of [-0.5, 0, 0.5]) y = Math.max(y, this.surfaceAt(x + fx * w, z + fz * h));
+    }
+    this.hoverTile.position.set(x, y + 0.002, z);
+    this.hoverTile.scale.set(w, 1, h); // the tile lies flat: its depth is z
+    this.hoverTile.visible = true;
+  }
+
+  /** A rounded light square with soft edges, drawn once. */
+  private buildHoverTile(): THREE.Mesh {
+    const S = 128;
+    const canvas = document.createElement('canvas');
+    canvas.width = S;
+    canvas.height = S;
+    const g = canvas.getContext('2d')!;
+    const r = 26;
+    const path = (inset: number) => {
+      const a = inset;
+      const b = S - inset;
+      g.beginPath();
+      g.moveTo(a + r, a);
+      g.arcTo(b, a, b, b, r);
+      g.arcTo(b, b, a, b, r);
+      g.arcTo(a, b, a, a, r);
+      g.arcTo(a, a, b, a, r);
+      g.closePath();
+    };
+    g.fillStyle = 'rgba(255, 244, 214, 0.3)';
+    path(6);
+    g.fill();
+    g.lineWidth = 5;
+    g.strokeStyle = 'rgba(255, 250, 235, 0.85)';
+    path(6);
+    g.stroke();
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const geo = new THREE.PlaneGeometry(1, 1);
+    geo.rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false,
+    }));
+    mesh.visible = false;
+    return mesh;
   }
 
   private updateTooltip(pick: { obj: THREE.Group } | null): void {
@@ -458,7 +542,12 @@ export class BackpackView {
     this.rebuildStacks();
     this.refreshCraftState();
 
-    const result = buildItemUnit(recipe.result.itemId);
+    // The result pops up in the circle, then flies to its own cell and joins
+    // the pile there, so you see where it went and the middle is clear again.
+    const made = recipe.result.itemId;
+    this.incoming.set(made, (this.incoming.get(made) ?? 0) + recipe.result.count);
+    this.rebuildStacks();
+    const result = buildItemUnit(made);
     result.position.set(0, 0.05, 0);
     result.scale.setScalar(0.01);
     this.centerGroup.add(result);
@@ -467,12 +556,18 @@ export class BackpackView {
       apply: (k) => result.scale.setScalar(0.01 + 1.14 * k - 0.15 * k * k),
     });
     this.tweens.push({
-      t: 0, dur: 1.1,
+      t: 0, dur: 0.6,
       apply: () => {},
       onDone: () => {
-        disposeObject3D(result);
-        this.centerGroup.remove(result);
-        this.rebuildStacks();
+        const [cx, cz] = this.anchorFor(made);
+        this.tweenPos(result, new THREE.Vector3(cx, this.restY(cx, cz, 0.08) + 0.03, cz), 0.4, () => {
+          disposeObject3D(result);
+          this.centerGroup.remove(result);
+          const left = (this.incoming.get(made) ?? 0) - recipe.result.count;
+          if (left > 0) this.incoming.set(made, left);
+          else this.incoming.delete(made);
+          if (this.isOpen) this.rebuildStacks();
+        });
       },
     });
   }
@@ -484,6 +579,7 @@ export class BackpackView {
     let count = 0;
     for (const slot of this.bus.state.inventory) if (slot.itemId === itemId) count += slot.count;
     for (const u of this.centerUnits) if (u.itemId === itemId) count--;
+    count -= this.incoming.get(itemId) ?? 0;
     return count;
   }
 
@@ -507,7 +603,6 @@ export class BackpackView {
       const [ax, az] = this.anchorFor(itemId);
       const group = new THREE.Group();
       group.userData.pick = { type: 'stack', itemId } satisfies Pick;
-      group.position.set(ax, this.restY(ax, az, 0.08), az);
       for (let i = 0; i < pileShown(itemId, count, MAX_VISIBLE_UNITS); i++) {
         const unit = buildItemUnit(itemId);
         const p = pilePlacement(itemId, i);
@@ -515,6 +610,14 @@ export class BackpackView {
         unit.rotation.y = p.rotY;
         group.add(unit);
       }
+      // Every pile fits its own cell: big ones shrink to stay out of the next
+      // cell, tiny ones (a rope coil, a hook) grow a little so they can be seen.
+      const box = new THREE.Box3().setFromObject(group);
+      const wide = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
+      const fit = wide > PILE_MAX ? PILE_MAX / wide : wide > 0 && wide < PILE_MIN ? Math.min(1.6, PILE_MIN / wide) : 1;
+      group.scale.setScalar(fit);
+      group.userData.baseScale = fit;
+      group.position.set(ax, this.restY(ax, az, 0.08), az);
       this.itemsGroup.add(group);
       this.stacks.set(itemId, group);
     }
@@ -801,20 +904,24 @@ export class BackpackView {
     });
   }
 
-  /** Permanent per-item spot; items without one take the first clear spot on the cloth. */
+  /** The cell an item's pile sits in: kept while carried, else the first free cell in its own part of the cloth. */
   private anchorFor(itemId: ItemId): [number, number] {
-    const fixed = ITEM_ANCHORS[itemId];
-    if (fixed) return fixed;
-    const kept = this.freeAnchors.get(itemId);
+    const kept = this.cells.get(itemId);
     if (kept) return kept;
     const carried = new Set(this.bus.state.inventory.map((s) => s.itemId));
-    // Spots freed by items no longer carried can be reused.
-    for (const id of [...this.freeAnchors.keys()]) if (!carried.has(id)) this.freeAnchors.delete(id);
-    const taken: Array<[number, number]> = [...this.freeAnchors.values()];
-    for (const id of carried) {
-      const a = ITEM_ANCHORS[id];
-      if (a) taken.push(a);
+    // Cells freed by items no longer carried can be reused.
+    for (const id of [...this.cells.keys()]) if (!carried.has(id) && !this.incoming.has(id)) this.cells.delete(id);
+    const taken = [...this.cells.values()];
+    const free = (p: [number, number]) => !taken.some((t) => t[0] === p[0] && t[1] === p[1]);
+    const own = zoneOf(itemId);
+    for (const zone of [own, ...BORROW.filter((z) => z !== own)]) {
+      const cell = ZONE_CELLS[zone].find(free);
+      if (cell) {
+        this.cells.set(itemId, cell);
+        return cell;
+      }
     }
+    // Every cell taken (a very full backpack): the clearest spot left.
     const clearance = (p: [number, number]) =>
       taken.reduce((m, t) => Math.min(m, Math.hypot(p[0] - t[0], p[1] - t[1])), Infinity);
     let best = FREE_SPOTS[0];
@@ -824,7 +931,7 @@ export class BackpackView {
       if (gap >= PILE_GAP) { best = p; break; }
       if (gap > bestGap) { best = p; bestGap = gap; }
     }
-    this.freeAnchors.set(itemId, best);
+    this.cells.set(itemId, best);
     return best;
   }
 

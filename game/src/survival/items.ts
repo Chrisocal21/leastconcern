@@ -84,7 +84,7 @@ export const ITEM_DEFS: Record<ItemId, ItemDef> = {
   hide: { id: 'hide', stack: 20 },
   club_wood: { id: 'club_wood', stack: 1 },
   bow_wood: { id: 'bow_wood', stack: 1 },
-  arrow: { id: 'arrow', stack: 30 },
+  arrow: { id: 'arrow', stack: 60 }, // room for six bundles of 10 (was 30)
   bow_recurve: { id: 'bow_recurve', stack: 1 },
   arrow_sport: { id: 'arrow_sport', stack: 30 },
   carrot: { id: 'carrot', stack: 20, consumable: { hunger: 12, thirst: 3 } },
