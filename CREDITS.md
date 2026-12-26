@@ -34,6 +34,14 @@ Note: since the tool rebuild, the first four models (Kenney axe, Quaternius knif
 
 Every part added later gets a line here.
 
+
+## Sounds
+
+| Part | Author | Link | License |
+|---|---|---|---|
+| Daytime nature loop, birds and wind (`game/public/assets/audio/amb_day_cicadas.ogg`, from "Birds and Wind - Ambient") | Spring Spring | https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth | CC0 |
+| Night crickets loop (`game/public/assets/audio/amb_night.mp3`, from "Crickets Ambient Noise - loopable") | Wolfgang_ | https://opengameart.org/content/crickets-ambient-noise-loopable | CC0 |
+
 ## Ground textures
 
 Sand, grass, forest dirt and rock ground textures (1K diffuse maps, unmodified) from Poly Haven (polyhaven.com), license CC0. Files are in `game/public/assets/textures/ground/` with a `LICENSE.txt`.

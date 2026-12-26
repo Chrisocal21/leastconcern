@@ -49,6 +49,19 @@ const FILE_ONLY_LOOPS = new Set<SoundId>(['amb_waves', 'amb_day_cicadas', 'amb_n
  * time, and the game should be calm to listen to. A file in
  * public/assets/audio/ (step_grass.ogg and so on) turns each one back on.
  */
+/**
+ * Every hands-on action makes the same soft pickup click, the one used for
+ * picking up stones and sticks (Chris, Dec 26: "lets not make everything
+ * different"). Supply cases, chests, chopping, crafting, building, eating,
+ * the backpack and fishing all share it. Kept until Chris picks real sounds.
+ */
+const ONE_SOUND = new Set<SoundId>([
+  'chest_open', 'chest_close', 'chop_wood', 'hit_stone', 'craft_done', 'build_place',
+  'door_open', 'door_close', 'demolish', 'repair', 'eat', 'drink', 'bandage_use',
+  'fire_light', 'backpack_open', 'backpack_close', 'fish_cast', 'fish_plop', 'fish_splash',
+]);
+/** Recordings that come as .mp3 rather than .ogg (credited in CREDITS.md). */
+const MP3_FILES = new Set<SoundId>(['amb_night']);
 const FILE_ONLY_ONESHOTS = new Set<SoundId>([
   'step_grass', 'step_dirt', 'step_sand', 'step_rock', 'step_wood', 'step_water', 'bush_rustle',
 ]);
@@ -80,11 +93,19 @@ export class AudioSystem {
     this.master.gain.value = v;
   }
 
-  /** Silenced for now: the arm-swing whoosh would double up with the harvest click. */
-  private static readonly PAUSED = new Set<SoundId>(['swing']);
+  /**
+   * Silenced for now: the arm-swing whoosh would double up with the harvest
+   * click, and the level-up, morning and tree-fall placeholders broke the
+   * calm (Chris, Dec 26).
+   */
+  private static readonly PAUSED = new Set<SoundId>(['swing', 'level_up', 'morning', 'sleep', 'tree_fall']);
 
   play(id: SoundId, volume = 1, rate = 1): void {
     if (AudioSystem.PAUSED.has(id)) return;
+    if (ONE_SOUND.has(id)) {
+      id = 'pickup';
+      volume = Math.min(volume, 0.7);
+    }
     const now = performance.now();
     if (now - (this.lastPlay.get(id) ?? -1e9) < REPLAY_GUARD_MS) return;
     this.lastPlay.set(id, now);
@@ -187,11 +208,15 @@ export class AudioSystem {
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     src.loop = true;
+    // An mp3 carries a few ms of silence at each end: loop only the sound, so there is no gap.
+    const [start, end] = audibleRange(buf);
+    src.loopStart = start;
+    src.loopEnd = end;
     const gain = this.ctx.createGain();
     gain.gain.setValueAtTime(0, this.ctx.currentTime);
     gain.gain.linearRampToValueAtTime(volume, this.ctx.currentTime + LOOP_FADE);
     src.connect(gain).connect(this.master);
-    src.start();
+    src.start(0, start);
     this.loops.set(id, { src, gain, id });
   }
 
@@ -240,7 +265,7 @@ export class AudioSystem {
     const found: AudioBuffer[] = [];
     for (const name of [id, `${id}_1`, `${id}_2`, `${id}_3`]) {
       try {
-        const res = await fetch(`${AUDIO_BASE}/${name}.ogg`);
+        const res = await fetch(`${AUDIO_BASE}/${name}.${MP3_FILES.has(id) ? 'mp3' : 'ogg'}`);
         if (!res.ok) continue;
         const type = res.headers.get('content-type') ?? '';
         if (type.includes('text/html')) continue; // SPA fallback page, not audio
@@ -503,4 +528,20 @@ export class AudioSystem {
       return (lp * 0.8 + (Math.random() * 2 - 1) * pop * 0.5) * vol * 0.3 * edge;
     });
   }
+}
+
+const audibleCache = new WeakMap<AudioBuffer, [number, number]>();
+/** Seconds from the first to the last sample that is not silence. */
+function audibleRange(buf: AudioBuffer): [number, number] {
+  const hit = audibleCache.get(buf);
+  if (hit) return hit;
+  const data = buf.getChannelData(0);
+  const quiet = 1e-3;
+  let a = 0;
+  let b = data.length - 1;
+  while (a < b && Math.abs(data[a]) < quiet) a++;
+  while (b > a && Math.abs(data[b]) < quiet) b--;
+  const range: [number, number] = b - a > buf.sampleRate ? [a / buf.sampleRate, (b + 1) / buf.sampleRate] : [0, buf.duration];
+  audibleCache.set(buf, range);
+  return range;
 }

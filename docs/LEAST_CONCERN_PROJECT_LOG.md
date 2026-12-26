@@ -525,3 +525,9 @@ Chris's rule for this file: keep the game exactly as it is, borrow only to make 
 - Chris could barely find animals. Limits raised: rabbits 10 to 14, deer 8 to 12, boar 6 to 9, chickens 6 to 9. Wolves stay at 3. Top-ups every 30 s instead of 45.
 - Speed (this machine, 125%): spread out as normal, no change. All 42 crowded into view at once: about 2 to 5 fps slower, which real play will not reach.
 - Next: Chris checks that it is quiet and that animals are easier to find.
+
+### Dec 26, 2026 — Resort visitor map
+
+M raises a folding guest brochure and pauses play while it is open. The map prints the current island's terrain, trails, lake fishing spot, summit lookout, old harbour, boat landing and arrival lobby. Press M again to stow it.
+- Later, Chris: supply cases were too loud and every action had its own sound. Now every hands-on action (cases, chests, chopping, mining, crafting, building, doors, eating, drinking, bandages, lighting fires, the backpack, fishing) makes the same soft pickup click. Level-up, morning and tree-fall sounds are off. Danger sounds (getting hurt, raiders, Hollows, the shield, wolf howl, an animal dying) stay for now.
+- Real nature loops, both CC0 from OpenGameArt and credited in CREDITS.md: birds and wind by day (Spring Spring), crickets at night (Wolfgang_). Kept soft. Waves stay silent until there is a recording. All of it is a stand-in until Chris looks into sound.
