@@ -195,6 +195,7 @@ async function main(): Promise<void> {
 
   // ---- Game shell: settings + title/intro/death screens ----
   const audio = new AudioSystem(settings.volume);
+  if (import.meta.env.DEV) Object.assign(window, { __audio: audio });
   let fovKick = 0; // sprint FOV offset, in degrees
   const tutorial = new Tutorial(bus);
   let walked = 0; // metres this session, for the tutorial key
@@ -245,18 +246,18 @@ async function main(): Promise<void> {
     viewmodel.swing();
     audio.play(isBow(state.player.equippedWeapon) ? 'bow_release' : 'swing', 0.6);
   };
-  animals.onKill = (kind) => {
+  animals.onKill = (kind, at) => {
     bus.dispatch({ type: 'RECORD_KILL', kind });
     hud.showToast(`${STRINGS.animals[kind]} — ${STRINGS.toasts.kill.toLowerCase()}`);
-    audio.play('animal_die', 0.7);
+    audio.playAt('animal_die', at, 0.7, 1, 8);
   };
-  hollows.onKill = () => {
+  hollows.onKill = (at) => {
     bus.dispatch({ type: 'RECORD_KILL', kind: 'hollow' });
-    audio.play('hollow_dissolve');
+    audio.playAt('hollow_dissolve', at, 1, 1, 8);
   };
-  raiders.onKill = () => {
+  raiders.onKill = (at) => {
     bus.dispatch({ type: 'RECORD_KILL', kind: 'raider' });
-    audio.play('animal_die', 0.7);
+    audio.playAt('animal_die', at, 0.7, 1, 8);
   };
   // Quest completion & level-up toasts: compare progress after every action.
   let storyCount = state.story.done.length;
@@ -466,6 +467,7 @@ async function main(): Promise<void> {
   let playedSeconds = 0;
   let autosaveTimer = 0;
   let wasNight = false;
+  const earDir = new THREE.Vector3();
   let stepTimer = 0;
   hud.onSaveSlot = (slot) => {
     const ok = saveToSlot(state, slot);
@@ -553,7 +555,18 @@ async function main(): Promise<void> {
       audio.setLoop('amb_night', inGame && night, 0.7);
       audio.setLoop('campfire_loop', inGame && nearFire && !torch.lit, 0.8);
       audio.setLoop('torch_loop', inGame && torch.lit, 0.6);
-      if (inGame && night && !wasNight) audio.play('wolf_howl', 0.5);
+      // Sound with direction (S1): the ears follow the camera every frame.
+      camera.getWorldDirection(earDir);
+      audio.setListener(camera.position.x, camera.position.y, camera.position.z, earDir.x, earDir.y, earDir.z);
+      if (inGame && night && !wasNight) {
+        // The nightfall howl comes from the nearest wolf, so you know which way the danger is.
+        // No wolf out yet: from a random far direction, like a pack across the island.
+        const p = state.player.pos;
+        const wolf = animals.nearest('wolf', p[0], p[2]);
+        const a = Math.random() * Math.PI * 2;
+        const from = wolf ?? { x: p[0] + Math.sin(a) * 60, y: p[1] + 8, z: p[2] + Math.cos(a) * 60 };
+        audio.playAt('wolf_howl', from, 0.9, 1, 25); // a wolf at 60 m sounds a bit quieter than the old flat 0.5, a close one louder
+      }
       wasNight = night;
       const moving =
         input.pointerLocked &&

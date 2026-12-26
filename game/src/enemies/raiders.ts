@@ -199,8 +199,8 @@ export class RaiderSystem implements System {
   onPlayerHit: (() => void) | null = null;
   /** Fired at nightfall of a raid night. */
   onRaidStart: (() => void) | null = null;
-  /** Fired when the player brings one down. */
-  onKill: (() => void) | null = null;
+  /** Fired when the player brings one down. at: where it fell, for the sound. */
+  onKill: ((at: THREE.Vector3) => void) | null = null;
   /** Shield check: given the attacker's position, is this hit blocked? Set by main. */
   playerBlock: ((x: number, z: number) => boolean) | null = null;
   onBlocked: (() => void) | null = null;
@@ -371,7 +371,7 @@ export class RaiderSystem implements System {
       r.speed = 0;
       r.swing = -1;
       r.healthBar.group.visible = false;
-      this.onKill?.();
+      this.onKill?.(r.pos);
       return;
     }
     // A short flinch and a step back, then it comes for whoever hurt it.

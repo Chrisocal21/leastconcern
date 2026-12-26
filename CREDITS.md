@@ -60,6 +60,7 @@ Trees are built in code (`game/src/world/trees.ts`) from these CC0 pictures. Fil
 | Part | Author | Link | License |
 |---|---|---|---|
 | Speed inspector, development only (`game/src/dev/inspector.ts` loads `three/addons/inspector/Inspector.js`) | three.js authors, r186 | https://github.com/mrdoob/three.js | MIT. See `game/licenses/three-LICENSE.txt`. Not in the player build. |
+| Sound with direction: the idea of a 3D panner plus a filter that dulls far sounds (`playAt` in `game/src/core/audio.ts`), from Ocean Drive `src/audio/spatial.js` at commit `bc9b260`. Rewritten for our code; their reverb part not used. | Prasenjit (StarKnightt) | https://github.com/StarKnightt/ocean-drive | MIT. See `game/licenses/ocean-drive-LICENSE.txt`. |
 
 ## Notice about development assets
 

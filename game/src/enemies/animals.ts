@@ -277,7 +277,8 @@ function buildAnimalRig(kind: AnimalKind): Rig {
 export class AnimalSystem implements System {
   readonly group = new THREE.Group();
   onPlayerHit: (() => void) | null = null;
-  onKill: ((kind: AnimalKind) => void) | null = null;
+  /** at: where it died, so the sound can come from there. */
+  onKill: ((kind: AnimalKind, at: THREE.Vector3) => void) | null = null;
   /** Mobile firelight (the player's lit torch), or null. Set by main. */
   litTorch: { x: number; z: number } | null = null;
   /** Shield check: given the attacker's position, is this hit blocked? Set by main. */
@@ -285,6 +286,18 @@ export class AnimalSystem implements System {
   onBlocked: (() => void) | null = null;
 
   private animals = new Map<string, Animal>();
+
+  /** Position of the closest living animal of this kind, or null if none is out. */
+  nearest(kind: AnimalKind, x: number, z: number): THREE.Vector3 | null {
+    let best: THREE.Vector3 | null = null;
+    let bestD = Infinity;
+    for (const a of this.animals.values()) {
+      if (a.kind !== kind || a.state === 'dead') continue;
+      const d = (a.pos.x - x) ** 2 + (a.pos.z - z) ** 2;
+      if (d < bestD) { bestD = d; best = a.pos; }
+    }
+    return best;
+  }
   private nextId = 0;
   private rand: () => number;
   private respawnTimer = 0;
@@ -571,7 +584,7 @@ export class AnimalSystem implements System {
       const count = drop.itemId === 'hide' && skinning ? drop.count * 2 : drop.count;
       this.bus.dispatch({ type: 'ADD_ITEM', itemId: drop.itemId, count });
     }
-    this.onKill?.(animal.kind);
+    this.onKill?.(animal.kind, animal.pos);
   }
 
   // ---------- AI ----------

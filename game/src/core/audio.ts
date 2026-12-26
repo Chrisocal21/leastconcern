@@ -5,7 +5,7 @@
  * the game is never silent. Variants (`<id>_1.ogg`...) are picked randomly
  * when present. Master volume lives in Settings.
  *
- * One-shots: play(id). Loops: setLoop(id, on, volume) — idempotent per frame.
+ * One-shots: play(id). One-shots from a place: playAt(id, pos). Loops: setLoop(id, on, volume) — idempotent per frame.
  */
 
 export type SoundId =
@@ -79,6 +79,76 @@ export class AudioSystem {
     const gain = this.ctx.createGain();
     gain.gain.value = volume;
     src.connect(gain).connect(this.master);
+    src.start();
+  }
+
+  /**
+   * Where the ears are. Call once a frame with the camera's position and the
+   * way it faces, so playAt() sounds land on the correct side.
+   */
+  setListener(x: number, y: number, z: number, fx: number, fy: number, fz: number): void {
+    const l = this.ctx.listener;
+    if (l.positionX) {
+      const t = this.ctx.currentTime;
+      l.positionX.setValueAtTime(x, t);
+      l.positionY.setValueAtTime(y, t);
+      l.positionZ.setValueAtTime(z, t);
+      l.forwardX.setValueAtTime(fx, t);
+      l.forwardY.setValueAtTime(fy, t);
+      l.forwardZ.setValueAtTime(fz, t);
+      l.upX.setValueAtTime(0, t);
+      l.upY.setValueAtTime(1, t);
+      l.upZ.setValueAtTime(0, t);
+    } else {
+      // Older browsers (some Firefox builds) only have the method form.
+      l.setPosition(x, y, z);
+      l.setOrientation(fx, fy, fz, 0, 1, 0);
+    }
+    this.ear.x = x; this.ear.y = y; this.ear.z = z;
+  }
+
+  /** Last listener position, for the distance check and the air filter. */
+  private ear = { x: 0, y: 0, z: 0 };
+
+  /**
+   * A one-shot that comes FROM a place in the world: louder on the side it is
+   * on, quieter and duller the further away it is.
+   * Idea from Ocean Drive's src/audio/spatial.js (MIT, see game/licenses/ocean-drive-LICENSE.txt):
+   * the browser's own 3D panner, plus a low-pass filter that closes with distance
+   * ("air absorption": far sounds lose their high notes). Their reverb send is not used.
+   * ref: metres within which it plays at full volume (it halves at twice that).
+   */
+  playAt(id: SoundId, at: { x: number; y: number; z: number }, volume = 1, rate = 1, ref = 5): void {
+    if (AudioSystem.PAUSED.has(id)) return;
+    const d = Math.hypot(at.x - this.ear.x, at.y - this.ear.y, at.z - this.ear.z);
+    if (d > ref * 40) return; // under 1/40 volume: not worth the nodes
+    const now = performance.now();
+    if (now - (this.lastPlay.get(id) ?? -1e9) < REPLAY_GUARD_MS) return;
+    this.lastPlay.set(id, now);
+    const buf = this.bufferFor(id);
+    if (!buf) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = rate * (0.94 + Math.random() * 0.12);
+    const gain = this.ctx.createGain();
+    gain.gain.value = volume;
+    // Air absorption: fixed for the length of a short one-shot.
+    const cutoff = Math.min(20000, Math.max(150, 20000 / (1 + d / 25)));
+    const air = new BiquadFilterNode(this.ctx, { type: 'lowpass', frequency: cutoff, Q: 0.5 });
+    const panner = new PannerNode(this.ctx, {
+      panningModel: 'HRTF',
+      distanceModel: 'inverse',
+      refDistance: ref,
+      rolloffFactor: 1,
+      maxDistance: 10000,
+      positionX: at.x,
+      positionY: at.y,
+      positionZ: at.z,
+    });
+    src.connect(gain).connect(air).connect(panner).connect(this.master);
+    src.onended = () => {
+      src.disconnect(); gain.disconnect(); air.disconnect(); panner.disconnect();
+    };
     src.start();
   }
 

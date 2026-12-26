@@ -128,7 +128,7 @@ This is headroom, not a big fps jump.
 
 | ID | Part | Where | What it does for us | Watch out | Status |
 |---|---|---|---|---|---|
-| S1 | Sound with direction | Ocean Drive: `src/audio/spatial.js` | Places a sound in the world, and makes far sounds duller. Uses what browsers already have, so no library. | Needs a new `playAt(sound, position)` next to our `play()`. Menu and pickup sounds stay as they are. | FOUND |
+| S1 | Sound with direction | Ocean Drive: `src/audio/spatial.js` | Places a sound in the world, and makes far sounds duller. Uses what browsers already have, so no library. | Needs a new `playAt(sound, position)` next to our `play()`. Menu and pickup sounds stay as they are. Now in `game/src/core/audio.ts`. Used by animal and raider deaths, the Hollow fading, and the nightfall wolf howl. | BUILD OK |
 | S2 | Footsteps by ground type | Leonida: `src/systems/audio/footstepDriver.ts`. Ocean Drive: `src/audio/footsteps.js` | Sand, grass, rock and wood each sound different | Leonida asks its city what the ground is. We would ask our terrain. | FOUND |
 
 ### H: Hunting and animals
@@ -268,3 +268,4 @@ Rules:
 | Dec 25, 2026 | File started. 26 active parts and 6 on the later shelf. P1 builds with our real game. Nothing transplanted yet. |
 | Dec 25, 2026 | Checked by Claude Code against the live game. Added Chris's rule (keep the game, borrow only to improve). Sorted the parts into "obvious first" and "together later". Fixed three facts: the lake has fishing, the crouch key already exists, and rain already exists. |
 | Dec 25, 2026 | G1 speed inspector added, dev build only. Open the dev game with `?inspect`, press Escape, click the fps bar at the top right. Costs about 2 fps while on (43.5 off, 41.3 on, busy machine). Checked the player build: none of it is included. Waiting for Chris to see it. |
+| Dec 25, 2026 | S1 sound with direction added: `playAt` places a sound in the world. Four sounds use it: animal deaths, raider deaths, the Hollow fading, and the nightfall howl (from the nearest wolf, or far off if none is out). Test with ear meters: a howl 15 m right was 2.3 times louder in the right ear, 15 m left 2.4 times louder in the left; 60 m away was much quieter. No fps change with 20 sounds playing (busy machine, 25 to 38 fps between runs). All other sounds unchanged. Waiting for Chris to hear it. |

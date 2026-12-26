@@ -132,8 +132,8 @@ export class HollowSystem implements System {
   onPlayerHit: (() => void) | null = null;
   /** Fired once per night, when the first stalker takes position. */
   onFirstStalk: (() => void) | null = null;
-  /** Fired when the player fells one (not on dawn dissolves). */
-  onKill: (() => void) | null = null;
+  /** Fired when the player fells one (not on dawn dissolves). at: where it fell, for the sound. */
+  onKill: ((at: THREE.Vector3) => void) | null = null;
   /** Mobile firelight (the player's lit torch), or null. Set by main. */
   litTorch: { x: number; z: number } | null = null;
   /** Shield check: given the attacker's position, is this hit blocked? Set by main. */
@@ -268,7 +268,7 @@ export class HollowSystem implements System {
     h.flashTimer = 0.25;
     h.healthBar.ping(h.hp / HP);
     if (h.hp <= 0) {
-      this.onKill?.();
+      this.onKill?.(h.pos);
       this.startDissolve(h, false);
       return;
     }
