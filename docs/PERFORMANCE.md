@@ -136,3 +136,44 @@ Settings then: 30 detailed trees per kind within 40 m. Average fps stayed above 
 | Night | 108 | 26 | 294k |
 
 Result: all above 60 fps average. Accepted. Watch Forest and Night 1% lows (40 and 26); Night 100% was 52, so the 26 may be a one-off.
+
+## Laptop, Dec 26, 2026: fails, far below the limit
+
+Run by Chris on the laptop (integrated AMD Radeon, WebGPU, 1536x776, pixel ratio 1.25). Graphics on High (the default: shadows on, full resolution). First laptop test since Dec 22. Since then: new trees, grass, rocks, trails, rain, fishing and more.
+
+| Spot | Resolution | fps | ms | 1% low fps | Draw calls | Triangles |
+|---|---|---|---|---|---|---|
+| Beach | 100% | 16 | 60.9 | 12 | 546 | 1306259 |
+| Forest | 100% | 16 | 62 | 13 | 552 | 1398673 |
+| Peak | 100% | 24 | 41.5 | 13 | 292 | 750179 |
+| Base (where you stood) | 100% | 16 | 61 | 13 | 556 | 1333084 |
+| Night (same place) | 100% | 16 | 61 | 11 | 570 | 1364464 |
+| Beach | 125% | 14 | 69.6 | 11 | 545 | 1299450 |
+| Forest | 125% | 14 | 73.7 | 11 | 554 | 1408868 |
+| Peak | 125% | 21 | 48.6 | 14 | 294 | 760374 |
+| Base (where you stood) | 125% | 14 | 70.3 | 11 | 556 | 1331365 |
+| Night (same place) | 125% | 12 | 80.5 | 4 | 506 | 1273419 |
+
+**Verdict: fails.** The limit is 60 fps at 125%; the laptop does 12 to 21. Dec 22 it did about 100. Draw calls went from about 150 to 550, triangles from about 300k to 1.3M.
+
+### Why (measured on the dev PC, Dec 26)
+
+- 125% is only about 12% slower than 100% on the laptop, so the screen size is not the main cost.
+- On the dev PC, the time spent inside the draw step was 20.5 ms of processor time a frame, game rules only 3 ms. Half resolution changed nothing (44 fps both). Shadows off: 53 fps, draw step 13.5 ms.
+- Hiding all plants took the dev PC from 20 to 53 fps in one run, and 425 of 534 draw calls went with them. No single plant kind was the cause: rocks, bushes and trees were cut into 80 m tiles (120 m for trees), and every tile costs one draw call per material.
+
+### Fix 1: bigger plant tiles (Dec 26)
+
+Tiles of 240 m for rocks, bushes, junk and trees. Same look (screenshots under 1% different, which is grass sway). F9 on the dev PC, same session, back to back:
+
+| Spot | 80/120 m: 100% | 240 m: 100% | 80/120 m: 125% | 240 m: 125% |
+|---|---|---|---|---|
+| Beach | 43 | 54 | 40 | 42 |
+| Forest | 45 | 51 | 38 | 39 |
+| Peak | 62 | 60 | 46 | 46 |
+| Base | 41 | 55 | 40 | 43 |
+| Night | 41 | 54 | 37 | 42 |
+
+Draw calls 536 to 275 at the beach. Triangles went up a little (1.28M to 1.48M), because bigger tiles skip less of what is behind you. 1000 m tiles were tried too: 246 calls but 1.53M triangles and no better at 125%.
+
+Still to do: the laptop needs about 4 times more speed to pass. Next candidates: draw the sun's shadow less often, find the 1.6 to 2 ms "Object" system in the game rules, and fewer triangles for far trees. Chris runs F9 on the laptop again after each.

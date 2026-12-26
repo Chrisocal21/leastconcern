@@ -241,6 +241,7 @@ async function main(): Promise<void> {
     }
   };
   const menus = new Menus(settings, applySettings);
+  if (import.meta.env.DEV) Object.assign(window, { __perf: () => hud.perf, __renderer: renderer, __dayNight: dayNight, __applyGraphics: applyGraphics, __settings: settings });
   const benchmark = new Benchmark(
     terrain, vegetation, player, state,
     (mult) => renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2) * settings.pixelRatio * mult),
@@ -822,6 +823,7 @@ async function main(): Promise<void> {
   loop.paused = true;
   hud.setPaused(false);
   menus.showTitle(!isFresh);
+  if (import.meta.env.DEV) Object.assign(window, { __loop: loop });
   loop.start();
   loadingEl.classList.add('hidden');
   setTimeout(() => loadingEl.remove(), 600); // gone for good after the fade

@@ -63,13 +63,19 @@ function buildJunkGeometry(): THREE.BufferGeometry {
   plank.translate(0.1, 0.03, -0.35);
   return mergeGeometries([crate, lid, drum, rust, plank], false)!;
 }
-/** Plants are drawn in square tiles this big, so off-screen tiles can be skipped. */
-const TILE_SIZE = 80;
+/**
+ * Plants are drawn in square tiles this big, so off-screen tiles can be skipped.
+ * Dec 26: was 80 m (120 m for trees). Every tile is one draw call per material,
+ * and the processor's cost of ~540 draw calls was what held the laptop back;
+ * 240 m roughly halves them and keeps some off-screen skipping (bigger still drew
+ * too many hidden triangles). Measured in docs/PERFORMANCE.md.
+ */
+const TILE_SIZE = 240;
 /** The fog is solid at 420 m, so anything farther is invisible: do not draw it. */
 const DRAW_DISTANCE = 430;
 const ISLAND_SCATTER_RADIUS = 270;
-/** Trees are drawn in bigger tiles: fewer draw calls for the many tree shapes. */
-const TREE_TILE_SIZE = 120;
+/** Trees use the same tile size since Dec 26 (was bigger than the rest, 120 m). */
+const TREE_TILE_SIZE = 240;
 /** Trees closer than this show the detailed shape; farther ones show the simple one. */
 const NEAR_DISTANCE = 34;
 /** Most detailed trees shown at once, per shape (keeps the triangle count bounded). */

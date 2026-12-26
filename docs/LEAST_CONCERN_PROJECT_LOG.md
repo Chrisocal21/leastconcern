@@ -495,3 +495,11 @@ Chris's rule for this file: keep the game exactly as it is, borrow only to make 
 **Still open:** picking things up when full throws away the extra. Laptop F9 test not run since Dec 22.
 
 **Next:** Chris plays G1 to H2 before any of them count. Then Y1 Xbox controller (my pick), or another "together later" part.
+
+## Dec 26, 2026: Laptop speed test fails, first fix
+
+- Chris ran F9 on the laptop: 16 fps at 100%, 12 to 21 at 125%. The limit is 60 at 125%. On Dec 22 it was about 100. Full table in docs/PERFORMANCE.md.
+- Cause, measured on the dev PC: the processor spends most of each frame handing about 540 draw calls to the graphics chip. Rocks, bushes and trees were cut into small tiles, each its own draw call. Resolution barely matters.
+- Fix 1: plant tiles 240 m instead of 80 m (120 m for trees). Draw calls about halved (536 to 275). Dev PC fps at 100% up about 25% (43 to 54 at the beach), 125% the same or a little better. Same look.
+- Not enough for the laptop. Next: draw the sun's shadow less often, find a 2 ms game-rules cost, fewer far-tree triangles. Laptop F9 again after each step.
+- Dev only: the browser tests can now read draw calls, the renderer and the game loop (`__perf`, `__renderer`, `__loop`, `__interaction`, `__archery`, `__camera`). Not in the player build.
