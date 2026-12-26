@@ -45,6 +45,8 @@ export const AUTO = {
   patience: 2,
   /** Fast windows in a row before sharpening. */
   confidence: 4,
+  /** Each time shadows come back, the next return waits this many times longer, so they never blink on and off. */
+  shadowBackoff: 4,
   /** Fewer pixels must buy this much more fps, or pixels are not the trouble. */
   gain: 1.08,
   minScale: 0.6,
@@ -62,6 +64,8 @@ export interface AutoState {
   easedAt?: number;
   /** Learnt that fewer pixels do not help on this machine. */
   noPixels?: boolean;
+  /** Times Auto has turned shadows back on this session. */
+  shadowTries?: number;
 }
 
 export const AUTO_START: AutoState = { scale: 1, shadows: true, slow: 0, fast: 0 };
@@ -97,11 +101,14 @@ export function autoStep(state: AutoState, fps: number): AutoState {
     next.easedAt = fps;
   } else if (fps >= AUTO.fast) {
     next.slow = 0;
-    if (++next.fast < AUTO.confidence) return next;
+    const bringShadows = next.scale >= 1 - 1e-6 && !next.shadows;
+    const needed = AUTO.confidence * (bringShadows ? AUTO.shadowBackoff ** (next.shadowTries ?? 0) : 1);
+    if (++next.fast < needed) return next;
     next.fast = 0;
     if (next.scale < 1 - 1e-6) next.scale = Math.min(1, round2(next.scale / AUTO.step));
     else if (!next.shadows) {
       next.shadows = true;
+      next.shadowTries = (next.shadowTries ?? 0) + 1;
       next.scale = AUTO.minScale + 0.15; // come up gently: shadows cost more
     }
   } else {
