@@ -10,3 +10,4 @@
 | `models/quaternius/wooden-bow.glb` (wooden bow) | Quaternius, https://poly.pizza/m/QnpqjLSKFU | CC0 (see `models/quaternius/License.txt`) | 2026-12-22 |
 | `audio/amb_day_cicadas.ogg` (daytime birds and wind loop) | Spring Spring, "Birds and Wind - Ambient", https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth | CC0 | 2026-12-26 |
 | `audio/amb_night.mp3` (night crickets loop) | Wolfgang_, "Crickets Ambient Noise - loopable", https://opengameart.org/content/crickets-ambient-noise-loopable | CC0 | 2026-12-26 |
+| `audio/wave_crash.flac`, `wave_crash_1.flac` to `_3.flac` (waves crashing, four takes) | jasinski, "Beach Ocean Waves" (shared by qubodup), https://opengameart.org/content/beach-ocean-waves | CC0 | 2026-12-26 |

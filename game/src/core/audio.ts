@@ -12,7 +12,7 @@ import { synthStep, type StepGround } from './footstepSynth';
 
 export type SoundId =
   // ambience & fire
-  | 'amb_waves' | 'amb_day_cicadas' | 'amb_night' | 'amb_rain' | 'campfire_loop' | 'torch_loop' | 'fire_light'
+  | 'amb_waves' | 'wave_crash' | 'amb_day_cicadas' | 'amb_night' | 'amb_rain' | 'campfire_loop' | 'torch_loop' | 'fire_light'
   // player
   | 'step_grass' | 'step_dirt' | 'step_sand' | 'step_rock' | 'step_wood' | 'step_water'
   | 'hurt' | 'death' | 'eat' | 'drink' | 'sleep' | 'morning' | 'bandage_use'
@@ -60,10 +60,10 @@ const ONE_SOUND = new Set<SoundId>([
   'door_open', 'door_close', 'demolish', 'repair', 'eat', 'drink', 'bandage_use',
   'fire_light', 'backpack_open', 'backpack_close', 'fish_cast', 'fish_plop', 'fish_splash',
 ]);
-/** Recordings that come as .mp3 rather than .ogg (credited in CREDITS.md). */
-const MP3_FILES = new Set<SoundId>(['amb_night']);
+/** Recordings that are not .ogg (credited in CREDITS.md). */
+const FILE_EXT: Partial<Record<SoundId, 'mp3' | 'flac'>> = { amb_night: 'mp3', wave_crash: 'flac' };
 const FILE_ONLY_ONESHOTS = new Set<SoundId>([
-  'step_grass', 'step_dirt', 'step_sand', 'step_rock', 'step_wood', 'step_water', 'bush_rustle',
+  'step_grass', 'step_dirt', 'step_sand', 'step_rock', 'step_wood', 'step_water', 'bush_rustle', 'wave_crash',
 ]);
 /** Seconds to fade a loop in/out — abrupt starts/stops read as bugs. */
 const LOOP_FADE = 1.5;
@@ -265,7 +265,7 @@ export class AudioSystem {
     const found: AudioBuffer[] = [];
     for (const name of [id, `${id}_1`, `${id}_2`, `${id}_3`]) {
       try {
-        const res = await fetch(`${AUDIO_BASE}/${name}.${MP3_FILES.has(id) ? 'mp3' : 'ogg'}`);
+        const res = await fetch(`${AUDIO_BASE}/${name}.${FILE_EXT[id] ?? 'ogg'}`);
         if (!res.ok) continue;
         const type = res.headers.get('content-type') ?? '';
         if (type.includes('text/html')) continue; // SPA fallback page, not audio
@@ -298,6 +298,7 @@ export class AudioSystem {
     switch (id) {
       // loops
       case 'amb_waves': return this.noiseLoop(6, 0.16, 400, (t) => 0.55 + 0.45 * Math.sin(t * 0.9));
+      case 'wave_crash': return this.softClick(300); // never played: recording only (FILE_ONLY_ONESHOTS)
       // Rain: bright hiss with a slow swell. Fine as a placeholder; a recording replaces it.
       case 'amb_rain': return this.noiseLoop(5, 0.22, 3200, (t) => 0.8 + 0.2 * Math.sin(t * 1.3));
       case 'amb_day_cicadas': return this.cicadas();

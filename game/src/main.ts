@@ -28,6 +28,7 @@ import { Journal } from './ui/journal';
 import { LevelBanner } from './ui/levelBanner';
 import { Fishing, SPECIES } from './player/fishing';
 import { Tutorial } from './ui/tutorial';
+import { Surf, nearestSea } from './world/surf';
 import { Landing } from './world/landing';
 import { Resort } from './world/resort';
 import { Trails } from './world/trails';
@@ -156,13 +157,18 @@ async function main(): Promise<void> {
     const spawn = terrain.findBeachSpawn();
     state.spawn = [spawn.x, spawn.y, spawn.z];
     state.player.pos = [spawn.x, spawn.y, spawn.z];
-    state.player.yaw = Math.atan2(spawn.x, spawn.z); // face the island center
+    // Sitting on the sand, looking out to sea (Chris, Dec 26). Forward is (-sin yaw, -cos yaw).
+    const sea = nearestSea(terrain, spawn.x, spawn.z);
+    state.player.yaw = sea ? Math.atan2(-(sea.x - spawn.x), -(sea.z - spawn.z)) : Math.atan2(-spawn.x, -spawn.z);
+    state.player.pitch = -0.04; // the eye rests a touch below the horizon, on the waterline
   }
   const player = new PlayerController(
     rapier, physicsWorld, input, bus, new THREE.Vector3(...state.player.pos),
   );
 
   player.groundHeight = (x, z) => terrain.heightAt(x, z);
+  if (isFresh) player.sitDown();
+  let seatedFor = 0; // seconds sat looking at the sea, for the get-up hint
 
   const structures = new Structures(rapier, physicsWorld, bus);
   scene.add(structures.group);
@@ -211,6 +217,7 @@ async function main(): Promise<void> {
   // ---- Game shell: settings + title/intro/death screens ----
   const audio = new AudioSystem(settings.volume);
   const footsteps = new Footsteps(rapier, physicsWorld, terrain, player, audio);
+  const surf = new Surf(terrain, audio);
   if (import.meta.env.DEV) Object.assign(window, { __audio: audio, __footsteps: footsteps });
   let fovKick = 0; // sprint FOV offset, in degrees
   const tutorial = new Tutorial(bus);
@@ -608,8 +615,10 @@ async function main(): Promise<void> {
       hud.wet = weather.wet;
       audio.setLoop('amb_rain', inGame && weather.amount > 0.05, 0.7 * weather.amount * (weather.sheltered ? 0.55 : 1));
       audio.setLoop('amb_waves', inGame, 0.5);
-      audio.setLoop('amb_day_cicadas', inGame && !night, 0.6);
-      audio.setLoop('amb_night', inGame && night, 0.7);
+      // Soft, so the nature sits behind everything else (Chris, Dec 26: was 0.6 and 0.7).
+      audio.setLoop('amb_day_cicadas', inGame && !night, 0.3);
+      audio.setLoop('amb_night', inGame && night, 0.35);
+      surf.update(renderDt, state.player.pos[0], state.player.pos[2], inGame);
       audio.setLoop('campfire_loop', inGame && nearFire && !torch.lit, 0.8);
       audio.setLoop('torch_loop', inGame && torch.lit, 0.6);
       // Sound with direction (S1): the ears follow the camera every frame.
@@ -625,8 +634,13 @@ async function main(): Promise<void> {
         audio.playAt('wolf_howl', from, 0.9, 1, 25); // a wolf at 60 m sounds a bit quieter than the old flat 0.5, a close one louder
       }
       wasNight = night;
+      if (player.seated && inGame && input.pointerLocked) {
+        seatedFor += renderDt;
+        // Space gets you up, once the hint has had its moment (an early press still works).
+        if (input.consumeKey('Space')) player.standUp();
+      }
       const moving =
-        input.pointerLocked &&
+        input.pointerLocked && !player.sitting &&
         (input.isDown('KeyW') || input.isDown('KeyA') || input.isDown('KeyS') || input.isDown('KeyD'));
       footsteps.update(renderDt, moving);
       const sign = animals.playerSign; // what the animals can see and hear of you
@@ -658,6 +672,8 @@ async function main(): Promise<void> {
           canSleep: interaction.canSleep,
           lookingAtWater: t === 'drink' || t === 'fill',
           nearStation,
+          seated: player.seated,
+          seatedFor,
         }, inGame && !backpack.isOpen && !menus.anyOpen && !journal.isOpen && !hud.helpOpen && !placement.isBusy);
 
         // Stage 2 set piece: the empty horizon. Wait on the jetty while the
@@ -802,9 +818,10 @@ async function main(): Promise<void> {
     if (event.code !== 'KeyM' || event.repeat || !input.pointerLocked) return;
     if (brochure.isOpen) {
       stowBrochure();
-    } else if (!loop.paused && !menus.anyOpen && !modMenu.isOpen && !backpack.isOpen &&
+    } else if (!player.sitting && !loop.paused && !menus.anyOpen && !modMenu.isOpen && !backpack.isOpen &&
         !chestPanel.isOpen && !journal.isOpen && !hud.helpOpen && !placement.isBusy) {
       brochure.open();
+      tutorial.learn('map');
       input.clearPending();
       viewmodel.setVisible(false);
       renderer.render(scene, camera);

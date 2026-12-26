@@ -27,6 +27,10 @@ const CROUCH_FACTOR = 0.5;
 const CROUCH_DROP = 0.45;
 const CROUCH_RATE = 6;
 const MAX_PITCH = Math.PI / 2 - 0.05;
+/** Sitting on the sand at the start of a new game: eyes this much lower than standing (m). */
+const SEAT_DROP = 0.8;
+/** Getting up takes about a second and a half: slow, like a stretch. */
+const STAND_RATE = 0.7;
 
 /** Ground this far below the waterline (m) is too deep to walk into. */
 const WADE_LIMIT = -1.3;
@@ -50,6 +54,16 @@ export class PlayerController implements System {
   isSprinting = false;
   /** True while C is held on foot: slower, quieter, harder for animals to see. */
   crouching = false;
+  /**
+   * Sitting on the beach at the start of a new game (Chris, Dec 26). No walking
+   * or jumping, only looking around, until main.ts calls standUp().
+   */
+  seated = false;
+  /** 1 sitting to 0 standing, at the last two ticks, so getting up is smooth. */
+  private prevSeat = 0;
+  private currSeat = 0;
+  /** Space that stood you up does not also jump: it must be let go first. */
+  private jumpHeld = false;
   /** Mouse-look multiplier from the settings menu. */
   sensitivity = 1;
 
@@ -110,7 +124,7 @@ export class PlayerController implements System {
     const input = this.input;
     // Movement input only while pointer-locked — with a free cursor (Σακίδιο,
     // pause) gravity still applies but keys are ignored.
-    const locked = input.pointerLocked;
+    const locked = input.pointerLocked && this.currSeat === 0;
     let forward = 0;
     let strafe = 0;
     if (locked && input.isDown('KeyW')) forward += 1;
@@ -174,7 +188,8 @@ export class PlayerController implements System {
       this.velocityY = 0;
       move.y = up * 9 * cheats.speed * dt;
     } else {
-      if (locked && this.grounded && input.isDown('Space')) {
+      if (!input.isDown('Space')) this.jumpHeld = false;
+      if (locked && this.grounded && input.isDown('Space') && !this.jumpHeld) {
         this.velocityY = JUMP_VELOCITY;
         this.grounded = false;
       }
@@ -205,6 +220,8 @@ export class PlayerController implements System {
     this.prevCrouch = this.currCrouch;
     const step = CROUCH_RATE * dt;
     this.currCrouch = this.crouching ? Math.min(1, this.currCrouch + step) : Math.max(0, this.currCrouch - step);
+    this.prevSeat = this.currSeat;
+    this.currSeat = this.seated ? 1 : Math.max(0, this.currSeat - STAND_RATE * dt);
 
     this.bus.dispatch({
       type: 'SET_PLAYER_TRANSFORM',
@@ -226,8 +243,30 @@ export class PlayerController implements System {
   getEyePosition(alpha: number, out: THREE.Vector3): THREE.Vector3 {
     out.lerpVectors(this.prevPos, this.currPos, alpha);
     const crouch = this.prevCrouch + (this.currCrouch - this.prevCrouch) * alpha;
-    out.y += EYE_HEIGHT - CROUCH_DROP * crouch;
+    const seat = this.prevSeat + (this.currSeat - this.prevSeat) * alpha;
+    // Ease in and out, so the rise starts and ends gently.
+    const s = seat * seat * (3 - 2 * seat);
+    out.y += EYE_HEIGHT - CROUCH_DROP * crouch - SEAT_DROP * s;
     return out;
+  }
+
+  /** Sit down at once (new game). */
+  sitDown(): void {
+    this.seated = true;
+    this.prevSeat = 1;
+    this.currSeat = 1;
+  }
+
+  /** Get up from the sand; walking comes back once fully up. */
+  standUp(): void {
+    if (!this.seated) return;
+    this.seated = false;
+    this.jumpHeld = true;
+  }
+
+  /** Sitting, or still getting up. */
+  get sitting(): boolean {
+    return this.currSeat > 0;
   }
 
   teleport(pos: THREE.Vector3): void {

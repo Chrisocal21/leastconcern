@@ -41,6 +41,7 @@ Every part added later gets a line here.
 |---|---|---|---|
 | Daytime nature loop, birds and wind (`game/public/assets/audio/amb_day_cicadas.ogg`, from "Birds and Wind - Ambient") | Spring Spring | https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth | CC0 |
 | Night crickets loop (`game/public/assets/audio/amb_night.mp3`, from "Crickets Ambient Noise - loopable") | Wolfgang_ | https://opengameart.org/content/crickets-ambient-noise-loopable | CC0 |
+| Waves crashing on a beach, four takes (`game/public/assets/audio/wave_crash.flac`, `wave_crash_1.flac` to `_3.flac`, from "Beach Ocean Waves", recorded at Alki Beach) | jasinski (shared on OpenGameArt by qubodup) | https://opengameart.org/content/beach-ocean-waves | CC0 |
 
 ## Ground textures
 

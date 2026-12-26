@@ -22,10 +22,14 @@ export interface TipContext {
   lookingAtWater: boolean;
   /** Within reach of a workspace (workbench, drying rack, forge, bench). */
   nearStation: boolean;
+  /** Sitting on the beach at the start of a new game. */
+  seated: boolean;
+  /** Seconds sat looking at the sea so far. */
+  seatedFor: number;
 }
 
 export type TipId =
-  | 'move' | 'gather' | 'backpack' | 'drink' | 'place' | 'cook' | 'eat'
+  | 'getup' | 'map' | 'move' | 'gather' | 'backpack' | 'drink' | 'place' | 'cook' | 'eat'
   | 'sleep' | 'strike' | 'journal' | 'build' | 'help' | 'fish' | 'workspace';
 
 interface TipDef {
@@ -42,7 +46,10 @@ const known = (s: GameState, id: TipId) => s.tutorial.includes(id);
 
 /** Order = priority: the first unlearned tip whose `when` fits is shown. */
 const TIPS: TipDef[] = [
-  { id: 'move', keys: ['W', 'A', 'S', 'D'], when: () => true, learned: (_s, c) => c.moved > 12 },
+  // A new game opens sitting on the sand: a few quiet seconds of sea first, then get up, then the map.
+  { id: 'getup', keys: ['Space'], when: (_s, c) => c.seated && c.seatedFor > SIT_QUIET, learned: (_s, c) => !c.seated },
+  { id: 'map', keys: ['M'], when: (_s, c) => !c.seated },
+  { id: 'move', keys: ['W', 'A', 'S', 'D'], when: (s, c) => !c.seated && known(s, 'map'), learned: (_s, c) => c.moved > 12 },
   { id: 'gather', keys: ['E'], when: (s) => known(s, 'move'), learned: (s) => n(s, 'items') >= 3 },
   { id: 'drink', keys: ['E'], when: (s, c) => c.lookingAtWater && !beatDone(s, 'water'), learned: (s) => n(s, 'drink') >= 1 },
   { id: 'backpack', keys: ['Tab'], when: (s) => known(s, 'gather') },
@@ -70,6 +77,8 @@ const TIPS: TipDef[] = [
   { id: 'help', keys: ['H'], when: (s) => s.day >= 2 && known(s, 'journal') },
 ];
 
+/** Seconds of just sitting and looking at the sea before the first hint. */
+export const SIT_QUIET = 6;
 const DONE_HOLD = 1.3;
 const GAP = 2.5;
 /** Leave a tip up at least this long even if the situation passes. */
