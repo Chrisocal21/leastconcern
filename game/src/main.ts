@@ -24,6 +24,7 @@ import { ArrowSystem } from './player/archery';
 import { Viewmodel } from './player/viewmodel';
 import { TorchSystem } from './player/torch';
 import { Journal } from './ui/journal';
+import { LevelBanner } from './ui/levelBanner';
 import { Tutorial } from './ui/tutorial';
 import { Landing } from './world/landing';
 import { Resort } from './world/resort';
@@ -236,6 +237,8 @@ async function main(): Promise<void> {
   const viewmodel = new Viewmodel(camera);
   const torch = new TorchSystem(camera, bus);
   const journal = new Journal();
+  const levelBanner = new LevelBanner();
+  levelBanner.onShow = (big) => audio.play('level_up', big ? 0.9 : 0.6, big ? 1 : 1.25);
   interaction.onSwing = () => {
     viewmodel.swing();
     audio.play(isBow(state.player.equippedWeapon) ? 'bow_release' : 'swing', 0.6);
@@ -293,14 +296,17 @@ async function main(): Promise<void> {
     }
     if (state.progress.level > knownLevel) {
       knownLevel = state.progress.level;
-      hud.showToast(`★ ${STRINGS.quests.levelUp} ${knownLevel}!`);
+      levelBanner.push(STRINGS.quests.levelUpLabel, `${STRINGS.quests.levelUp} ${knownLevel}`, STRINGS.quests.levelUpPerk, true);
     }
     // Trade level-ups (cooking, carpentry...): a toast and a refreshed recipe book.
     for (const t of TRADES) {
       const lvl = tradeLevel(state, t);
       if (lvl > tradeLevels[t]) {
         tradeLevels[t] = lvl;
-        hud.showToast(STRINGS.trades.levelUp.replace('{trade}', STRINGS.trades.names[t]).replace('{level}', String(lvl)));
+        const T = STRINGS.trades;
+        const fresh = RECIPES.filter((r) => r.trade === t && r.level === lvl).length;
+        const line = fresh === 1 ? T.newRecipe : fresh > 1 ? T.newRecipes.replace('{n}', String(fresh)) : T.skillUpPlain;
+        levelBanner.push(T.skillUpLabel, T.skillUpTitle.replace('{trade}', T.names[t]).replace('{level}', String(lvl)), line, false);
         recipeBook.refresh();
       }
     }
@@ -551,6 +557,7 @@ async function main(): Promise<void> {
         interaction.canSleep, placement.hudInfo(), nearFire,
       );
       journal.update(renderDt, state, inGame && !backpack.isOpen && !menus.anyOpen);
+      levelBanner.update(renderDt, inGame && !menus.anyOpen);
       {
         const p = bus.state.player.pos;
         const step = Math.hypot(p[0] - lastX, p[2] - lastZ);

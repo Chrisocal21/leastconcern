@@ -116,3 +116,4 @@ Built Dec 24 with a default: four rings (health, food, water, energy), number on
 - **Supply cases (Dec 25):** 10 cases, refill every 4 days, recurve bow about 1 in 20 rolls. More or fewer cases? Should an opened case look different (lid open, darker)? Should the flashlight be the next found item (needs a held light)?
 - **Backpack cloth top-left slot (Dec 25):** the torch and the recurve bow both hang half off the cloth's top-left edge. Fix the slot layout?
 - **Rain (Dec 25):** 3 days in 10, showers of 2 to 4 minutes, wet drains a little energy. More or less rain? Should trees give a little shelter? Should rain later fill water containers or help crops grow?
+- **Level-up banner (Dec 25):** gold banner and chime for levels and skills. Should max level (10) get its own special line? Want a real recorded chime instead of the placeholder?

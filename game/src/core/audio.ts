@@ -17,7 +17,7 @@ export type SoundId =
   | 'chop_wood' | 'tree_fall' | 'hit_stone' | 'bush_rustle' | 'pickup' | 'swing'
   | 'bow_release' | 'shield_block' | 'animal_die' | 'wolf_howl'
   // backpack & crafting
-  | 'backpack_open' | 'backpack_close' | 'craft_done'
+  | 'backpack_open' | 'backpack_close' | 'craft_done' | 'level_up'
   // building
   | 'build_place' | 'door_open' | 'door_close' | 'chest_open' | 'chest_close'
   | 'repair' | 'structure_hit' | 'structure_break' | 'demolish'
@@ -197,6 +197,7 @@ export class AudioSystem {
       // tonal blips & stings
       case 'craft_done': return this.blip([520, 660, 880], 0.1);
       case 'morning': return this.blip([660, 880, 1100], 0.14);
+      case 'level_up': return this.chime([523, 659, 784, 1047], 0.11, 1.4);
       case 'eat': return this.noiseBurst(0.3, 1100, 0.3);
       case 'drink': return this.blip([300, 260, 300], 0.1);
       case 'fire_light': return this.noiseBurst(0.4, 1600, 0.4);
@@ -267,6 +268,25 @@ export class AudioSystem {
       const local = t - i * noteDur;
       const env = Math.exp(-9 * local) * Math.min(1, local * 200);
       return Math.sin(2 * Math.PI * freqs[i] * t) * env * 0.3;
+    });
+  }
+
+  /**
+   * A rising arpeggio whose notes ring on and overlap, with a soft octave
+   * shimmer: warmer and longer than a blip, for big moments.
+   */
+  private chime(freqs: number[], step: number, ring: number): AudioBuffer {
+    const dur = (freqs.length - 1) * step + ring;
+    return this.makeBuffer(dur, (t) => {
+      let s = 0;
+      for (let i = 0; i < freqs.length; i++) {
+        const local = t - i * step;
+        if (local < 0) continue;
+        const env = Math.exp(-3.2 * local) * Math.min(1, local * 300);
+        const f = freqs[i];
+        s += (Math.sin(2 * Math.PI * f * t) + 0.3 * Math.sin(2 * Math.PI * f * 2.003 * t)) * env;
+      }
+      return s * 0.12;
     });
   }
 

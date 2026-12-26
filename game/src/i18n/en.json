@@ -182,7 +182,12 @@
       "electronics": "Salvage and repair. The way to a working radio.",
       "boats": "Rafts, paddles and sails."
     },
-    "levelUp": "{trade} is now level {level}."
+    "levelUp": "{trade} is now level {level}.",
+    "skillUpLabel": "Skill up",
+    "skillUpTitle": "{trade} {level}",
+    "newRecipe": "A new recipe in your book.",
+    "newRecipes": "{n} new recipes in your book.",
+    "skillUpPlain": "You are getting better at this."
   },
 
   "stations": {
@@ -339,6 +344,8 @@
     "perkStamina": "sprint fatigue",
     "questDone": "Objective:",
     "levelUp": "Level",
+    "levelUpLabel": "Level up",
+    "levelUpPerk": "Your hits land harder. Sprinting tires you less.",
     "closeHint": "J — close",
     "defs": {
       "lumber1": { "title": "Lumberjack", "desc": "Chop down 10 trees" },

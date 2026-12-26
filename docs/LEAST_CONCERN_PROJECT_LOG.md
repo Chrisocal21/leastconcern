@@ -434,3 +434,12 @@ The Forge has not run the game or any of the parts.
 - Test it on any day by adding ?weather=rain (or ?weather=clear) to the game's web address.
 - Tested in the browser: rain shows, the Wet chip turns on, energy fell about 1 point every 5 seconds in the open; under a roof the chip turned off and energy recovered. About 42 fps in rain (same as before). Build passes.
 - Known: trees do not count as shelter. Rain does not fill water or change crops yet.
+
+## Dec 25, 2026: Bigger level-up moment
+
+- New game/src/ui/levelBanner.ts. Leveling up now shows a gold banner near the top of the screen with a soft rising chime, instead of the small toast line.
+- Player level: "Level up / Level 3 / Your hits land harder. Sprinting tires you less." (the real perks: +5% hit damage and less sprint tiredness per level).
+- Skill level (cooking, carpentry...): a smaller "Skill up / Cooking 2" banner that says how many new recipes just opened in the book.
+- If several level-ups happen at once they queue and play one after another. The banner waits while a menu is open.
+- Sound is a placeholder chime (level_up); a real recording in public/assets/audio/level_up.ogg replaces it automatically.
+- Tested in the browser: player level 2 and Cooking 2 in one moment showed both banners in turn, each about 4 seconds. About 45 fps. Build passes.

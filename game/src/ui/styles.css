@@ -1492,6 +1492,34 @@
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); opacity: 0;
 }
 
+/* ---- level-up banner (ui/levelBanner.ts) ---- */
+#level-banner {
+  position: fixed; left: 50%; top: 16%; z-index: 8; pointer-events: none;
+  min-width: 280px; padding: 14px 34px 16px; border-radius: 10px; text-align: center;
+  background: radial-gradient(ellipse at center, rgba(28, 24, 16, 0.62), rgba(16, 19, 17, 0.0) 75%);
+  color: #F2ECDD; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  opacity: 0; transform: translate(-50%, -10px) scale(0.96);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+#level-banner.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+#level-banner .lb-label {
+  font-family: system-ui, -apple-system, sans-serif; font-size: 11px; letter-spacing: 0.32em;
+  text-transform: uppercase; color: #C9AF82;
+}
+#level-banner .lb-title {
+  font-family: Georgia, 'Times New Roman', serif; font-size: 30px; margin-top: 4px; color: #F7E7C0;
+}
+#level-banner.big .lb-title { font-size: 44px; text-shadow: 0 0 18px rgba(232, 196, 120, 0.45), 0 2px 10px rgba(0, 0, 0, 0.6); }
+#level-banner .lb-rule {
+  height: 1px; margin: 8px auto 8px; width: 0;
+  background: linear-gradient(90deg, transparent, #C9AF82, transparent);
+  transition: width 0.9s ease 0.2s;
+}
+#level-banner.on .lb-rule { width: 220px; }
+#level-banner .lb-line {
+  font-family: system-ui, -apple-system, sans-serif; font-size: 13.5px; color: #E8E7E0;
+}
+
 /* ---- tutorial key, top right (ui/tutorial.ts) ---- */
 #tutor {
   position: fixed; right: 22px; top: 18px; z-index: 6; pointer-events: none;
