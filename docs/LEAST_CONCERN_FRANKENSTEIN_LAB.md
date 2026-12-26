@@ -30,7 +30,7 @@ Being listed here is not permission to install. Chris picks a part by its ID, fo
 
 ---
 
-## Obvious first, in this order
+## Obvious first, in this order (all six built Dec 25, waiting for Chris to play-check)
 
 These add to the game or fix one weak spot. None of them changes how a working part plays, and none needs new story.
 
@@ -50,7 +50,7 @@ One part at a time. One commit each.
 These change how something feels, need Chris's call on story or looks, or start something new. We talk each one through before touching it.
 
 - **P1:** the physics upgrade. It builds fine, but walking may feel different. Chris does the play-check.
-- **H2:** bow draw. This changes how our bow fires.
+- **H2:** bow draw. This changes how our bow fires. (Built Dec 25 on Chris's "your rec", waiting for his play-check.)
 - **H3, H4, H5:** hunting jobs, a legendary animal, the dog. These need Chris's yes and story text.
 - **D1 to D5:** scuba. Diving does not exist yet, so it needs its own plan first.
 - **K1 to K3:** places to find, a map, seasons. What stands at the trail ends is Chris's call.
@@ -63,15 +63,15 @@ These change how something feels, need Chris's call on story or looks, or start 
 
 Read from the live code, not guessed.
 
-- **Prey runs at a fixed distance:** rabbit 9 m, deer 13 m, chicken 6 m. There is no sneaking and no noise, and rain changes nothing for them.
-- **Sound has volume but no direction**
-- **One footstep sound:** grass, everywhere
-- **The bow fires on a click.** There is no draw.
-- **Graphics settings are shadows on or off, plus resolution.** No Low, Medium and High, and nothing automatic.
+- ~~Prey runs at a fixed distance~~ Fixed Dec 25 by H1: animals see and hear, and C crouches.
+- ~~Sound has volume but no direction~~ Fixed Dec 25 by S1.
+- ~~One footstep sound~~ Fixed Dec 25 by S2: six grounds.
+- ~~The bow fires on a click~~ Fixed Dec 25 by H2: hold to pull.
+- ~~Graphics settings are shadows on or off, plus resolution~~ Fixed Dec 25 by G3: Auto, Low, Medium, High.
 - **No screen effects,** and one shadow map for everything
 - **Physics is Rapier 0.14.** The newest is 0.21.
 - **Trails lead to the lake, summit and harbour.** The lake now has fishing (Dec 25). The summit and harbour have nothing yet.
-- **No map screen, no controller support, no automatic tests**
+- **No map screen, no controller support.** Automatic tests were added Dec 25 by Y2.
 
 ---
 

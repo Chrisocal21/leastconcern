@@ -473,3 +473,25 @@ The Forge has not run the game or any of the parts.
 - Saves with the game. Older saves start with an empty catch list.
 - Tested in the browser: 3 lake catches, the page shows all three with gear, arrows turn pages both ways. Build passes.
 - Next: baits or rods that change which fish bite would fill in the "used" part.
+
+## Dec 25, 2026: Borrowed parts from the Frankenstein lab file
+
+Chris's rule for this file: keep the game exactly as it is, borrow only to make certain things better, obvious things first. Each part was one commit, with its source credited in CREDITS.md. Details for each part are in the log at the bottom of docs/LEAST_CONCERN_FRANKENSTEIN_LAB.md.
+
+- **G1 speed inspector (dev only):** open the dev game with `?inspect`, press Escape and click the fps bar. Not in the player build.
+- **S1 sound with direction:** animal deaths, raider deaths, the Hollow fading and the nightfall howl now come from where they happen.
+- **S2 footsteps by ground:** grass, dirt on trails, sand, rock, wood, and a splash in water. Swimming no longer plays grass steps.
+- **H1 seeing and hearing:** animals notice you by sight and sound, not a fixed distance. Hold C to crouch. A deer facing you sees you walking at 24 m, crouched and still at 8 m, and cannot see behind itself.
+- **G3 graphics presets:** Settings has Auto, Low, Medium and High. High is the default and looks as before. Fixed on the way: the Shadows box froze the game for about 13 s when clicked.
+- **Stand-in models from ChatGPT:** circuit board, copper wire, scrap metal, berry seeds and fish trap, made by script on the art/procedural-salvage-kit branch, until Meshy tokens are back.
+- **Y2 automatic tests:** `pnpm test` in game/ runs the real game rules with no browser. 60 checks now, under 1 second.
+- **Crafting fix (Chris said yes):** a craft whose result will not fit is refused, the ingredients stay, and the backpack says "No room in your bag for this." Before, a second stone axe ate the stick, stone and rope and gave nothing.
+- **H2 bow draw (Chris: "your rec"):** hold the left button to pull (0.8 s), let go to shoot. A full pull is the old click shot; a tap flies short and weak. Right-click lowers the bow and keeps the arrow. Pulling slows walking to about half, stops sprinting, steadies the bow and zooms a little. Arrows now check hits along their whole path, so a shot near the edge of a rabbit no longer slips past.
+
+**What broke and was fixed:** graphics Auto turned shadows off and on every 30 s on slow machines (found by the tests, fixed). Vitest broke when VS Code opened the folder as lowercase c: (fixed in the config).
+
+**Correction:** I first told Chris arrows could fly through a rabbit at low frame rates. Wrong: the rules run 30 times a second on every machine, so only edge shots could slip past, on any machine.
+
+**Still open:** picking things up when full throws away the extra. Laptop F9 test not run since Dec 22.
+
+**Next:** Chris plays G1 to H2 before any of them count. Then Y1 Xbox controller (my pick), or another "together later" part.

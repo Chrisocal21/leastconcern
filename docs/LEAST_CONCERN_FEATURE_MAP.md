@@ -1,7 +1,7 @@
 # Least Concern: Feature Map
 
-**Updated:** Dec 21, 2026
-**Status:** Planning done, build not started
+**Updated:** Dec 25, 2026
+**Status:** Building. Phase 0 done; Phases 1, 1B and 1C partly done. Dec 25: new outdoors direction (see below)
 
 ## In one line
 
@@ -14,6 +14,12 @@ Gather, craft, build, survive the night, wake up a little stronger, fix up a bit
 ## Already in the base game
 
 First-person movement, one 600 m island, day and night, hunger, thirst, energy, chopping, mining, cloth crafting, snap building with floors, chests, beds, bow, melee, shield, animals, night enemies, raid nights, quests, XP, three save slots.
+
+## New direction (Chris, Dec 25)
+
+The game centers on hunting, fishing, hiking and scuba diving, and will be free. Conflict to settle: the phase table below still plans a rifle, a truck and raider camps (Phases 7 to 9), built around fighting raiders. Chris's new direction comes first; the table has not been redrawn yet.
+
+Built for it so far (Dec 25, waiting for Chris to play-check): rod fishing with 10 kinds of fish and a fish log, animals that see and hear you, hold C to crouch, bow draw (hold to pull, let go to shoot), sound with direction, footsteps by ground. Scuba diving does not exist yet and needs its own plan.
 
 ## What we add
 

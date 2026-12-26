@@ -45,9 +45,11 @@ Status key: IN GAME means it exists now. PROPOSED means it is a suggestion and i
 | Stone knife | 1 stick, 2 stones | Double hide from kills. Damage 14 | IN GAME |
 | Wooden club | 1 log, 3 fiber | Damage 20 | IN GAME |
 | Wooden spear | 2 sticks, 1 stone, 2 fiber | Damage 24 | IN GAME |
-| Wooden bow | 2 sticks, 2 rope | Ranged, needs arrows | IN GAME |
+| Wooden bow | 2 sticks, 2 rope | Ranged, needs arrows. Hold click to pull (0.8 s for full power), let go to shoot. Damage 26 at full pull | IN GAME |
 | Torch | 1 stick, 2 fiber | Light, scares wolves | IN GAME |
 | Wooden shield | 2 logs, 1 hide | Hold right-click to block | IN GAME |
+
+**Crafting rule (Dec 25):** if the result will not fit in the bag (a second stone axe, rope past 20, or a full bag), the craft is refused, the ingredients stay, and the backpack says "No room in your bag for this."
 
 ## 4. Gear
 

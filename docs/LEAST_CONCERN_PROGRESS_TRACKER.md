@@ -1,18 +1,18 @@
 # Least Concern: Progress Tracker
 
-**Updated:** Dec 22, 2026
-**Game build:** 10% (9/88). Planning is counted separately.
-**Now:** Phase 0 done Dec 22, 2026. Ready for Phase 1.
+**Updated:** Dec 25, 2026
+**Game build:** 26% (23/90). Planning is counted separately.
+**Now:** Dec 25 direction: hunting, fishing, hiking and scuba diving. Borrowed parts from the Frankenstein lab file: the "obvious first" list is done, and H2 bow draw is built.
 
-**Built Dec 25, waiting for Chris to play-check before ticking:** pause menu, holiday Hollow night, supply cases (loot crates), carrots and potatoes, rain (Phase 5 "Weather"), level-up banner. Note: the boxes below are behind the live game; many earlier features are built but not yet ticked.
+**Built Dec 25, waiting for Chris to play-check before ticking:** pause menu, holiday Hollow night, supply cases (loot crates), carrots and potatoes, rain (Phase 5 "Weather"), level-up banner, fishing with 10 kinds of fish, fish log page, speed inspector (dev only, `?inspect`), sound with direction, footsteps by ground, hold C to crouch, animals that see and hear, graphics presets (Phase 1 "Low, medium and high graphics"), automatic tests (`pnpm test`), stand-in models from ChatGPT (circuit board, copper wire, scrap metal, berry seeds, fish trap), crafting refuses a craft that will not fit ("No room"), bow draw (hold to pull, let go to shoot). Note: the boxes below are behind the live game; many earlier features are built but not yet ticked.
 
 | Phase | Done | Percent |
 |---|---|---|
 | Planning | 10/11 | 91% |
 | Phase 0: Drop the world into ours | 9/9 | 100% |
-| Phase 1: World assets | 0/11 | 0% |
-| Phase 1B: Make the island ours (added Dec 21) | 0/6 | 0% |
-| Phase 1C: HUD and menus (added Dec 21) | 0/7 | 0% |
+| Phase 1: World assets | 10/13 | 77% |
+| Phase 1B: Make the island ours (added Dec 21) | 1/6 | 17% |
+| Phase 1C: HUD and menus (added Dec 21) | 3/7 | 43% |
 | Phase 2: Inventory | 0/10 | 0% |
 | Phase 3: Harvesting | 0/6 | 0% |
 | Phase 4: Crafting | 0/7 | 0% |
@@ -65,7 +65,7 @@ Percent is finished tasks divided by all tasks. Tick a box only when it works in
 
 ## Phase 1: World assets: 77% (10/13)
 
-### Groundwork: 50%
+### Groundwork: 100%
 
 - [x] Three.js upgraded and pinned
 - [x] Plants split into tiles and only drawn when seen
@@ -85,7 +85,7 @@ Percent is finished tasks divided by all tasks. Tick a box only when it works in
 
 ### Settings: 0%
 
-- [ ] Low, medium and high graphics
+- [ ] Low, medium and high graphics (Dec 25: built. Settings has Auto, Low, Medium, High. Waiting for Chris to see it)
 
 ## Phase 1B: Make the island ours: 17% (1/6)
 
@@ -119,7 +119,7 @@ Added by Chris, Dec 21. The current HUD and menus are the original's and need to
 - [ ] Tool wear and repair
 - [ ] Armor slots
 - [ ] Full bag drops items on the ground
-- [ ] Tests written
+- [ ] Tests written (Dec 25: 60 automatic checks of today's bag, chests, crafting and bow. The inventory rebuild will need its own)
 
 ### Screens: 0%
 
@@ -161,10 +161,10 @@ Added by Chris, Dec 21. The current HUD and menus are the original's and need to
 
 ### Depth: 0%
 
-- [ ] Real sounds
+- [ ] Real sounds (Dec 25: sounds now come from a direction, and footsteps change with the ground. Still made in code, not recorded)
 - [ ] Weather
 - [ ] Warmth and clothing
-- [ ] Cook pot, garden and fishing
+- [ ] Cook pot, garden and fishing (Dec 25: rod fishing with bites and 10 kinds of fish, and a fish log. Waiting for Chris to play it)
 - [ ] Building upgrades
 - [ ] Animals walk around bases
 
