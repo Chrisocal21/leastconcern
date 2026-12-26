@@ -133,7 +133,9 @@ Added by Chris, Dec 21. The current HUD and menus are the original's and need to
 - [ ] Fires burn wood and cook over time: E opens the fire (wood, a pot place, 3 cooking stacks, a ready side); a fire with no wood goes out and stops keeping wolves away (Chris to see)
 - [ ] A few more small rocks (60) and shrubs (70) across the island (Chris to see, and check speed on the laptop)
 - [ ] Caught bluegill, flounder and northern pike are held up with real models (Chris to see)
-- [ ] Boat landing uses real models: the dock and the grey cabin replace the box jetty and shed (radio table inside), and a fisherman stands on the dock (Chris to see)
+- [ ] Boat landing uses real models: the dock and the grey cabin replace the box jetty and shed (radio table inside) (Chris to see)
+- [ ] The landing becomes a small group: the green cabin and the open cabana stand beside the grey cabin (Chris to see)
+- [ ] The fisherman is active: fishes at the end of the dock (rod and bucket), walks to the cabin door or the beach and back, sometimes jogs, turns and talks with his hands when you walk up, stops for you in his way (Chris to see)
 
 - [ ] Cloth still works as the main screen
 - [ ] Hotbar the player sets

@@ -131,6 +131,7 @@ async function main(): Promise<void> {
   scene.add(landing.group);
   vegetation.clearAround(landing.group.position.x, landing.group.position.z, 7);
   vegetation.clearAround(landing.center.x, landing.center.z, 4);
+  for (const c of landing.clearings) vegetation.clearAround(c.x, c.z, c.r);
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__landing = landing;
   const resort = new Resort(terrain, landing, vegetation, rapier, physicsWorld);
   scene.add(resort.group);

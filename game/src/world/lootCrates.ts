@@ -70,7 +70,7 @@ export class LootCrates {
   constructor(
     seed: number,
     private terrain: Terrain,
-    landing: Landing,
+    private landing: Landing,
     resort: Resort,
     trails: Trails,
     vegetation: Vegetation,
@@ -181,7 +181,7 @@ export class LootCrates {
     const t = this.terrain;
     const ok = (px: number, pz: number) => {
       const lake = Math.hypot(px - t.lakeCenter.x, pz - t.lakeCenter.y);
-      return t.heightAt(px, pz) > 0.8 && t.slopeAt(px, pz) < 0.35 && lake > t.lakeRadius + 3;
+      return t.heightAt(px, pz) > 0.8 && t.slopeAt(px, pz) < 0.35 && lake > t.lakeRadius + 3 && !this.landing.blocks(px, pz);
     };
     if (ok(x, z)) return [x, z];
     for (let r = 2; r <= 12; r += 2) {
