@@ -15,6 +15,8 @@ const CAVE_COUNT = 3;
 export class CaveMouths {
   readonly group = new THREE.Group();
   readonly positions: THREE.Vector3[] = [];
+  /** Which way each mouth looks (yaw, radians), matching `positions`. */
+  readonly facings: number[] = [];
 
   constructor(
     terrain: Terrain,
@@ -46,6 +48,7 @@ export class CaveMouths {
       const dhx = terrain.heightAt(x + e, z) - terrain.heightAt(x - e, z);
       const dhz = terrain.heightAt(x, z + e) - terrain.heightAt(x, z - e);
       const facing = Math.atan2(-dhx, -dhz);
+      this.facings.push(facing);
 
       const mouth = new THREE.Group();
       mouth.position.copy(pos);

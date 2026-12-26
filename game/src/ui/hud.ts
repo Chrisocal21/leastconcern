@@ -776,6 +776,8 @@ export class Hud {
         return target.daysLeft > 0
           ? `${STRINGS.prompts.crateEmpty} · ${STRINGS.prompts.crateRefill} ${target.daysLeft} ${target.daysLeft === 1 ? STRINGS.prompts.day : STRINGS.prompts.days}`
           : `E — ${STRINGS.prompts.crate}`;
+      case 'sign':
+        return target.text;
       case 'fish':
         switch (target.phase) {
           case 'idle': return `E/${STRINGS.keys.click} — ${STRINGS.prompts.cast}`;

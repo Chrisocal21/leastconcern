@@ -36,6 +36,8 @@ export class Trails {
   readonly paths: V2[][] = [];
 
   readonly destinations: { lake: V2; summit: V2; harbour: V2 };
+  /** Each trail by where it ends: to the lake (from the landing), the summit and the harbour (both from the lake). */
+  readonly routes: Partial<Record<'lake' | 'summit' | 'harbour', V2[]>> = {};
 
   private height = new Float32Array(G * G);
   private cost = new Float32Array(G * G);
@@ -66,11 +68,14 @@ export class Trails {
     const summit = this.summit();
     this.destinations = { lake, summit, harbour };
 
-    for (const [a, b] of [[start, lake], [lake, summit], [lake, harbour]] as Array<[V2, V2]>) {
+    const legs: Array<[V2, V2, 'lake' | 'summit' | 'harbour']> = [[start, lake, 'lake'], [lake, summit, 'summit'], [lake, harbour, 'harbour']];
+    for (const [a, b, to] of legs) {
       const cells = this.search(a, b, MAX_GRADE) ?? this.search(a, b, MAX_GRADE * 1.5);
       if (!cells) continue;
       for (const c of cells) this.worn[c] = 1;
-      this.paths.push(this.shape(cells, a, b));
+      const path = this.shape(cells, a, b);
+      this.paths.push(path);
+      this.routes[to] = path;
     }
     this.paint();
     this.placePosts(seed);

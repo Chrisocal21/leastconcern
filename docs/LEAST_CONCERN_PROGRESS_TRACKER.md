@@ -124,6 +124,11 @@ Added by Chris, Dec 21. The current HUD and menus are the original's and need to
 ### Screens: 0%
 
 - [x] M raises the hunting resort’s folded visitor map, with walking routes and guest activities.
+- [ ] Map is 75% of the page, directory 25%, eight stops, wildlife drawing (Chris to see)
+- [ ] North Cove sea fishing spot and sign (Chris to see)
+- [ ] Highland Rock Shelter with its trail marker (Chris to see)
+- [ ] Lake Fork signpost, second post where the summit and harbour trails part, Lakeside fishing sign (Chris to see)
+- [ ] Old Harbour sign, gulls over the harbour, heron at the lake (Chris to see)
 
 - [ ] Cloth still works as the main screen
 - [ ] Hotbar the player sets

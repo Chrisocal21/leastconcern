@@ -1,6 +1,6 @@
 ﻿.resort-map {
-  position: fixed; z-index: 75; left: 50%; top: 50%; width: min(92vw, 128vh, 920px);
-  display: grid; grid-template-columns: 2fr 1fr; color: #263f35;
+  position: fixed; z-index: 75; left: 50%; top: 50%; width: min(94vw, 124vh, 1240px);
+  display: grid; grid-template-columns: 3fr 1fr; color: #263f35;
   font-family: Georgia, serif; pointer-events: none; visibility: hidden;
   transform: translate(-50%, 105vh) rotate(7deg);
   transition: transform .48s cubic-bezier(.22,.78,.22,1), visibility 0s .48s;
@@ -8,30 +8,31 @@
   container-type: inline-size;
 }
 .resort-map.raised { visibility: visible; transform: translate(-50%, -50%) rotate(-1deg); transition-delay: 0s; }
-.resort-chart, .resort-map aside { box-sizing: border-box; position: relative; padding: 2.4cqw; background: #eee3c5; }
+.resort-chart, .resort-map aside { box-sizing: border-box; position: relative; padding: 1.8cqw; background: #eee3c5; }
 .resort-chart { display: grid; grid-template-rows: auto auto minmax(0,1fr) auto; }
 .resort-chart::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(90deg, transparent 46%, #68553420 49.8%, #fff8dd80 50%, transparent 53%, transparent 98%, #6f603629);
 }
 .resort-map header, .resort-map footer { font: bold clamp(9px,1.35cqw,14px)/1.15 system-ui,sans-serif; letter-spacing: .12em; text-transform: uppercase; }
-.resort-map h2, .resort-map h3 { margin: .4em 0; font: italic 5.5cqw/.95 Georgia,serif; }
-.resort-map h3 { font-size: 3.6cqw; }
+.resort-map h2, .resort-map h3 { margin: .3em 0; font: italic 4cqw/.95 Georgia,serif; }
+.resort-map h3 { font-size: 2.6cqw; }
 .resort-cartography { display: grid; place-items: center; background: #b4c9c2; border: 1px solid #6c8577; }
-.resort-map canvas { position: static; display: block; width: min(100%, 58vh); height: auto; aspect-ratio: 1; }
+.resort-map canvas { position: static; display: block; width: min(100%, 74vh); height: auto; aspect-ratio: 1; }
 .resort-map footer { display: flex; align-items: center; justify-content: space-between; padding-top: 1.2cqw; }
 .resort-map aside {
   display: flex; flex-direction: column; transform-origin: left; transform: rotateY(-84deg);
   transition: transform .42s ease-in; background: linear-gradient(90deg,#cabe9e,#e5d7b5 7%,#eddfc0);
 }
 .resort-map.raised aside { transform: rotateY(0); transition: transform .55s .1s ease-out; }
-.resort-map ol { padding: 0; margin: auto 0; list-style: none; counter-reset: stop; }
-.resort-map li { position: relative; counter-increment: stop; padding: 1.35cqw 0 1.35cqw 3.2cqw; border-top: 1px solid #92977e; }
-.resort-map li::before { content: counter(stop); position: absolute; left: 0; border-radius: 100%; background: #283e35; color: #fff7df; width: 2.4cqw; text-align: center; font: bold 1.7cqw/2.4cqw Georgia,serif; }
-.resort-map strong { display: block; font-size: clamp(11px,2.1cqw,21px); }
-.resort-map small { display: block; margin-top: .25em; font: clamp(10px,1.55cqw,16px)/1.25 Georgia,serif; }
+.resort-map ol { padding: 0; margin: 0 0 auto; list-style: none; counter-reset: stop; }
+.resort-map li { position: relative; counter-increment: stop; padding: .7cqw 0 .7cqw 2.5cqw; border-top: 1px solid #92977e; }
+.resort-map li::before { content: counter(stop); position: absolute; left: 0; top: .8cqw; border-radius: 100%; background: #283e35; color: #fff7df; width: 1.8cqw; text-align: center; font: bold 1.2cqw/1.8cqw Georgia,serif; }
+.resort-map strong { display: block; font-size: clamp(12px,1.6cqw,20px); }
+.resort-map small { display: block; margin-top: .15em; font: clamp(11px,1.25cqw,16px)/1.2 Georgia,serif; }
+.resort-art { display: block; width: 100%; height: auto; margin: .8cqw 0 .2cqw; opacity: .9; pointer-events: none; user-select: none; }
 .resort-map aside footer { justify-content: start; gap: .6em; border-top: 2px solid; }
 .resort-map kbd { padding: .2em .4em; border: 1px solid; }
-.reading-map #hud { visibility: hidden; }
+.reading-map #hud, .reading-map #tutor { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .resort-map, .resort-map aside { transition: none !important; } }
 body:has(#hud.reduce-motion) .resort-map, body:has(#hud.reduce-motion) .resort-map aside { transition: none; }

@@ -3,16 +3,27 @@ import { ISLAND_SIZE, SEA_LEVEL, type Terrain } from '../world/terrain';
 import type { Trails } from '../world/trails';
 import type { Landing } from '../world/landing';
 import type { Resort } from '../world/resort';
+import type { Landmarks } from '../world/landmarks';
 import './resortMap.css';
 
-/** The ink is printed once from this island's terrain mesh and walking routes. */
+/** The stops in the order they are numbered, map and directory alike. */
+const STOPS = ['landing', 'lobby', 'fork', 'lakeFishing', 'summit', 'shelter', 'harbour', 'northCove'] as const;
+type Stop = (typeof STOPS)[number];
+
+/**
+ * The ink is printed once from this island's terrain mesh and walking routes;
+ * every pin is read from where the place really is in this save's world.
+ */
 export class ResortMap {
   private sheet = document.createElement('section');
   private chart = document.createElement('canvas');
   private printed = false;
   isOpen = false;
 
-  constructor(private terrain: Terrain, private trails: Trails, private landing: Landing, private resort: Resort) {
+  constructor(
+    private terrain: Terrain, private trails: Trails, private landing: Landing, private resort: Resort,
+    private landmarks: Landmarks,
+  ) {
     this.sheet.className = 'resort-map';
     this.sheet.setAttribute('aria-hidden', 'true');
     document.body.append(this.sheet);
@@ -22,8 +33,11 @@ export class ResortMap {
     const s = STRINGS.brochure;
     this.sheet.innerHTML = `<div class="resort-chart"><header>${s.publisher}</header><h2>${s.title}</h2>
       <div class="resort-cartography"></div><footer><span>↑ ${s.north}</span><span>┄ ${s.trail}</span></footer></div>
-      <aside><header>${s.guide}</header><h3>${s.stops}</h3><ol>${s.places.map(([name, activity]) =>
-        `<li><strong>${name}</strong><small>${activity}</small></li>`).join('')}</ol><footer><kbd>M</kbd> ${s.close}</footer></aside>`;
+      <aside><header>${s.guide}</header><img class="resort-art" src="/assets/resort-wildlife.png" alt="" draggable="false">
+      <h3>${s.stops}</h3><ol>${STOPS.map((id) => {
+        const [name, activity] = s.places[id];
+        return `<li><strong>${name}</strong><small>${activity}</small></li>`;
+      }).join('')}</ol><footer><kbd>M</kbd> ${s.close}</footer></aside>`;
     this.chart.setAttribute('aria-label', s.title);
     this.sheet.querySelector('.resort-cartography')!.append(this.chart);
     if (!this.printed) this.print();
@@ -43,7 +57,7 @@ export class ResortMap {
   }
 
   private print() {
-    const size = 640;
+    const size = 900;
     this.chart.width = this.chart.height = size;
     const ctx = this.chart.getContext('2d')!;
     const positions = this.terrain.mesh.geometry.attributes.position;
@@ -63,28 +77,37 @@ export class ResortMap {
       ctx.beginPath();
       path.forEach((p, i) => i ? ctx.lineTo(project(p.x), project(p.y)) : ctx.moveTo(project(p.x), project(p.y)));
       ctx.strokeStyle = '#f7eed7';
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 7;
       ctx.setLineDash([]);
       ctx.stroke();
       ctx.strokeStyle = '#744831';
-      ctx.lineWidth = 2.4;
-      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 3.4;
+      ctx.setLineDash([8, 6]);
       ctx.stroke();
     }
     ctx.setLineDash([]);
-    const { lake, summit, harbour } = this.trails.destinations;
-    const points = [[this.landing.end.x, this.landing.end.z], [this.resort.lobby.x, this.resort.lobby.z],
-      [lake.x, lake.y], [summit.x, summit.y], [harbour.x, harbour.y]];
-    ctx.font = 'bold 18px Georgia';
+    const m = this.landmarks;
+    const at: Record<Stop, [number, number]> = {
+      landing: [this.landing.end.x, this.landing.end.z],
+      lobby: [this.resort.lobby.x, this.resort.lobby.z],
+      fork: [m.fork.x, m.fork.y],
+      lakeFishing: [m.lakeFishing.x, m.lakeFishing.y],
+      summit: [this.trails.destinations.summit.x, this.trails.destinations.summit.y],
+      shelter: [m.shelter.x, m.shelter.z],
+      harbour: [m.harbour.x, m.harbour.y],
+      northCove: [m.northCove.x, m.northCove.y],
+    };
+    const points = STOPS.map((id) => at[id]);
+    ctx.font = 'bold 22px Georgia';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     points.forEach(([x, z], i) => {
       ctx.beginPath();
-      ctx.arc(project(x), project(z), 12, 0, Math.PI * 2);
+      ctx.arc(project(x), project(z), 14, 0, Math.PI * 2);
       ctx.fillStyle = '#283e35';
       ctx.fill();
       ctx.strokeStyle = '#f7eed7';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.8;
       ctx.stroke();
       ctx.fillStyle = '#fff7df';
       ctx.fillText(String(i + 1), project(x), project(z) + 1);

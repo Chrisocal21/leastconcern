@@ -79,6 +79,8 @@ export type InteractionTarget =
   | { kind: 'fish'; phase: FishPhase }
   /** A supply case; daysLeft > 0 means it is empty until then. */
   | { kind: 'crate'; id: string; daysLeft: number }
+  /** A sign or trail marker: its words show as the prompt. */
+  | { kind: 'sign'; text: string }
   | null;
 
 /** Odds of each extra find in a junk pile (scrap metal always comes). */
@@ -104,6 +106,8 @@ export class InteractionSystem implements System {
   onOpenChest: ((chestId: string) => void) | null = null;
   /** Supply cases around the island (set by main). */
   crates: LootCrates | null = null;
+  /** Words on the sign behind a collider, if it is one (set by main). */
+  signAt: ((colliderHandle: number) => string | undefined) | null = null;
   /** Rod fishing (set by main). */
   fishing: Fishing | null = null;
   /** A supply case was opened; `found` is empty if it had nothing yet. */
@@ -387,6 +391,8 @@ export class InteractionSystem implements System {
     if (hit) {
       const crate = this.crates?.byCollider(hit.collider.handle);
       if (crate) return { kind: 'crate', id: crate.id, daysLeft: this.crates!.daysLeft(crate.id) };
+      const sign = this.signAt?.(hit.collider.handle);
+      if (sign) return { kind: 'sign', text: sign };
       const obj = this.vegetation.objectByColliderHandle(hit.collider.handle);
       if (obj && !obj.removed) {
         const rule = HARVEST_RULES[obj.kind];

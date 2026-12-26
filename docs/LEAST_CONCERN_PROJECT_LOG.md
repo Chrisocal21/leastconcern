@@ -536,3 +536,17 @@ M raises a folding guest brochure and pauses play while it is open. The map prin
 - New game opening (Chris, Dec 26): you start sitting on the sand facing the sea (player/controller.ts sitDown/standUp). After 6 quiet seconds (SIT_QUIET in ui/tutorial.ts) the how-to box says Get up [Space]. Getting up takes about 1.5 s. Then Open the map [M], then the move hint. Saved games load standing as before. Checked in a test browser: sit, hint, rise, map hint, map opens, move hint.
 - Backpack tarp tidied (Chris: crowded, hard to grab). Invisible grid of cells, each kind in its own area: materials along the far side, tools and weapons on the left, kits on the right, food and medicine on the player's side. The crafting circle and cog in the middle work exactly as before. Each pile gets a whole cell; big piles shrink to fit it, tiny ones grow a little. Hover: the pile lifts and grows, a soft light tile shows under it, and the cursor turns to a hand. A crafted thing pops up in the circle, then flies to its own cell.
 - Arrows: one craft makes 10 (was 3). Arrow carry limit 30 to 60 so a craft is not blocked for lack of room.
+
+## Dec 26, 2026 (night): Three new places, birds, a bigger map
+
+- Built from a brief Chris pasted in. Every place is worked out from the island itself (game/src/world/landmarks.ts), so the M map pins always sit on the real spot. Every save has the same island today, so they match every save.
+- North Cove: a sandy bank in the north cove with a weathered fishing sign. Casting from it reaches the sea. Test: walked in from 30 m inland, 12 casts all landed in the sea, caught mackerel, sea bass, red snapper and flounder.
+- Highland Rock Shelter: the cave mouth nearest a trail gets a flat rock roof over it. A marker post on the trail points to the open front of the shelter, with the distance (about 40 m). Test: walked from the marker to 4 m from the opening.
+- Lake Fork: a signpost where the landing trail meets the lake, with arrows to Summit Lookout, Old Harbour, Boat Landing and Lakeside fishing. On this island the summit and harbour trails share one path west and only part about 20 m below the summit, so a second post stands there. Test: walked every arrow; each one led onto the right trail.
+- Lakeside fishing has its own sign and spot on the bank, about 33 m round from the fork. Test cast landed in the lake.
+- Old Harbour: a faded sign at the end of the trail reads "Fishing boats once landed tuna here for the village cannery." No cannery or village buildings yet.
+- Signs: looking at one shows its words as the prompt.
+- Birds (game/src/world/birds.ts), placeholder shapes, not huntable, not saved. Three gulls circle over Old Harbour, visible from the trail on the way in. A heron stands in the lake shallows in a small patch cleared of reeds. Walk within 15 m and it flies off over the trees; once you are 45 m away for 12 s it flies back and lands. Test: flew at 14 m, back 30 s after leaving.
+- M map: map 75%, directory 25%, eight stops with one short line each, the heron and gulls drawing at the top of the directory. The how-to box hides while the map is open.
+- Speed (this machine, 125%): no difference I could measure at the harbour trail, Lake Fork or the forest (readings swing about 10 fps between runs either way).
+- Next: Chris walks to the three places and checks them against the map.

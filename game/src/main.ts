@@ -24,6 +24,8 @@ import { ArrowSystem } from './player/archery';
 import { Viewmodel } from './player/viewmodel';
 import { TorchSystem } from './player/torch';
 import { ResortMap } from './ui/resortMap';
+import { Landmarks } from './world/landmarks';
+import { Birds } from './world/birds';
 import { Journal } from './ui/journal';
 import { LevelBanner } from './ui/levelBanner';
 import { Fishing, SPECIES } from './player/fishing';
@@ -179,6 +181,11 @@ async function main(): Promise<void> {
 
   const caves = new CaveMouths(terrain, rapier, physicsWorld, state.seed);
   scene.add(caves.group);
+  const landmarks = new Landmarks(state.seed, terrain, trails, caves, vegetation, rapier, physicsWorld);
+  scene.add(landmarks.group);
+  const birds = new Birds(landmarks);
+  scene.add(birds.group);
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__landmarks = landmarks;
   const hollows = new HollowSystem(
     terrain, structures, caves, bus, state.seed, rapier, physicsWorld,
   );
@@ -289,7 +296,7 @@ async function main(): Promise<void> {
   const viewmodel = new Viewmodel(camera);
   const torch = new TorchSystem(camera, bus);
   const journal = new Journal();
-  const brochure = new ResortMap(terrain, trails, landing, resort);
+  const brochure = new ResortMap(terrain, trails, landing, resort, landmarks);
   const levelBanner = new LevelBanner();
   levelBanner.onShow = (big) => audio.play('level_up', big ? 0.9 : 0.6, big ? 1 : 1.25);
   interaction.onSwing = () => {
@@ -378,8 +385,10 @@ async function main(): Promise<void> {
   interaction.onNotify = (msg) => hud.showToast(msg);
   interaction.onPlaceRequest = (kit) => placement.begin(kit);
   interaction.crates = crates;
+  interaction.signAt = (h) => landmarks.readAt(h);
   const fishing = new Fishing(scene, camera, terrain, bus);
   interaction.fishing = fishing;
+  if (import.meta.env.DEV) Object.assign(window, { __fishing: fishing, __birds: birds, __interaction: interaction });
   fishing.onNotify = (msg) => hud.showToast(msg);
   fishing.onSound = (id, v) => audio.play(id === 'cast' ? 'fish_cast' : id === 'nibble' ? 'fish_plop' : 'fish_splash', v);
   fishing.onCatch = (sp, kg, isNew, best) => {
@@ -619,6 +628,7 @@ async function main(): Promise<void> {
       audio.setLoop('amb_day_cicadas', inGame && !night, 0.3);
       audio.setLoop('amb_night', inGame && night, 0.35);
       surf.update(renderDt, state.player.pos[0], state.player.pos[2], inGame);
+      birds.update(renderDt, state.player.pos[0], state.player.pos[2], inGame);
       audio.setLoop('campfire_loop', inGame && nearFire && !torch.lit, 0.8);
       audio.setLoop('torch_loop', inGame && torch.lit, 0.6);
       // Sound with direction (S1): the ears follow the camera every frame.

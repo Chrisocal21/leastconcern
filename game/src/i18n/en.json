@@ -8,28 +8,28 @@
     "trail": "Marked trail",
     "close": "Fold away",
     "control": "Resort trail map",
-    "places": [
-      [
-        "Boat landing",
-        "Meet the boat at the end of the jetty."
-      ],
-      [
-        "Arrival lobby",
-        "Guest reception, inland from the landing."
-      ],
-      [
-        "Lakeside fishing",
-        "Cast from the bank by the trail junction."
-      ],
-      [
-        "Summit lookout",
-        "Walk up for a view across the island."
-      ],
-      [
-        "Old harbour",
-        "Follow the coast trail for a shoreline walk."
-      ]
-    ]
+    "places": {
+      "landing": ["Boat landing", "Jetty and shed. All trails start here."],
+      "lobby": ["Arrival lobby", "Guest reception, just inland of the jetty."],
+      "fork": ["Lake Fork", "Signpost to the summit, harbour and landing."],
+      "lakeFishing": ["Lakeside fishing", "Cast from the bank for trout and bass."],
+      "summit": ["Summit lookout", "The high point, with a view of every shore."],
+      "shelter": ["Highland Rock Shelter", "Rock overhang off the trail. Follow the marker."],
+      "harbour": ["Old harbour", "Gulls overhead and an old sign to read."],
+      "northCove": ["North Cove", "Sea fishing: mackerel and sea bass."]
+    }
+  },
+  "signs": {
+    "landing": "Boat Landing",
+    "lakeFork": "Lake Fork",
+    "summit": "Summit Lookout",
+    "harbour": "Old Harbour",
+    "shelter": "Highland Rock Shelter",
+    "northCove": "North Cove",
+    "northCoveLine": "Sea fishing: mackerel, sea bass",
+    "lakeFishing": "Lakeside fishing",
+    "lakeFishingLine": "Cast from the bank",
+    "harbourStory": "Fishing boats once landed tuna here for the village cannery."
   },
   "loading": "Loading...",
   "loadingPhysics": "Loading physics...",
