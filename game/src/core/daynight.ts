@@ -128,9 +128,14 @@ function cloudTexture(rand: () => number, kind: number): THREE.CanvasTexture {
   return t;
 }
 
+/** The colour of a rainy sky at midday. */
+const RAIN_GREY = new THREE.Color(0x8d949c);
+
 export class DayNightCycle implements System {
   /** Settings master switch — combined with daylight in updateVisual. */
   shadowsEnabled = true;
+  /** 0..1 grey-sky amount from the weather: dims the sun, greys the sky and pulls the fog in. */
+  gloom = 0;
 
   private sun: THREE.DirectionalLight;
   private moon: THREE.DirectionalLight;
@@ -300,16 +305,29 @@ export class DayNightCycle implements System {
     this.fogColor.copy(FOG_NIGHT).lerp(FOG_DAY, daylight)
       .lerp(HAZE_GOLDEN, golden * 0.75 * daylight)
       .lerp(SKY_DUSK, duskBand * 0.5);
+    // Rain: a flat grey sky, a weak sun and closer fog.
+    const g = this.gloom;
+    if (g > 0) {
+      const grey = RAIN_GREY.clone().multiplyScalar(0.18 + 0.82 * daylight);
+      this.skyColor.lerp(grey, 0.7 * g);
+      this.fogColor.lerp(grey, 0.6 * g);
+      this.sun.intensity *= 1 - 0.7 * g;
+      this.hemi.intensity *= 1 - 0.2 * g;
+    }
     const fog = this.scene.fog as THREE.Fog;
+    fog.near = 60 - 35 * g;
+    fog.far = 420 - 250 * g;
     fog.color.copy(this.fogColor);
     this.horizonU.value.copy(this.fogColor);
     this.zenithU.value.copy(this.skyColor).multiply(this.zenithTint);
+    // The zenith tint is blue; grey it again so a rainy sky reads as overcast.
+    if (g > 0) this.zenithU.value.lerp(RAIN_GREY.clone().multiplyScalar(0.18 + 0.82 * daylight), 0.8 * g);
     this.sunDirU.value.copy(sunDir);
     this.skyGlowU.value.copy(SKY_GLOW_DAY).lerp(SKY_GLOW_GOLDEN, golden)
       .multiplyScalar((0.12 + 0.5 * golden) * THREE.MathUtils.smoothstep(sunElev, -0.15, 0.02));
     this.skyDome.position.copy(playerPos);
 
-    this.starsMat.opacity = Math.max(0, night - 0.25) / 0.75;
+    this.starsMat.opacity = (Math.max(0, night - 0.25) / 0.75) * (1 - this.gloom);
     this.stars.visible = this.starsMat.opacity > 0.01;
     this.stars.position.copy(playerPos);
 
@@ -327,7 +345,8 @@ export class DayNightCycle implements System {
     this.sunGlow.visible = sunElev > -0.1;
     const sunGlowMat = this.sunGlow.material as THREE.SpriteMaterial;
     sunGlowMat.color.setHex(0xffe9b0).lerp(new THREE.Color(0xff7a35), duskBand);
-    sunGlowMat.opacity = (0.55 + 0.35 * duskBand) * THREE.MathUtils.smoothstep(sunElev, -0.1, 0.1);
+    sunGlowMat.opacity = (0.55 + 0.35 * duskBand) * THREE.MathUtils.smoothstep(sunElev, -0.1, 0.1) * (1 - g);
+    if (g > 0.5) this.sunDisc.visible = false;
     this.moonGlow.position.copy(this.moonDisc.position);
     this.moonGlow.visible = moonDir.y > -0.06;
     const moonGlowMat = this.moonGlow.material as THREE.SpriteMaterial;
@@ -340,7 +359,8 @@ export class DayNightCycle implements System {
     const cloudColor = new THREE.Color(0xffffff)
       .lerp(CLOUD_GOLDEN, golden * 0.6)
       .lerp(new THREE.Color(0xffb27a), duskBand * 0.8)
-      .lerp(new THREE.Color(0x1b2640), night);
+      .lerp(new THREE.Color(0x1b2640), night)
+      .lerp(RAIN_GREY.clone().multiplyScalar(0.25 + 0.6 * daylight), 0.75 * g);
     for (const m of this.cloudMats) {
       m.color.copy(cloudColor);
       m.opacity = 0.35 + 0.55 * daylight;

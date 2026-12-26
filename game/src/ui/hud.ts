@@ -23,10 +23,10 @@ import { STRINGS, localeTag, onLocaleChange } from '../i18n';
 import { icon } from './icons';
 
 const STAT_KEYS = ['health', 'hunger', 'thirst', 'energy'] as const;
-const CHIP_KEYS = ['regen', 'injured', 'hungry', 'thirsty', 'tired', 'fire', 'armor'] as const;
+const CHIP_KEYS = ['regen', 'injured', 'hungry', 'thirsty', 'tired', 'wet', 'fire', 'armor'] as const;
 /** Chip icon names (see icons.ts). */
 const CHIP_ICONS: Record<string, string> = {
-  regen: 'health', injured: 'warn', hungry: 'food', thirsty: 'water', tired: 'energy', fire: 'fire', armor: 'shield',
+  regen: 'health', injured: 'warn', hungry: 'food', thirsty: 'water', tired: 'energy', wet: 'water', fire: 'fire', armor: 'shield',
 };
 const STAT_ICONS: Record<string, string> = { health: 'health', hunger: 'food', thirst: 'water', energy: 'energy' };
 /** At or below this a stat is LOW, and at or below CRIT it is critical. */
@@ -70,6 +70,8 @@ export class Hud {
   private statRows = new Map<string, { row: HTMLElement; lag: SVGElement; val: HTMLElement }>();
   private devVisible = false;
   private pauseMenu!: HTMLElement;
+  /** Standing in the rain in the open (set by main from the weather). */
+  wet = false;
   /** Which pause submenu is open on the right ('' = none). */
   private pmPanel = '';
   /** Last day and clock seen, for the pause status line (kept across rebuilds). */
@@ -661,6 +663,7 @@ export class Hud {
     set('thirsty', s.thirst < 20, s.thirst <= 0);
     set('tired', s.energy < 10, s.energy <= 2);
     set('fire', nearFire);
+    set('wet', this.wet);
     set('armor', armorDamageFactor(state.inventory) < 1);
   }
 

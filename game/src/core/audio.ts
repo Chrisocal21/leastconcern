@@ -10,7 +10,7 @@
 
 export type SoundId =
   // ambience & fire
-  | 'amb_waves' | 'amb_day_cicadas' | 'amb_night' | 'campfire_loop' | 'torch_loop' | 'fire_light'
+  | 'amb_waves' | 'amb_day_cicadas' | 'amb_night' | 'amb_rain' | 'campfire_loop' | 'torch_loop' | 'fire_light'
   // player
   | 'step_grass' | 'hurt' | 'death' | 'eat' | 'drink' | 'sleep' | 'morning' | 'bandage_use'
   // harvesting & combat
@@ -165,6 +165,8 @@ export class AudioSystem {
     switch (id) {
       // loops
       case 'amb_waves': return this.noiseLoop(6, 0.16, 400, (t) => 0.55 + 0.45 * Math.sin(t * 0.9));
+      // Rain: bright hiss with a slow swell. Fine as a placeholder; a recording replaces it.
+      case 'amb_rain': return this.noiseLoop(5, 0.22, 3200, (t) => 0.8 + 0.2 * Math.sin(t * 1.3));
       case 'amb_day_cicadas': return this.cicadas();
       case 'amb_night': return this.crickets();
       case 'campfire_loop': return this.crackle(4, 0.5);

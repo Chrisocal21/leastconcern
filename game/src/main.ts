@@ -48,6 +48,7 @@ import { STRINGS, resolveLocale, setLocale } from './i18n';
 import { hasItem, RECIPES } from './survival/crafting';
 import { BLOCK_ENERGY_COST, isBow } from './survival/items';
 import { LootCrates } from './world/lootCrates';
+import { Weather } from './world/weather';
 import { TRADES, tradeLevel } from './survival/trades';
 import { SEA_LEVEL } from './world/terrain';
 import { AudioSystem } from './core/audio';
@@ -164,6 +165,9 @@ async function main(): Promise<void> {
   scene.add(raiders.group);
   const guard = new NightGuard(terrain, bus, trails.paths, state.seed);
   scene.add(guard.group);
+  const weather = new Weather(state.seed, bus, rapier, physicsWorld, () => player.body);
+  scene.add(weather.group);
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__weather = weather;
 
   const archery = new ArrowSystem(terrain, animals, hollows, raiders);
   scene.add(archery.group);
@@ -522,6 +526,10 @@ async function main(): Promise<void> {
       // Ambience & fire loops (idempotent per frame) + footsteps + nightfall howl.
       const night = isNight(state);
       const inGame = !menus.cinematic && !loop.paused;
+      weather.update(renderDt, camera.position, nearFire, inGame);
+      dayNight.gloom = weather.amount;
+      hud.wet = weather.wet;
+      audio.setLoop('amb_rain', inGame && weather.amount > 0.05, 0.7 * weather.amount * (weather.sheltered ? 0.55 : 1));
       audio.setLoop('amb_waves', inGame, 0.5);
       audio.setLoop('amb_day_cicadas', inGame && !night, 0.6);
       audio.setLoop('amb_night', inGame && night, 0.7);

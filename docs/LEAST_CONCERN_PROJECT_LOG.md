@@ -425,3 +425,12 @@ The Forge has not run the game or any of the parts.
 - First ones come from supply cases (seed stock from the resort kitchen). Plant one in a garden plot to grow more: a carrot gives 3, a potato gives 4, plus the farming bonus, after the usual 2 days.
 - Growing plots show the real plant models, four per plot, small while young and full-size when ready.
 - Tested in the browser: planting, the young and ready looks, harvesting (1 planted carrot gave 3) and baking all work. No new errors. Build passes.
+
+## Dec 25, 2026: Rain
+
+- New game/src/world/weather.ts. About 3 days in 10 bring a shower of roughly 2 to 4 minutes. Day 1 is always dry. Same island, same weather, so a reload brings the same shower back.
+- In rain: the sky goes flat grey, fog closes in, the sun weakens, stars and the sun disc hide, and a soft rain sound plays (quieter under a roof). Drops fall around the player.
+- Standing in the open and away from a fire makes you Wet (a new status chip). Wet drains energy slowly instead of letting it recover. A roof overhead or a fire keeps you dry, and no drops fall right around you under a roof.
+- Test it on any day by adding ?weather=rain (or ?weather=clear) to the game's web address.
+- Tested in the browser: rain shows, the Wet chip turns on, energy fell about 1 point every 5 seconds in the open; under a roof the chip turned off and energy recovered. About 42 fps in rain (same as before). Build passes.
+- Known: trees do not count as shelter. Rain does not fill water or change crops yet.
