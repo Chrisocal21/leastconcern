@@ -443,3 +443,10 @@ The Forge has not run the game or any of the parts.
 - If several level-ups happen at once they queue and play one after another. The banner waits while a menu is open.
 - Sound is a placeholder chime (level_up); a real recording in public/assets/audio/level_up.ogg replaces it automatically.
 - Tested in the browser: player level 2 and Cooking 2 in one moment showed both banners in turn, each about 4 seconds. About 45 fps. Build passes.
+
+## Dec 25, 2026: New direction, outdoors
+
+- Chris: the game is now centered on hunting, fishing, hiking and scuba diving, plus more from free repos. The game will be free.
+- New docs/LEAST_CONCERN_FREE_PARTS_LIST.md lists free models, sounds and code for these activities, with license tags. Nothing in it is installed yet.
+- Meshy AI is out of tokens this month. Fish and other new models are simple placeholders made in code until Codex or Meshy replaces them.
+- Conflict noted: the handoff's later phases (rifle, truck, raiders) were built around survival against raiders. Chris's new direction comes first.
