@@ -518,3 +518,10 @@ Chris's rule for this file: keep the game exactly as it is, borrow only to make 
 - First-visit graphics guess (game/src/core/hardware.ts): reads the graphics chip name and starts new players on Auto at 100%, 85% or 70% resolution. Few cores or little memory move it down a step; phones start low. Auto then adjusts while playing. 24 new automatic tests with real chip names (83 in all).
 - F9 now always measures High and puts the player's own graphics back after, and Auto pauses during it. The report names the graphics setting and the first guess.
 - Next: Chris sends the game to a friend. Ask for their F9 file and where it felt choppy. Then: stutters, edge smoothing at 125%, the Forest.
+
+## Dec 26, 2026 (evening): Quieter game, more animals
+
+- Chris: the game should be calm to listen to until the raiders. The made-in-code footsteps and bush rustle are now silent (game/src/core/audio.ts, FILE_ONLY_ONESHOTS). Waves, rain, fire, wolves and every other sound stay. A real recording in public/assets/audio/ (step_grass.ogg and so on) turns each one back on by itself.
+- Chris could barely find animals. Limits raised: rabbits 10 to 14, deer 8 to 12, boar 6 to 9, chickens 6 to 9. Wolves stay at 3. Top-ups every 30 s instead of 45.
+- Speed (this machine, 125%): spread out as normal, no change. All 42 crowded into view at once: about 2 to 5 fps slower, which real play will not reach.
+- Next: Chris checks that it is quiet and that animals are easier to find.

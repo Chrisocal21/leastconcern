@@ -52,26 +52,26 @@ const DEFS: Record<AnimalKind, AnimalDef> = {
     hp: 12, walkSpeed: 1.3, runSpeed: 5.2,
     attackDamage: 0, attackRange: 0, attackCooldown: 0, giveUpRange: 0,
     loot: [{ itemId: 'meat_raw', count: 1 }, { itemId: 'bone', count: 1 }],
-    cap: 10, nightOnly: false, spawnHeight: [1.5, 12], barHeight: 0.75,
+    cap: 14, nightOnly: false, spawnHeight: [1.5, 12], barHeight: 0.75,
   },
   deer: {
     hp: 35, walkSpeed: 1.7, runSpeed: 6.6,
     attackDamage: 0, attackRange: 0, attackCooldown: 0, giveUpRange: 0,
     loot: [{ itemId: 'meat_raw', count: 2 }, { itemId: 'hide', count: 1 }, { itemId: 'bone', count: 1 }],
-    cap: 8, nightOnly: false, spawnHeight: [2.5, 20], barHeight: 2.0,
+    cap: 12, nightOnly: false, spawnHeight: [2.5, 20], barHeight: 2.0,
   },
   boar: {
     hp: 55, walkSpeed: 1.4, runSpeed: 6.0,
     attackDamage: 12, attackRange: 1.9, attackCooldown: 1.3, giveUpRange: 32,
     loot: [{ itemId: 'meat_raw', count: 2 }, { itemId: 'hide', count: 1 }, { itemId: 'bone', count: 1 }],
-    cap: 6, nightOnly: false, spawnHeight: [2.5, 22], barHeight: 1.2,
+    cap: 9, nightOnly: false, spawnHeight: [2.5, 22], barHeight: 1.2,
   },
   // Feral chickens on the low ground near the coast: quick, skittish, easy meat.
   chicken: {
     hp: 6, walkSpeed: 0.55, runSpeed: 3.4,
     attackDamage: 0, attackRange: 0, attackCooldown: 0, giveUpRange: 0,
     loot: [{ itemId: 'meat_raw', count: 1 }],
-    cap: 6, nightOnly: false, spawnHeight: [1.2, 8], barHeight: 0.6,
+    cap: 9, nightOnly: false, spawnHeight: [1.2, 8], barHeight: 0.6,
   },
   wolf: {
     hp: 40, walkSpeed: 1.9, runSpeed: 6.9,
@@ -83,7 +83,7 @@ const DEFS: Record<AnimalKind, AnimalDef> = {
 
 /** Wolves will not step closer than this to a campfire (LORE: fear of fire). */
 const FIRE_FEAR_RADIUS = 8;
-const PASSIVE_RESPAWN_INTERVAL = 45; // seconds between top-up attempts
+const PASSIVE_RESPAWN_INTERVAL = 30; // seconds between top-up attempts (was 45; more animals, Dec 26)
 const DEAD_DESPAWN_TIME = 1.8;
 /** Seconds between an animal's looks and listens (each gets a random part on top). */
 const SENSE_EVERY = 0.25;

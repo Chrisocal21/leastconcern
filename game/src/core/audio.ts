@@ -43,6 +43,15 @@ const AUDIO_BASE = '/assets/audio';
  * their placeholders (short, informative, and never repeat for minutes).
  */
 const FILE_ONLY_LOOPS = new Set<SoundId>(['amb_waves', 'amb_day_cicadas', 'amb_night']);
+/**
+ * One-shots that stay silent until a real recording exists (Chris, Dec 26):
+ * the made-in-code footsteps and bush rustle sounded like rustling all the
+ * time, and the game should be calm to listen to. A file in
+ * public/assets/audio/ (step_grass.ogg and so on) turns each one back on.
+ */
+const FILE_ONLY_ONESHOTS = new Set<SoundId>([
+  'step_grass', 'step_dirt', 'step_sand', 'step_rock', 'step_wood', 'step_water', 'bush_rustle',
+]);
 /** Seconds to fade a loop in/out — abrupt starts/stops read as bugs. */
 const LOOP_FADE = 1.5;
 /** Minimum ms between two plays of the SAME id (burst loot → one pickup). */
@@ -79,7 +88,7 @@ export class AudioSystem {
     const now = performance.now();
     if (now - (this.lastPlay.get(id) ?? -1e9) < REPLAY_GUARD_MS) return;
     this.lastPlay.set(id, now);
-    const buf = this.bufferFor(id);
+    const buf = this.bufferFor(id, FILE_ONLY_ONESHOTS.has(id));
     if (!buf) return;
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
@@ -133,7 +142,7 @@ export class AudioSystem {
     const now = performance.now();
     if (now - (this.lastPlay.get(id) ?? -1e9) < REPLAY_GUARD_MS) return;
     this.lastPlay.set(id, now);
-    const buf = this.bufferFor(id);
+    const buf = this.bufferFor(id, FILE_ONLY_ONESHOTS.has(id));
     if (!buf) return;
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
@@ -199,6 +208,7 @@ export class AudioSystem {
   /** Make the placeholder versions of these sounds now, so the first play never stutters a frame. */
   prepare(ids: SoundId[]): void {
     for (const id of ids) {
+      if (FILE_ONLY_ONESHOTS.has(id)) continue; // never played as a placeholder
       const n = isStep(id) ? STEP_VERSIONS : 1;
       for (let v = 0; v < n; v++) {
         const key = n > 1 ? `${id}#${v}` : id;
