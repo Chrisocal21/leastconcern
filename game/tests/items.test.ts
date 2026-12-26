@@ -4,13 +4,13 @@
  *
  * A test marked `test.fails` is a known hole: it states what SHOULD happen
  * and currently does not. When the hole is fixed, vitest says so and the
- * marker comes off.
+ * marker comes off. (None right now: the two crafting holes are fixed.)
  */
 import { describe, expect, test } from 'vitest';
 import { applyAction, TRAP_MAX_FISH, type Action } from '../src/core/actions';
 import { CONTAINER_SLOTS, createInitialState, INVENTORY_SLOTS, type GameState } from '../src/core/GameState';
 import { ITEM_DEFS, type ItemId } from '../src/survival/items';
-import { countItem, RECIPES } from '../src/survival/crafting';
+import { countItem, craftBlocker, RECIPES } from '../src/survival/crafting';
 
 function fresh(items: Array<[ItemId, number]> = []): GameState {
   const s = createInitialState(1);
@@ -191,17 +191,47 @@ describe('crafting', () => {
     expect(countItem(s, 'leather')).toBe(0);
   });
 
-  test.fails('KNOWN HOLE: crafting a second stone axe eats the ingredients and gives nothing', () => {
+  test('a second stone axe is refused and the ingredients stay', () => {
     const s = fresh([['axe_stone', 1], ['stick', 1], ['sharp_stone', 1], ['rope', 1]]);
     run(s, { type: 'CRAFT', recipeId: 'axe_stone' });
-    // Either a second axe fits, or the craft is refused and the ingredients stay.
-    expect(countItem(s, 'stick') + countItem(s, 'axe_stone')).toBe(2);
+    expect(countItem(s, 'axe_stone')).toBe(1);
+    expect(countItem(s, 'stick')).toBe(1);
+    expect(countItem(s, 'rope')).toBe(1);
   });
 
-  test.fails('KNOWN HOLE: crafting rope with a full rope stack eats the fiber', () => {
+  test('rope with a full rope stack is refused and the fiber stays', () => {
     const s = fresh([['rope', 20], ['fiber', 3]]);
     run(s, { type: 'CRAFT', recipeId: 'rope' });
     expect(countItem(s, 'fiber')).toBe(3);
+    expect(countItem(s, 'rope')).toBe(20);
+  });
+
+  test('the backpack is told why: no room', () => {
+    const s = fresh([['rope', 20], ['fiber', 3]]);
+    const recipe = RECIPES.find((r) => r.id === 'rope')!;
+    expect(craftBlocker(s, recipe)).toEqual({ kind: 'full' });
+  });
+
+  test('a full bag still crafts when an ingredient frees its slot', () => {
+    const s = fresh([['fiber', 3]]);
+    const filler = (Object.keys(ITEM_DEFS) as ItemId[]).filter((id) => id !== 'fiber' && id !== 'rope');
+    for (const id of filler.slice(0, INVENTORY_SLOTS - 1)) s.inventory.push({ itemId: id, count: 1 });
+    expect(s.inventory.length).toBe(INVENTORY_SLOTS);
+    run(s, { type: 'CRAFT', recipeId: 'rope' });
+    expect(countItem(s, 'rope')).toBe(1);
+  });
+
+  test('a full bag refuses a new item when nothing frees a slot', () => {
+    const s = fresh([['rope', 20], ['fiber', 3]]);
+    const recipe = RECIPES.find((r) => r.id === 'rope')!;
+    s.inventory = s.inventory.filter((x) => x.itemId !== 'rope');
+    const filler = (Object.keys(ITEM_DEFS) as ItemId[]).filter((id) => id !== 'fiber' && id !== 'rope');
+    for (const id of filler.slice(0, INVENTORY_SLOTS - 1)) s.inventory.push({ itemId: id, count: 1 });
+    s.inventory.find((x) => x.itemId === 'fiber')!.count = 6; // fiber stays after the craft
+    expect(s.inventory.length).toBe(INVENTORY_SLOTS);
+    expect(craftBlocker(s, recipe)).toEqual({ kind: 'full' });
+    run(s, { type: 'CRAFT', recipeId: 'rope' });
+    expect(countItem(s, 'fiber')).toBe(6);
   });
 });
 

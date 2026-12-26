@@ -651,6 +651,7 @@
     "closeHint": "Tab — close backpack · K — recipe book",
     "dropHint": "right-click: drop 1 · Shift+right-click: all",
     "needLevel": "You know this mix, but it needs {trade} level {level}.",
-    "needStation": "This needs {station} nearby."
+    "needStation": "This needs {station} nearby.",
+    "noRoom": "No room in your bag for this."
   }
 }

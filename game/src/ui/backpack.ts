@@ -674,7 +674,9 @@ export class BackpackView {
         ? STRINGS.backpack.needLevel
           .replace('{trade}', STRINGS.trades.names[blocker.trade])
           .replace('{level}', String(blocker.level))
-        : STRINGS.backpack.needStation.replace('{station}', STRINGS.stationNames[blocker.station]);
+        : blocker.kind === 'station'
+          ? STRINGS.backpack.needStation.replace('{station}', STRINGS.stationNames[blocker.station])
+          : STRINGS.backpack.noRoom;
       this.needEl.style.display = 'block';
     } else {
       this.needEl.style.display = 'none';

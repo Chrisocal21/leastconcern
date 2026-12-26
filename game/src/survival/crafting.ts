@@ -10,8 +10,8 @@
  * unlocks its recipes. No two recipes share an ingredient mix.
  */
 import type { GameState, InventorySlot, PlacedObjectType } from '../core/GameState';
-import { HOTBAR_SLOTS } from '../core/GameState';
-import { isHotbarItem, type ItemId } from './items';
+import { HOTBAR_SLOTS, INVENTORY_SLOTS } from '../core/GameState';
+import { ITEM_DEFS, isHotbarItem, type ItemId } from './items';
 import { tradeLevel, type TradeId } from './trades';
 
 /** Places that unlock recipes. 'fire' is any campfire. */
@@ -171,14 +171,35 @@ export function stationsNear(state: GameState): Set<StationId> {
 /** Why a matched recipe cannot be made here and now, or null when it can. */
 export function craftBlocker(
   state: GameState, recipe: Recipe,
-): { kind: 'level'; trade: TradeId; level: number } | { kind: 'station'; station: StationId } | null {
+):
+  | { kind: 'level'; trade: TradeId; level: number }
+  | { kind: 'station'; station: StationId }
+  | { kind: 'full' }
+  | null {
   if (tradeLevel(state, recipe.trade) < recipe.level) {
     return { kind: 'level', trade: recipe.trade, level: recipe.level };
   }
   if (recipe.station && !stationsNear(state).has(recipe.station)) {
     return { kind: 'station', station: recipe.station };
   }
+  if (!resultFits(state, recipe)) return { kind: 'full' };
   return null;
+}
+
+/**
+ * Would the result fit in the bag once the ingredients are used up? Without
+ * this check a craft ate the ingredients and the result was thrown away
+ * (a second stone axe, rope past a full stack).
+ */
+export function resultFits(state: GameState, recipe: Recipe): boolean {
+  const used = (id: ItemId): number => recipe.ingredients
+    .reduce((n, ing) => (!ing.tool && ing.itemId === id ? n + ing.count : n), 0);
+  const { itemId, count } = recipe.result;
+  const left = countItem(state, itemId) - used(itemId);
+  if (left + count > ITEM_DEFS[itemId].stack) return false;
+  if (left > 0) return true; // its slot is already there
+  const slotsAfter = state.inventory.filter((s) => s.count - used(s.itemId) > 0).length;
+  return slotsAfter < INVENTORY_SLOTS;
 }
 
 /** The hotbar view: first usable stacks from the bag, in bag order. */
