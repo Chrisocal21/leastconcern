@@ -1,0 +1,269 @@
+# Least Concern: Frankenstein Lab
+
+**For:** Chris, Claude Code and the Forge
+**Started:** Dec 25, 2026
+**Checked against:** the live game at commit `4690c37`
+
+## The idea
+
+A free game, stitched together from other people's free code, just for the fun of it. No money, ever. Every borrowed part gets credited, and the credits are part of the joke.
+
+This is a living file. We keep adding to it.
+
+## Chris's rule (Dec 25)
+
+**Keep our game exactly how it is.** We borrow a part only when it makes one certain thing better.
+
+- Never replace something just to replace it. If ours works, it stays.
+- A borrowed part adds to what we have, or upgrades one weak spot. It does not rebuild a working system.
+- The obvious ones go first. The rest we talk through together, one at a time.
+
+## Which list is which
+
+| File | What it holds |
+|---|---|
+| `ISLAND_PARTS_BIN.md` | Ground, trees, rocks, crafting, speed tools |
+| `LEAST_CONCERN_FREE_PARTS_LIST.md` | Models, sounds and textures for hunting, fishing, hiking and scuba |
+| **This file** | Working code to transplant: graphics, physics, sound, animal brains, game rules |
+
+Being listed here is not permission to install. Chris picks a part by its ID, for example "do H1".
+
+---
+
+## Obvious first, in this order
+
+These add to the game or fix one weak spot. None of them changes how a working part plays, and none needs new story.
+
+1. **G1:** speed inspector. For development only, so players never see it. It shows what each frame costs, so every part after it can be measured.
+2. **S1:** sound with direction, so you can hear where the deer is. Our current sounds stay exactly as they are.
+3. **S2:** footsteps by ground type. This upgrades our one grass step sound.
+4. **H1:** animals that see and hear. This upgrades the fixed flee distance. It uses our existing crouch key (C or Left Ctrl) and existing rain. It changes how prey act, so Chris plays it before it counts.
+5. **G3:** Low, Medium, High and Auto graphics. Our shadows and resolution settings stay, and the presets just set them. This ticks the open tracker task.
+6. **Y2:** automatic tests. Players never see them.
+
+**Chris, any time:** run F9 on the laptop. The last laptop test was Dec 22, before the new trees, grass, rocks, trails, rain and fishing.
+
+One part at a time. One commit each.
+
+## Together later
+
+These change how something feels, need Chris's call on story or looks, or start something new. We talk each one through before touching it.
+
+- **P1:** the physics upgrade. It builds fine, but walking may feel different. Chris does the play-check.
+- **H2:** bow draw. This changes how our bow fires.
+- **H3, H4, H5:** hunting jobs, a legendary animal, the dog. These need Chris's yes and story text.
+- **D1 to D5:** scuba. Diving does not exist yet, so it needs its own plan first.
+- **K1 to K3:** places to find, a map, seasons. What stands at the trail ends is Chris's call.
+- **G2, G4 to G8:** looks and speed extras. Each one is measured first, and goes on the High setting only.
+- **Y1:** Xbox controller
+
+---
+
+## What our game is missing today
+
+Read from the live code, not guessed.
+
+- **Prey runs at a fixed distance:** rabbit 9 m, deer 13 m, chicken 6 m. There is no sneaking and no noise, and rain changes nothing for them.
+- **Sound has volume but no direction**
+- **One footstep sound:** grass, everywhere
+- **The bow fires on a click.** There is no draw.
+- **Graphics settings are shadows on or off, plus resolution.** No Low, Medium and High, and nothing automatic.
+- **No screen effects,** and one shadow map for everything
+- **Physics is Rapier 0.14.** The newest is 0.21.
+- **Trails lead to the lake, summit and harbour.** The lake now has fishing (Dec 25). The summit and harbour have nothing yet.
+- **No map screen, no controller support, no automatic tests**
+
+---
+
+## The golden rule: take the brains, leave the paint
+
+Every donor **game** below draws with a different renderer than ours. Their graphics code will not work here. Take the rules, numbers and logic.
+
+**The one exception is Three.js itself.** Its own examples use our exact version (0.186) and our renderer (WebGPU), so graphics code from there fits.
+
+---
+
+## Status words
+
+| Status | Meaning |
+|---|---|
+| FOUND | License checked and code read. Not run. |
+| BUILD OK | Compiles in a scratch copy of our real game. Not played. |
+| IN GAME | Working in the game, and Chris has seen it |
+| DROPPED | Tried or rejected. Keep the line and say why. |
+
+---
+
+## Parts
+
+### G: Graphics and speed
+
+| ID | Part | Where | What it does for us | Watch out | Status |
+|---|---|---|---|---|---|
+| G1 | Speed inspector | Three.js: `three/addons/inspector/Inspector.js` | Shows what each frame spends its time on. Built for finding stutters. Nothing to install. | Development only. Do not ship it. | FOUND |
+| G2 | FSR upscaling | Three.js: `FSR1Node.js`, example `webgpu_upscaling_fsr1` | Draws the game smaller, then sharpens it up. More fps for a small loss in looks. | Compare it with our plain 0.75 resolution setting first | FOUND |
+| G3 | Automatic quality | The Wilds: `js/quality.js` | Low, Medium and High, plus an Auto that steps down when fps drops. Lowers resolution first, then shadows. | One small file with no imports. Also ticks the open "Low, medium and high graphics" task. | FOUND |
+| G4 | Fewer draw calls for plants | Ocean Drive: `src/renderer/batched-cull.js` | Skips each hidden plant without needing many small tiles. Our tiles pushed draw calls from about 200 to 340. | Relies on the insides of Three.js 0.186, so an upgrade can break it. Test on one plant type first. | FOUND |
+| G5 | Contact shadows | Three.js: `GTAONode.js`, example `webgpu_postprocessing_ao` | Soft dark corners where things touch the ground | Costs speed. High setting only. | FOUND |
+| G6 | Sharper sun shadows | Three.js: `CSMShadowNode.js`, example `webgpu_shadowmap_csm` | Crisp shadows up close that still reach far away | Draws shadows several times. Measure it. | FOUND |
+| G7 | God rays | Three.js: `GodraysNode.js`, example `webgpu_postprocessing_godrays` | Sunbeams at golden hour, and underwater | High setting only | FOUND |
+| G8 | Nanite-style detail | npm: `three-virtual-geometry` 0.1.3 (MIT) | The graphics card picks how much detail to draw. Could allow much heavier rocks. | Very young. Still objects only. Side test only. | FOUND |
+
+### P: Physics
+
+| ID | Part | Where | What it does for us | Watch out | Status |
+|---|---|---|---|---|---|
+| P1 | Rapier 0.14 to 0.21 | npm: `@dimforge/rapier3d-compat` (Apache 2.0) | Faster physics, with room for bigger bases | Walking may feel a little different. See the play-check below. | **BUILD OK** |
+
+**What was tested for P1:**
+- Our real game compiled and built with 0.21 and **no code changes**
+- On an island-sized test world, one physics step went from about 1.8 ms to 0.7 ms, roughly 2.5 times faster. That ran on a cloud computer, not the laptop.
+- The "simd" version was no better, so use the plain one
+
+This is headroom, not a big fps jump.
+
+**Play-check for P1:** walk up hills, jump, climb stairs, bump into walls, go through doors, build a floor and stand on it, swim, use the raft, load an old save.
+
+### S: Sound
+
+| ID | Part | Where | What it does for us | Watch out | Status |
+|---|---|---|---|---|---|
+| S1 | Sound with direction | Ocean Drive: `src/audio/spatial.js` | Places a sound in the world, and makes far sounds duller. Uses what browsers already have, so no library. | Needs a new `playAt(sound, position)` next to our `play()`. Menu and pickup sounds stay as they are. | FOUND |
+| S2 | Footsteps by ground type | Leonida: `src/systems/audio/footstepDriver.ts`. Ocean Drive: `src/audio/footsteps.js` | Sand, grass, rock and wood each sound different | Leonida asks its city what the ground is. We would ask our terrain. | FOUND |
+
+### H: Hunting and animals
+
+| ID | Part | Where | What it does for us | Watch out | Status |
+|---|---|---|---|---|---|
+| H1 | Seeing and hearing | Popelyshche: `js/entities.js`, functions `makeNoise` and `senseTick` | Sneaking halves how far you are seen. Sprinting is loud. Rain hides you. Animals remember where you were. | Written for zombies, so prey needs longer ranges. We already have crouch (C or Left Ctrl) to use for sneaking, and rain already exists. | FOUND |
+| H2 | Bow draw | The Wilds: `js/archery.js` | Hold to draw for up to 0.8 s. A quick shot flies weakly. Also has a hit check that stops arrows skipping past small animals. | Numbers will need tuning to our bow | FOUND |
+| H3 | Hunting jobs | The Wilds: `js/bounties.js` | A notice board that asks for an animal and pays for it | Idea only. Needs Chris's yes and story text. | FOUND |
+| H4 | One legendary animal | The Wilds: `js/legends.js` | One great beast with a lair, and a reward for tracking it down | Idea only. Take the rules, not their creatures or names. | FOUND |
+| H5 | The dog | The Wilds: `js/companion.js` | Follows, guards, gets knocked down and gets back up | Chris said maybe. Free dog model is in the free parts list. | FOUND |
+
+**Starting numbers from H1:** walking is heard at 3.2 m, sprinting at 7.5 m, sneaking not at all. Full rain cuts sight by 20%.
+
+### D: Scuba diving
+
+| ID | Part | Where | What it does for us | Watch out | Status |
+|---|---|---|---|---|---|
+| D1 | Fish schools | Yuka (already in the free parts list). For huge schools, Three.js example `webgpu_compute_birds` | Fish that swim as a group. The Three.js one moves 8,192 at once on the graphics card. | The Three.js one needs WebGPU and has no backup. Start with Yuka. | FOUND |
+| D2 | Light ripples on the sea floor | Three.js example `webgpu_backdrop_water` | Moving light patterns on the floor, plus water you can see through | Use this instead of `threejs-caustics` in the free parts list, which needs a rewrite | FOUND |
+| D3 | Murky water | Three.js example `webgpu_custom_fog_scattering` | Far things blur as well as fade | Costs speed. Try our own simple blue fog first. | FOUND |
+| D4 | Sunbeams from above | Same as G7 | The classic diving look | High setting only | FOUND |
+| D5 | Real ripples | Three.js example `webgpu_compute_water` | Rings spread when the bobber lands or you surface | Needs WebGPU, no backup. Fishing already has a simple ripple ring that works, so this is a looks upgrade only. | FOUND |
+
+### K: Hiking and exploring
+
+| ID | Part | Where | What it does for us | Watch out | Status |
+|---|---|---|---|---|---|
+| K1 | Places worth finding | The Wilds: `js/pois.js` | Walk within 14 m and it is discovered. A lookout tower reveals what is around it. | Good fit for our empty trail ends. What stands there is Chris's call. | FOUND |
+| K2 | A map that fills in | The Wilds: `js/map.js` | Places you have not visited stay blank | Drawn for a much bigger world | FOUND |
+| K3 | Seasons | The Wilds: `js/seasons.js` | Spring, summer, autumn and winter change crops, weather and cold | Chris said maybe. Their year is 12 days. | FOUND |
+
+### Y: Under the hood
+
+| ID | Part | Where | What it does for us | Watch out | Status |
+|---|---|---|---|---|---|
+| Y1 | Xbox controller | The Wilds: `js/gamepad.js` | Sticks, triggers and menu steering | One file with no imports. The backpack cloth needs its own plan. | FOUND |
+| Y2 | Automatic tests | npm: `vitest` (MIT) | Checks that items are never lost or doubled. Do this before the inventory rebuild. | Not part of the shipped game | FOUND |
+
+### L: Later shelf
+
+Chris put these off. They wait here so we do not search again.
+
+| ID | Part | Where |
+|---|---|---|
+| L1 | Reload and ammo rules | Dead Signal: `src/weapons/WeaponState.ts` |
+| L2 | Bullets with different hits on wood, sand and metal | Leonida: `src/systems/weapons/Hitscan.ts` |
+| L3 | Getting in and out of a truck | Leonida: `src/systems/vehicles/PlayerControl.ts` |
+| L4 | Driving that sinks in sand and stalls in water | Ocean Drive: `src/vehicles/sim.js` |
+| L5 | Smarter pathfinding | navcat (in the parts bin). Our own `trails.ts` already has a path search we could reuse. |
+| L6 | Machines that keep working and save | Estrato: `src/server/machines/MachineSim.ts` |
+
+---
+
+## How to transplant a part
+
+1. Chris picks the ID
+2. Open the donor repo at the commit listed below and check the license again
+3. Copy the smallest useful piece. Rewrite it in TypeScript to fit our code.
+4. Put a comment at the top: where it came from, who made it, which license
+5. Save the donor's license text in `game/licenses/`
+6. Add a line to `CREDITS.md`
+7. Run F9 on the laptop before and after. Fail the limit, take it back out.
+8. Chris plays it
+9. Change the status here and add a line to the log
+
+---
+
+## License rules for a free game
+
+Being free opens a few doors. **It does not open all of them.** Plain-language guide, not legal advice.
+
+| License | Can we use it? |
+|---|---|
+| CC0 | Yes. No credit needed, but we credit anyway. |
+| MIT, BSD, Apache 2.0 | Yes. Keep the license text and the author's name. |
+| CC BY | Yes, with credit |
+| CC BY-NC, PolyForm Noncommercial | Yes, **because we make no money.** Mark the credit line "FREE ONLY". Ads, sales and maybe donations are off the table while it is in the game. |
+| GPL, AGPL | Ask Chris first. We would likely have to publish our whole game's code under the same license. Never mix with FREE ONLY parts. |
+| No license at all | **No.** A free game does not change this. Study it, or ask the author. |
+| Anyone's characters, brands or ripped game files | Never |
+
+**Message for asking an author.** Only Chris sends it:
+
+> Hi! I'm making a free, non-commercial browser survival game stitched together from open source parts, with full credits. I'd love to use a piece of your project. Would you be open to adding a license like MIT, or giving me permission in writing?
+
+---
+
+## Donor repos
+
+| Name | Repo | Commit | License | Copyright line |
+|---|---|---|---|---|
+| Three.js | https://github.com/mrdoob/three.js (tag r186) | `9b4a2ac` | MIT | 2010-2026 three.js authors |
+| The Wilds | https://github.com/CptNope/Survival-Game | `81469dc` | MIT | 2025 Survival Game |
+| Popelyshche | https://github.com/maksimsonik07-max/popelyshche | `53cb243` | MIT | 2026 maksimsonik07-max |
+| Ocean Drive | https://github.com/StarKnightt/ocean-drive | `bc9b260` | MIT | 2026 Prasenjit (StarKnightt) |
+| Leonida | https://github.com/bridge-mind/leonida | `c09af18` | MIT | 2026 BridgeMind |
+| Dead Signal | https://github.com/bridge-mind/claude-opus-5.5-zombies-game | `9805c3e` | MIT | 2026 BridgeMind |
+| Estrato | https://github.com/EijunnN/estrato | `5cd494a` | MIT | 2026 EijunnN |
+
+- **Leonida is a GTA fan project.** Take systems only. Never its names, places or characters.
+- **Ocean Drive's people are Mixamo characters** with their own terms. Do not take them.
+
+## Do not take from these
+
+| Repo | Why |
+|---|---|
+| Tanner253/fps (DOGTAG) | No license |
+| obecerra3/OpenWorldJS | No license |
+| brunosimon/infinite-world | No license |
+| stickyfingies/grove | No license |
+| AlexSergey/opensa | No license, and it runs Rockstar's game |
+| tomo0613/offroadJS_v2 | GPL. Ideas only. |
+
+---
+
+## Adding a new part
+
+Copy this row into the right table and take the next number:
+
+```
+| X0 | Part name | Repo: exact file | What it does for us | What could go wrong | FOUND |
+```
+
+Rules:
+- Name the exact file, not just the repo
+- Check the license on the real page. Never guess.
+- Add new repos to the donor table with the commit
+- Never delete a row. Mark it DROPPED and say why.
+
+---
+
+## Lab log
+
+| Date | What happened |
+|---|---|
+| Dec 25, 2026 | File started. 26 active parts and 6 on the later shelf. P1 builds with our real game. Nothing transplanted yet. |
+| Dec 25, 2026 | Checked by Claude Code against the live game. Added Chris's rule (keep the game, borrow only to improve). Sorted the parts into "obvious first" and "together later". Fixed three facts: the lake has fishing, the crouch key already exists, and rain already exists. |
