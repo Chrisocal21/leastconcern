@@ -61,6 +61,8 @@ Trees are built in code (`game/src/world/trees.ts`) from these CC0 pictures. Fil
 |---|---|---|---|
 | Speed inspector, development only (`game/src/dev/inspector.ts` loads `three/addons/inspector/Inspector.js`) | three.js authors, r186 | https://github.com/mrdoob/three.js | MIT. See `game/licenses/three-LICENSE.txt`. Not in the player build. |
 | Sound with direction: the idea of a 3D panner plus a filter that dulls far sounds (`playAt` in `game/src/core/audio.ts`), from Ocean Drive `src/audio/spatial.js` at commit `bc9b260`. Rewritten for our code; their reverb part not used. | Prasenjit (StarKnightt) | https://github.com/StarKnightt/ocean-drive | MIT. See `game/licenses/ocean-drive-LICENSE.txt`. |
+| Footstep sounds by ground: the recipes for grass, sand, rock, wood and water steps (`game/src/core/footstepSynth.ts`), from Ocean Drive `src/audio/footsteps.js` at commit `bc9b260`. Rewritten to be made once and kept, like our other placeholder sounds. The dirt step is ours. | Prasenjit (StarKnightt) | https://github.com/StarKnightt/ocean-drive | MIT. See `game/licenses/ocean-drive-LICENSE.txt`. |
+| Footsteps by ground: the idea of checking what is under the player only twice a second with a ray straight down (`game/src/player/footsteps.ts`), from Leonida `src/systems/audio/footstepDriver.ts` at commit `c09af18`. Rewritten to ask our terrain. No names, places or characters taken. | BridgeMind | https://github.com/bridge-mind/leonida | MIT. See `game/licenses/leonida-LICENSE.txt`. |
 
 ## Notice about development assets
 

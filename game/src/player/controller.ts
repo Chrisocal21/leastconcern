@@ -51,6 +51,10 @@ export class PlayerController implements System {
   private controller: RAPIER.KinematicCharacterController;
   private velocityY = 0;
   private grounded = false;
+  /** True while standing on something (false in the air, mid-jump). */
+  get onGround(): boolean {
+    return this.grounded;
+  }
   private prevPos = new THREE.Vector3();
   private currPos = new THREE.Vector3();
 

@@ -54,6 +54,7 @@ import { Weather } from './world/weather';
 import { TRADES, tradeLevel } from './survival/trades';
 import { SEA_LEVEL } from './world/terrain';
 import { AudioSystem } from './core/audio';
+import { Footsteps } from './player/footsteps';
 import {
   AUTOSAVE_SLOT, clearActiveSlot, deleteSlot, loadActive, saveToSlot, setActiveSlot,
 } from './save/persistence';
@@ -195,7 +196,8 @@ async function main(): Promise<void> {
 
   // ---- Game shell: settings + title/intro/death screens ----
   const audio = new AudioSystem(settings.volume);
-  if (import.meta.env.DEV) Object.assign(window, { __audio: audio });
+  const footsteps = new Footsteps(rapier, physicsWorld, terrain, player, audio);
+  if (import.meta.env.DEV) Object.assign(window, { __audio: audio, __footsteps: footsteps });
   let fovKick = 0; // sprint FOV offset, in degrees
   const tutorial = new Tutorial(bus);
   let walked = 0; // metres this session, for the tutorial key
@@ -468,7 +470,6 @@ async function main(): Promise<void> {
   let autosaveTimer = 0;
   let wasNight = false;
   const earDir = new THREE.Vector3();
-  let stepTimer = 0;
   hud.onSaveSlot = (slot) => {
     const ok = saveToSlot(state, slot);
     hud.showToast(ok ? STRINGS.saves.saved : STRINGS.saves.saveFailed);
@@ -571,12 +572,7 @@ async function main(): Promise<void> {
       const moving =
         input.pointerLocked &&
         (input.isDown('KeyW') || input.isDown('KeyA') || input.isDown('KeyS') || input.isDown('KeyD'));
-      stepTimer -= renderDt;
-      if (moving && stepTimer <= 0) {
-        audio.play('step_grass', 0.45);
-        stepTimer = player.isSprinting ? 0.3 : 0.45;
-      }
-      if (!moving) stepTimer = Math.max(stepTimer, 0.12);
+      footsteps.update(renderDt, moving);
       hud.update(
         renderDt, dayNight.clockText, state, interaction.target,
         interaction.canSleep, placement.hudInfo(), nearFire,

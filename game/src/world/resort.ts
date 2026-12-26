@@ -17,6 +17,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Terrain } from './terrain';
 import type { Landing } from './landing';
 import type { Vegetation } from './vegetation';
+import { colliderSurface } from './surfaces';
 
 const LOBBY_URL = '/assets/models/resort/arrival_lobby.glb';
 /** The raised floor's footprint in the model (metres), and its height. */
@@ -51,11 +52,12 @@ export class Resort {
     this.group.add(base);
     const q = new THREE.Quaternion().setFromEuler(this.group.rotation);
     const bc = new THREE.Vector3(0, base.position.y, 0).applyMatrix4(this.group.matrixWorld);
-    world.createCollider(
+    const baseCollider = world.createCollider(
       rapier.ColliderDesc.cuboid((FLOOR_W - 0.1) / 2, baseDepth / 2, (FLOOR_D - 0.1) / 2)
         .setTranslation(bc.x, bc.y, bc.z)
         .setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }),
     );
+    colliderSurface.set(baseCollider.handle, 'rock');
 
     new GLTFLoader().loadAsync(LOBBY_URL).then((gltf) => {
       const model = gltf.scene;
@@ -90,7 +92,8 @@ function createTrimesh(mesh: THREE.Mesh, rapier: typeof RAPIER, world: RAPIER.Wo
   const index = geo.index
     ? new Uint32Array(geo.index.array)
     : Uint32Array.from({ length: pos.count }, (_, i) => i);
-  world.createCollider(rapier.ColliderDesc.trimesh(verts, index));
+  // The lobby floor is grey stone, so footsteps on it sound like rock.
+  colliderSurface.set(world.createCollider(rapier.ColliderDesc.trimesh(verts, index)).handle, 'rock');
 }
 
 /**

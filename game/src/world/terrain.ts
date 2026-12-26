@@ -11,6 +11,7 @@ import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 import { attribute, mix, positionWorld, texture, vec2, vec3, clamp, float, sin, abs, time, dot, max, smoothstep as smooth } from 'three/tsl';
 import { SimplexNoise2D } from './noise';
 import { mulberry32 } from './rng';
+import { colliderSurface } from './surfaces';
 
 export const ISLAND_SIZE = 600;
 export const SEA_LEVEL = 0;
@@ -375,7 +376,8 @@ export class Terrain {
     const geo = this.mesh.geometry;
     const vertices = new Float32Array((geo.attributes.position as THREE.BufferAttribute).array);
     const indices = new Uint32Array(geo.index!.array);
-    world.createCollider(rapier.ColliderDesc.trimesh(vertices, indices));
+    const c = world.createCollider(rapier.ColliderDesc.trimesh(vertices, indices));
+    colliderSurface.set(c.handle, 'terrain');
   }
 
   /** A walkable spawn point on the beach, deterministic for the seed. */

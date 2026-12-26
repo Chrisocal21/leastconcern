@@ -8,11 +8,14 @@
  * One-shots: play(id). One-shots from a place: playAt(id, pos). Loops: setLoop(id, on, volume) — idempotent per frame.
  */
 
+import { synthStep, type StepGround } from './footstepSynth';
+
 export type SoundId =
   // ambience & fire
   | 'amb_waves' | 'amb_day_cicadas' | 'amb_night' | 'amb_rain' | 'campfire_loop' | 'torch_loop' | 'fire_light'
   // player
-  | 'step_grass' | 'hurt' | 'death' | 'eat' | 'drink' | 'sleep' | 'morning' | 'bandage_use'
+  | 'step_grass' | 'step_dirt' | 'step_sand' | 'step_rock' | 'step_wood' | 'step_water'
+  | 'hurt' | 'death' | 'eat' | 'drink' | 'sleep' | 'morning' | 'bandage_use'
   // harvesting & combat
   | 'chop_wood' | 'tree_fall' | 'hit_stone' | 'bush_rustle' | 'pickup' | 'swing'
   | 'bow_release' | 'shield_block' | 'animal_die' | 'wolf_howl'
@@ -25,6 +28,11 @@ export type SoundId =
   | 'repair' | 'structure_hit' | 'structure_break' | 'demolish'
   // hollows & story beats
   | 'hollow_whisper' | 'hollow_dissolve' | 'raid_start';
+
+type StepSound = Extract<SoundId, `step_${string}`>;
+const isStep = (id: SoundId): id is StepSound => id.startsWith('step_');
+/** Placeholder footsteps come in a few versions each, so two steps in a row never match exactly. */
+const STEP_VERSIONS = 3;
 
 const AUDIO_BASE = '/assets/audio';
 /**
@@ -188,6 +196,17 @@ export class AudioSystem {
     this.loops.delete(id);
   }
 
+  /** Make the placeholder versions of these sounds now, so the first play never stutters a frame. */
+  prepare(ids: SoundId[]): void {
+    for (const id of ids) {
+      const n = isStep(id) ? STEP_VERSIONS : 1;
+      for (let v = 0; v < n; v++) {
+        const key = n > 1 ? `${id}#${v}` : id;
+        if (!this.synths.has(key)) this.synths.set(key, this.synthesize(id));
+      }
+    }
+  }
+
   // ---------- buffer resolution: file → synth fallback ----------
 
   private bufferFor(id: SoundId, fileOnly = false): AudioBuffer | null {
@@ -197,10 +216,11 @@ export class AudioSystem {
     }
     if (state === undefined) this.tryLoadFiles(id); // kick off once, play synth now
     if (fileOnly) return null;
-    let synth = this.synths.get(id);
+    const key = isStep(id) ? `${id}#${Math.floor(Math.random() * STEP_VERSIONS)}` : id;
+    let synth = this.synths.get(key);
     if (!synth) {
       synth = this.synthesize(id);
-      this.synths.set(id, synth);
+      this.synths.set(key, synth);
     }
     return synth;
   }
@@ -234,6 +254,12 @@ export class AudioSystem {
   // ---------- procedural placeholders ----------
 
   private synthesize(id: SoundId): AudioBuffer {
+    if (isStep(id)) {
+      const data = synthStep(id.slice(5) as StepGround, this.ctx.sampleRate);
+      const buf = this.ctx.createBuffer(1, data.length, this.ctx.sampleRate);
+      buf.copyToChannel(data, 0);
+      return buf;
+    }
     switch (id) {
       // loops
       case 'amb_waves': return this.noiseLoop(6, 0.16, 400, (t) => 0.55 + 0.45 * Math.sin(t * 0.9));
@@ -259,7 +285,6 @@ export class AudioSystem {
       case 'bush_rustle': return this.softClick(1250);
       case 'backpack_open': return this.noiseBurst(0.3, 2200, 0.3);
       case 'backpack_close': return this.noiseBurst(0.22, 1800, 0.3);
-      case 'step_grass': return this.noiseBurst(0.09, 1400, 0.22);
       case 'bandage_use': return this.noiseBurst(0.35, 2600, 0.3);
       case 'sleep': return this.noiseBurst(0.5, 900, 0.25);
       // whooshes

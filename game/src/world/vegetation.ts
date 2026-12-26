@@ -7,6 +7,7 @@
  *   without touching the placement logic.
  */
 import * as THREE from 'three';
+import { colliderSurface } from './surfaces';
 import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { attribute, bumpMap, dot, float, mix, normalWorld, positionWorld, smoothstep, texture, vec3 } from 'three/tsl';
@@ -750,7 +751,9 @@ export class Vegetation {
     const desc = this.rapier.ColliderDesc.ball(0.85 * scale)
       .setTranslation(pos.x, pos.y + 0.3 * scale, pos.z)
       .setSensor(sensor);
-    return this.physicsWorld.createCollider(desc).handle;
+    const handle = this.physicsWorld.createCollider(desc).handle;
+    colliderSurface.set(handle, 'rock');
+    return handle;
   }
 
   private createJunkCollider(pos: THREE.Vector3, rotY: number): number {
