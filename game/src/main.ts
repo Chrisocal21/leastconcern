@@ -36,6 +36,7 @@ import { PlacementSystem } from './building/placement';
 import { AnimalSystem } from './enemies/animals';
 import { HollowSystem } from './enemies/hollows';
 import { RaiderSystem } from './enemies/raiders';
+import { NightGuard } from './npc/nightGuard';
 import { CaveMouths } from './world/caves';
 import { BackpackView } from './ui/backpack';
 import { RecipeBook } from './ui/recipebook';
@@ -156,6 +157,8 @@ async function main(): Promise<void> {
   scene.add(hollows.group);
   const raiders = new RaiderSystem(terrain, structures, bus, state.seed, rapier, physicsWorld);
   scene.add(raiders.group);
+  const guard = new NightGuard(terrain, bus, trails.paths, state.seed);
+  scene.add(guard.group);
 
   const archery = new ArrowSystem(terrain, animals, hollows, raiders);
   scene.add(archery.group);
@@ -486,6 +489,7 @@ async function main(): Promise<void> {
       animals.updateVisual(renderDt, camera);
       hollows.updateVisual(renderDt, camera);
       raiders.updateVisual(renderDt, camera);
+      guard.update(renderDt, camera, !menus.cinematic && !loop.paused);
       physicsDebug.update();
 
       // Held torch: burn fuel, drive the light, and expose it to the enemy

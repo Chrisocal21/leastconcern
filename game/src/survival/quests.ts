@@ -47,7 +47,7 @@ export const QUESTS: QuestDef[] = [
   { id: 'fire1', counter: 'campfire', target: 3, xp: 40 },
   { id: 'hunter1', counter: 'kill_any', target: 5, xp: 60 },
   { id: 'wolf1', counter: 'kill_wolf', target: 3, xp: 80 },
-  { id: 'hollow1', counter: 'kill_hollow', target: 1, xp: 100 },
+  // hollow1 is off while the Hollow Ones are (enemies/hollows.ts).
   { id: 'survive1', counter: 'day', target: 3, xp: 60 },
   { id: 'survive2', counter: 'day', target: 7, xp: 150 },
   { id: 'survive3', counter: 'day', target: 15, xp: 300 },

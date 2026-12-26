@@ -67,12 +67,16 @@ type RaiderState = 'advance' | 'smash' | 'fight' | 'retreat' | 'dead';
 type ClipName = 'Idle' | 'Walking' | 'Running' | 'Attack' | 'Hit' | 'Death';
 const CLIPS: ClipName[] = ['Idle', 'Walking', 'Running', 'Attack', 'Hit', 'Death'];
 
-interface Loaded {
+export interface Loaded {
   scene: THREE.Object3D;
   clips: Record<ClipName, THREE.AnimationClip>;
 }
 
 let loaded: Loaded | null = null;
+/** The loaded person model and its clips, or null until it arrives. The night guard borrows it. */
+export function personModel(): Loaded | null {
+  return loaded;
+}
 new GLTFLoader().loadAsync(MODEL_URL).then((gltf) => {
   const clips = {} as Record<ClipName, THREE.AnimationClip>;
   for (const name of CLIPS) {

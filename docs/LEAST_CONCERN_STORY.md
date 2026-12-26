@@ -46,6 +46,13 @@ The people on the island are the least concern of a world with much bigger probl
 - They attack the base every fifth night
 - **The resort has guns and ammo (APPROVED, Dec 22, 2026).** The supply is limited. The resort gains some ammo after each attack, from what the raiders leave behind. Not built yet: it belongs with the resort and defense phases.
 
+### The night guard (APPROVED, Dec 25, 2026)
+
+- A resort guard who stayed. On ordinary nights he walks the old guest trails with a flashlight, so the player sees a light moving in the distance.
+- Friendly, but out of reach for now: no talking until people arrive (Phase 10). Up close he stops, shines his light at the player for a moment, then walks on.
+- He stays home on raid nights. He replaces the Hollow Ones, which are switched off (see "Do not use").
+- Open: his name, his story, and how he joins the group later.
+
 ### The resort site (APPROVED, Dec 22, 2026)
 
 The resort is more than guest rooms. It has three layers:

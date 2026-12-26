@@ -365,3 +365,13 @@ The Forge has not run the game or any of the parts.
 - Speed: 900-2,000 triangles each, 90-200 KB a file (down from 0.8-5.6 MB).
 - Waiting for something to find (loot crates or raider drops): recurve bow, sport and turkey-killer arrows, trident spear, modern fishing rod, flashlight.
 - Known, not new: the torch sits half off the backpack cloth's top-left edge (it did before too). The hand-held fishing rod no longer shows a short dangling line.
+
+## Dec 25, 2026: Hollow Ones off, night guard added
+
+- All remaining Meshy originals committed to assets-library (not used by the game yet).
+- Hollow Ones switched off (game/src/enemies/hollows.ts, HOLLOWS_ENABLED). The story file lists them under "Do not use". The code stays, because its stalking may become the Stillback later. Their quest ("Bring down a Hollow One") no longer counts.
+- New: the night guard (game/src/npc/nightGuard.ts), approved by Chris today. On ordinary nights he walks the three guest trails with a flashlight, looks around at trail ends, and takes a new trail at the lake junction. Within 16 m he stops, shines his light at the player for 3 seconds, then walks on, away from the player. He stays home on raid nights and leaves by day once the player is 45 m away.
+- He borrows the raider's body (tinted cooler) until he has his own model. He has no collider, so the player can walk through him, and he cannot be hit.
+- The flashlight is a real spotlight plus a faint visible cone and a lens glow. The light is in the scene from the start at zero brightness, so the light count never changes (no shader rebuilds).
+- Tested in the browser: he spawns at night, notices and walks away, and is gone by day. Frame rate in the test browser was about the same at night with him (26 fps) as by day (28 fps). Laptop check still needed.
+- Next: which new models go in the crafting table build menu, then the pause menu redesign.

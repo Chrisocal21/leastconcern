@@ -28,6 +28,12 @@ import { mulberry32 } from '../world/rng';
 import { HealthBar } from './healthBar';
 import { disposeObject3D } from '../core/three-utils';
 
+/**
+ * Off: the story rules the Hollow Ones out (LEAST_CONCERN_STORY.md, "Do not
+ * use"). The code stays: its stalking may become the Stillback later.
+ */
+const HOLLOWS_ENABLED = false;
+
 type HollowState = 'emerge' | 'stalk' | 'approach' | 'frozen' | 'smash' | 'dissolve';
 
 const HP = 70;
@@ -270,6 +276,7 @@ export class HollowSystem implements System {
   // ---------- AI ----------
 
   private desiredCount(): number {
+    if (!HOLLOWS_ENABLED) return 0;
     const findings = this.bus.state.lore.collectedFindings.length;
     return Math.min(MAX_ACTIVE, 1 + Math.floor(findings / 2));
   }
