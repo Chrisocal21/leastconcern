@@ -22,6 +22,7 @@ import {
   ARROW_SPEED, BOW_DAMAGE, BOW_DRAW_SECONDS, RECURVE_DAMAGE_FACTOR, SPORT_ARROW_BONUS, drawPower, isBow,
 } from '../survival/items';
 import type { LootCrates } from '../world/lootCrates';
+import type { BeachFinds } from '../world/beachFinds';
 import { countItem, getHotbarStacks, hasItem } from '../survival/crafting';
 import { CROPS, GROW_DAYS, TRAP_MAX_FISH } from '../core/actions';
 import { PRACTICE_XP, TRADES, healFactor, tradeLevel, type TradeId } from '../survival/trades';
@@ -79,6 +80,8 @@ export type InteractionTarget =
   | { kind: 'fish'; phase: FishPhase }
   /** A supply case; daysLeft > 0 means it is empty until then. */
   | { kind: 'crate'; id: string; daysLeft: number }
+  /** Something washed up on the beach, ready to pick up. */
+  | { kind: 'find'; id: string; item: ItemId }
   /** A sign or trail marker: its words show as the prompt. */
   | { kind: 'sign'; text: string }
   | null;
@@ -106,6 +109,8 @@ export class InteractionSystem implements System {
   onOpenChest: ((chestId: string) => void) | null = null;
   /** Supply cases around the island (set by main). */
   crates: LootCrates | null = null;
+  /** Bottles and cans on the beach (set by main). */
+  finds: BeachFinds | null = null;
   /** Words on the sign behind a collider, if it is one (set by main). */
   signAt: ((colliderHandle: number) => string | undefined) | null = null;
   /** Rod fishing (set by main). */
@@ -350,6 +355,9 @@ export class InteractionSystem implements System {
       case 'chest':
         this.onOpenChest?.(target.id);
         break;
+      case 'find':
+        this.finds?.take(target.id);
+        break;
       case 'crate':
         if (target.daysLeft > 0 || !this.crates) return;
         this.onCrateOpened?.(this.crates.open(target.id));
@@ -391,6 +399,8 @@ export class InteractionSystem implements System {
     if (hit) {
       const crate = this.crates?.byCollider(hit.collider.handle);
       if (crate) return { kind: 'crate', id: crate.id, daysLeft: this.crates!.daysLeft(crate.id) };
+      const find = this.finds?.at(hit.collider.handle);
+      if (find) return { kind: 'find', id: find.id, item: find.item };
       const sign = this.signAt?.(hit.collider.handle);
       if (sign) return { kind: 'sign', text: sign };
       const obj = this.vegetation.objectByColliderHandle(hit.collider.handle);
@@ -418,9 +428,10 @@ export class InteractionSystem implements System {
           case 'campfire':
           case 'cookfire': {
             const s = this.bus.state;
-            // Water boils in a fired clay pot (a hide skin would burn). The
-            // cooking fire has its own iron pot, so it needs none.
-            const pot = type === 'cookfire' || hasItem(s, 'clay_pot');
+            // Water boils in a fired clay pot or a tin can from the beach (a
+            // bottle or hide skin would burn). The cooking fire has its own
+            // iron pot, so it needs none.
+            const pot = type === 'cookfire' || hasItem(s, 'clay_pot') || hasItem(s, 'tin_can');
             return {
               kind: 'campfire',
               id: structureId,

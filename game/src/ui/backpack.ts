@@ -100,7 +100,7 @@ const ZONE_CELLS: Record<Zone, Array<[number, number]>> = {
 /** When its own part is full, a pile borrows a cell from these, in order. */
 const BORROW: Zone[] = ['materials', 'kits', 'tools', 'food'];
 const RAW_FOOD = new Set<ItemId>([
-  'meat_raw', 'fish_raw', 'potato', 'carrot', 'container_empty', 'container_water', 'clay_pot',
+  'meat_raw', 'fish_raw', 'potato', 'carrot', 'container_empty', 'container_water', 'clay_pot', 'tin_can',
 ]);
 /** Which part of the cloth an item belongs in. */
 function zoneOf(itemId: ItemId): Zone {

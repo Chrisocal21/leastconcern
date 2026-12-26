@@ -129,6 +129,7 @@ Added by Chris, Dec 21. The current HUD and menus are the original's and need to
 - [ ] Highland Rock Shelter with its trail marker (Chris to see)
 - [ ] Lake Fork signpost, second post where the summit and harbour trails part, Lakeside fishing sign (Chris to see)
 - [ ] Old Harbour sign, gulls over the harbour, heron at the lake (Chris to see)
+- [ ] Plastic bottles and tin cans wash up on the beach, two by where you wake up; a tin can boils water like a pot (Chris to see)
 
 - [ ] Cloth still works as the main screen
 - [ ] Hotbar the player sets

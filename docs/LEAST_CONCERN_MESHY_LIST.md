@@ -54,6 +54,8 @@ These are inventory and crafting-tarp items. They already exist in the game but 
 | To make | lc-fish-raw.glb | Raw fish fillet | 0.25 m long | "A raw fish fillet, pale pink flesh with skin on one side, lying flat, fresh and moist." | |
 | To make | lc-fish-cooked.glb | Cooked fish | 0.30 m long | "A whole small fish cooked over a campfire, browned crispy skin with grill char marks, lying flat." | |
 | To make | lc-fish-dried.glb | Dried fish | 0.25 m long | "A split and sun-dried fish, flattened, dark amber colour, tied with a short piece of plant twine." | |
+| To make | lc-plastic-bottle.glb | Plastic water bottle washed up on the beach | 0.22 m long | "An empty clear plastic water bottle with a blue screw cap, scuffed and sun-faded, a torn plain label, no writing." | Lies on its side on the sand. |
+| To make | lc-tin-can.glb | Old tin can washed up on the beach, used as a pot | 0.11 m tall | "An old empty tin food can, open top with the lid gone, dented, patches of rust, no label." | Standing upright. |
 
 ## Priority 3: Birds (new, at Old Harbour and the lake)
 

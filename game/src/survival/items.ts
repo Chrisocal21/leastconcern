@@ -8,7 +8,7 @@ export type ItemId =
   | 'meat_raw' | 'meat_cooked' | 'hide' | 'club_wood' | 'bow_wood' | 'arrow'
   | 'bandage' | 'hide_vest' | 'hide_helmet' | 'knife_stone' | 'torch' | 'shield_wood'
   | 'pickaxe_stone' | 'spear_wood' | 'sickle_stone'
-  | 'clay' | 'resin' | 'bone' | 'clay_pot_raw' | 'clay_pot' | 'stew' | 'fish_hook' | 'bone_needle' | 'sharp_stone'
+  | 'clay' | 'resin' | 'bone' | 'clay_pot_raw' | 'clay_pot' | 'tin_can' | 'stew' | 'fish_hook' | 'bone_needle' | 'sharp_stone'
   // Trades pass (Dec 22, 2026): food, medicine, metal, salvage, tools, workspaces.
   | 'herbs' | 'berry_seeds' | 'fish_raw' | 'fish_cooked' | 'dried_fish' | 'jerky' | 'hearty_meal'
   | 'herbal_tea' | 'herbal_salve' | 'cloth_bandage' | 'medkit'
@@ -104,6 +104,8 @@ export const ITEM_DEFS: Record<ItemId, ItemDef> = {
   bone: { id: 'bone', stack: 30 },
   clay_pot_raw: { id: 'clay_pot_raw', stack: 3 },
   clay_pot: { id: 'clay_pot', stack: 3 },
+  // Washed up on the beach: a first pot that boils one drink at a fire.
+  tin_can: { id: 'tin_can', stack: 3 },
   stew: { id: 'stew', stack: 5, consumable: { hunger: 55, thirst: 15 } },
   fish_hook: { id: 'fish_hook', stack: 10 },
   bone_needle: { id: 'bone_needle', stack: 3 },

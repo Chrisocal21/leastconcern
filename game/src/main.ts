@@ -31,6 +31,7 @@ import { LevelBanner } from './ui/levelBanner';
 import { Fishing, SPECIES } from './player/fishing';
 import { Tutorial } from './ui/tutorial';
 import { Surf, nearestSea } from './world/surf';
+import { BeachFinds } from './world/beachFinds';
 import { Landing } from './world/landing';
 import { Resort } from './world/resort';
 import { Trails } from './world/trails';
@@ -185,6 +186,9 @@ async function main(): Promise<void> {
   scene.add(landmarks.group);
   const birds = new Birds(landmarks);
   scene.add(birds.group);
+  const finds = new BeachFinds(state.seed, terrain, vegetation, bus, rapier, physicsWorld);
+  scene.add(finds.group);
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__finds = finds;
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__landmarks = landmarks;
   const hollows = new HollowSystem(
     terrain, structures, caves, bus, state.seed, rapier, physicsWorld,
@@ -386,6 +390,7 @@ async function main(): Promise<void> {
   interaction.onPlaceRequest = (kit) => placement.begin(kit);
   interaction.crates = crates;
   interaction.signAt = (h) => landmarks.readAt(h);
+  interaction.finds = finds;
   const fishing = new Fishing(scene, camera, terrain, bus);
   interaction.fishing = fishing;
   if (import.meta.env.DEV) Object.assign(window, { __fishing: fishing, __birds: birds, __interaction: interaction });
@@ -629,6 +634,7 @@ async function main(): Promise<void> {
       audio.setLoop('amb_night', inGame && night, 0.35);
       surf.update(renderDt, state.player.pos[0], state.player.pos[2], inGame);
       birds.update(renderDt, state.player.pos[0], state.player.pos[2], inGame);
+      finds.update(renderDt, state.player.pos[0], state.player.pos[2]);
       audio.setLoop('campfire_loop', inGame && nearFire && !torch.lit, 0.8);
       audio.setLoop('torch_loop', inGame && torch.lit, 0.6);
       // Sound with direction (S1): the ears follow the camera every frame.

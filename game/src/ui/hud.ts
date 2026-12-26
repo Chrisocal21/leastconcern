@@ -772,6 +772,8 @@ export class Hud {
           : `${STRINGS.stations.fish_trap} · ${STRINGS.prompts.trapWaiting} · ${STRINGS.prompts.demolish}`;
       case 'radio':
         return `E — ${STRINGS.prompts.radio} · ${STRINGS.prompts.demolish}`;
+      case 'find':
+        return `E — ${STRINGS.prompts.pickUp} ${STRINGS.items[target.item]}`;
       case 'crate':
         return target.daysLeft > 0
           ? `${STRINGS.prompts.crateEmpty} · ${STRINGS.prompts.crateRefill} ${target.daysLeft} ${target.daysLeft === 1 ? STRINGS.prompts.day : STRINGS.prompts.days}`

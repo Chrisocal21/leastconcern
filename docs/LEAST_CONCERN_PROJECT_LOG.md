@@ -557,3 +557,13 @@ M raises a folding guest brochure and pauses play while it is open. The map prin
 - Source-based architecture research and 81 public photo links added. Third-party source photo copies are not committed or treated as licensed game assets.
 - No actual floor plans, measured game blockout, GLBs, placement, gameplay, code, or CREDITS changes. No phase or progress percentage changed.
 - Next when Phase 6 permits: confirm the fictional resort name, exact site/scale and layout with Chris; produce a consistent site plan and modular 3D blockout before detail modeling.
+
+## Dec 26, 2026 (late night): Meshy list, and the beach gives you a start
+
+- Chris: stop adding, the game must play from start to "end" first (survive by hunting, cooking, drinking water you made). Saved as a rule.
+- New: docs/LEAST_CONCERN_MESHY_LIST.md, the list of models for the chat that makes Meshy models. It saves them to assets-library/leastconcern/meshy-incoming/ and Claude puts them in the game. Hunting and scuba gear are on it as the last group, added to the game only when Chris says.
+- Found while checking the loop: your first safe drink needed two animal kills (hides for the waterskin) and a clay pot from a step nobody would guess. Everything at the fire is instant and the fire never needs wood.
+- Step 1 of 3, built: things wash up on the beach (game/src/world/beachFinds.ts). Plastic bottles (the same item as the waterskin, now called "Water bottle") and old tin cans (new item, boils water at a fire like a clay pot, and is kept). Two lie on the sand by where you wake up, 15 more round the shore. A picked-up spot has something new after 3 days. Nothing new is saved: the day it was emptied goes in the same list as the supply cases. Placeholder shapes, one draw call each, and only drawn within 70 m.
+- Test: both by the wake-up spot picked up, boiled water at a fire with only the can, both back after 3 days. Speed: 95 fps with the finds, 94.5 without (first version cost 6 fps, fixed by merging each into one piece).
+- Seen in the test browser: the first look at a new fire stalls the game about 3 s there (shader compile). Worth checking on the laptop.
+- Next: step 2, the campfire gets its own slots (wood that burns down, food and water that cook over time; a fire goes out without wood, a new one comes with some). Then step 3, Chris plays it through.
