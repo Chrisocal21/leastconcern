@@ -25,6 +25,7 @@ import { Viewmodel } from './player/viewmodel';
 import { TorchSystem } from './player/torch';
 import { Journal } from './ui/journal';
 import { LevelBanner } from './ui/levelBanner';
+import { Fishing, SPECIES } from './player/fishing';
 import { Tutorial } from './ui/tutorial';
 import { Landing } from './world/landing';
 import { Resort } from './world/resort';
@@ -324,6 +325,16 @@ async function main(): Promise<void> {
   interaction.onNotify = (msg) => hud.showToast(msg);
   interaction.onPlaceRequest = (kit) => placement.begin(kit);
   interaction.crates = crates;
+  const fishing = new Fishing(scene, camera, terrain, bus);
+  interaction.fishing = fishing;
+  fishing.onNotify = (msg) => hud.showToast(msg);
+  fishing.onSound = (id, v) => audio.play(id === 'cast' ? 'fish_cast' : id === 'nibble' ? 'fish_plop' : 'fish_splash', v);
+  fishing.onCatch = (sp, kg, isNew, best) => {
+    const F = STRINGS.fishing;
+    const line = isNew ? `${kg} kg · ${F.newKind}` : `${kg} kg · ${F.best} ${best} kg`;
+    levelBanner.push(F.caughtLabel, F.names[sp.id as keyof typeof F.names], line, false, isNew);
+  };
+  if (import.meta.env.DEV) Object.assign(window, { __fishing: fishing, __fishSpecies: SPECIES });
   interaction.onCrateOpened = (found) => {
     audio.play('chest_open', 0.8);
     // Factory gear gets its own line, so a rare find does not slip past in the feed.
@@ -558,6 +569,7 @@ async function main(): Promise<void> {
       );
       journal.update(renderDt, state, inGame && !backpack.isOpen && !menus.anyOpen);
       levelBanner.update(renderDt, inGame && !menus.anyOpen);
+      fishing.update(renderDt, inGame && !menus.anyOpen);
       {
         const p = bus.state.player.pos;
         const step = Math.hypot(p[0] - lastX, p[2] - lastZ);

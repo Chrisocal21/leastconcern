@@ -190,6 +190,26 @@
     "skillUpPlain": "You are getting better at this."
   },
 
+  "fishing": {
+    "strike": "Strike!",
+    "tooSoon": "Too soon. The fish spooked.",
+    "caughtLabel": "Caught",
+    "newKind": "New!",
+    "best": "Best",
+    "names": {
+      "bluegill": "Bluegill",
+      "rainbow_trout": "Rainbow Trout",
+      "largemouth_bass": "Largemouth Bass",
+      "catfish": "Catfish",
+      "northern_pike": "Northern Pike",
+      "mackerel": "Mackerel",
+      "red_snapper": "Red Snapper",
+      "flounder": "Flounder",
+      "sea_bass": "Sea Bass",
+      "yellowfin_tuna": "Yellowfin Tuna"
+    }
+  },
+
   "stations": {
     "campfire": "Campfire",
     "garden_plot": "Garden plot",
@@ -269,7 +289,7 @@
     "day": "day",
     "trapWaiting": "Fills one fish a day",
     "radio": "Listen",
-    "waitingBite": "Waiting for a bite... (walk away to reel in)",
+    "waitingBite": "Watch the bobber. Strike when it goes under.",
     "cast": "Cast the line"
   },
 

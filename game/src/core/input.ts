@@ -2,6 +2,9 @@
  * Keyboard + pointer-lock mouse input. Systems poll key state per tick;
  * mouse deltas accumulate and are consumed once per render frame.
  */
+/** How long a tap is remembered if no tick has read it yet. */
+const TAP_MEMORY_MS = 250;
+
 export class Input {
   private keys = new Set<string>();
   private mouseDX = 0;
@@ -17,14 +20,22 @@ export class Input {
   pointerLocked = false;
   onLockChange: ((locked: boolean) => void) | null = null;
 
+  /**
+   * When each key was last pressed. A quick tap can start and end between two
+   * game ticks; this keeps it for TAP_MEMORY_MS so consumeKey still sees it.
+   */
+  private taps = new Map<string, number>();
+
   constructor(private lockTarget: HTMLElement) {
     window.addEventListener('keydown', (e) => {
       if (e.code === 'F3' || e.code === 'Tab' || e.code === 'Backquote') e.preventDefault();
       this.keys.add(e.code);
+      this.taps.set(e.code, performance.now());
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => {
       this.keys.clear();
+      this.taps.clear();
       this.rightHeld = false;
     });
 
@@ -94,8 +105,10 @@ export class Input {
 
   /** One-shot key press check with automatic clearing (for toggles). */
   consumeKey(code: string): boolean {
-    if (this.keys.has(code)) {
+    const tapped = performance.now() - (this.taps.get(code) ?? -1e9) < TAP_MEMORY_MS;
+    if (this.keys.has(code) || tapped) {
       this.keys.delete(code);
+      this.taps.delete(code);
       return true;
     }
     return false;

@@ -42,6 +42,7 @@ export type Action =
   | { type: 'RECORD_KILL'; kind: string }
   | { type: 'RESPAWN' }
   | { type: 'GAIN_TRADE_XP'; trade: TradeId; amount: number }
+  | { type: 'RECORD_FISH'; species: string; kg: number }
   | { type: 'READ_MANUAL'; trade: TradeId }
   | { type: 'PLANT'; objectId: string; crop: ItemId }
   | { type: 'HARVEST_PLOT'; objectId: string }
@@ -357,6 +358,12 @@ export function applyAction(state: GameState, action: Action): void {
     case 'GAIN_TRADE_XP':
       gainTradeXp(state, action.trade, action.amount);
       break;
+
+    case 'RECORD_FISH': {
+      const e = state.fishLog[action.species] ?? { n: 0, best: 0 };
+      state.fishLog[action.species] = { n: e.n + 1, best: Math.max(e.best, action.kg) };
+      break;
+    }
 
     case 'READ_MANUAL': {
       // A found manual: XP in its trade, and up to two recipes written into

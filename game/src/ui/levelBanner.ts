@@ -9,6 +9,7 @@ interface Banner {
   title: string;
   line: string;
   big: boolean;
+  chime: boolean;
 }
 
 /** Seconds a banner stays fully shown (fade in and out are CSS). */
@@ -41,8 +42,8 @@ export class LevelBanner {
     document.body.appendChild(this.el);
   }
 
-  push(label: string, title: string, line: string, big: boolean): void {
-    this.queue.push({ label, title, line, big });
+  push(label: string, title: string, line: string, big: boolean, chime = true): void {
+    this.queue.push({ label, title, line, big, chime });
   }
 
   /** Per render frame. `active` is false in menus and cutscenes: the banner waits. */
@@ -66,6 +67,6 @@ export class LevelBanner {
     this.el.classList.add('on');
     this.t = 0;
     this.showing = true;
-    this.onShow(next.big);
+    if (next.chime) this.onShow(next.big);
   }
 }

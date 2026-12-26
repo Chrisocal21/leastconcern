@@ -18,6 +18,8 @@ export type SoundId =
   | 'bow_release' | 'shield_block' | 'animal_die' | 'wolf_howl'
   // backpack & crafting
   | 'backpack_open' | 'backpack_close' | 'craft_done' | 'level_up'
+  // fishing
+  | 'fish_cast' | 'fish_plop' | 'fish_splash'
   // building
   | 'build_place' | 'door_open' | 'door_close' | 'chest_open' | 'chest_close'
   | 'repair' | 'structure_hit' | 'structure_break' | 'demolish'
@@ -197,6 +199,9 @@ export class AudioSystem {
       // tonal blips & stings
       case 'craft_done': return this.blip([520, 660, 880], 0.1);
       case 'morning': return this.blip([660, 880, 1100], 0.14);
+      case 'fish_cast': return this.whoosh(0.3);
+      case 'fish_plop': return this.thud(0.08, 520, 0.35);
+      case 'fish_splash': return this.noiseBurst(0.45, 2400, 0.55);
       case 'level_up': return this.chime([523, 659, 784, 1047], 0.11, 1.4);
       case 'eat': return this.noiseBurst(0.3, 1100, 0.3);
       case 'drink': return this.blip([300, 260, 300], 0.1);

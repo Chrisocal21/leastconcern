@@ -450,3 +450,16 @@ The Forge has not run the game or any of the parts.
 - New docs/LEAST_CONCERN_FREE_PARTS_LIST.md lists free models, sounds and code for these activities, with license tags. Nothing in it is installed yet.
 - Meshy AI is out of tokens this month. Fish and other new models are simple placeholders made in code until Codex or Meshy replaces them.
 - Conflict noted: the handoff's later phases (rifle, truck, raiders) were built around survival against raiders. Chris's new direction comes first.
+
+## Dec 25, 2026: Fishing with a bobber, bites and 10 kinds of fish
+
+- New game/src/player/fishing.ts. Hold the rod at the lake or the sea and press E: a red and white bobber flies out on a line from the rod tip.
+- Wait: the bobber bobs and twitches with small fake nibbles. Pressing E too soon spooks the fish ("Too soon. The fish spooked.").
+- Bite: the bobber is pulled under with a splash ring and sound, and the prompt says "E — Strike!". About 1 second to react (a little longer with fishing level), or it gets away.
+- Catch: the fish is held up in front of you for a moment, and a banner shows its kind and weight, with "New!" for a first catch or your best weight. A chime plays only for a new kind.
+- 10 kinds: lake has bluegill, rainbow trout, largemouth bass, catfish (mostly at night) and northern pike (rare); sea has mackerel, red snapper, flounder, sea bass and yellowfin tuna (rare). Fishing level makes rare and bigger fish more likely.
+- Bigger fish give more raw fish (1 to 4), so every fish recipe works as before. The fish log (count and best weight per kind) saves with the game.
+- Fish models are simple placeholder shapes made in code, until Codex or Meshy makes real ones.
+- Fixed: very quick key taps could be missed between game updates. The game now remembers a tap for a quarter second. This mattered for the strike, and helps every E press on slower computers.
+- Tested in the browser: 3 lake catches and 4 sea catches, all strikes landed, early press spooks, raw fish added. No frame rate cost with a line out (same run: 59 fps idle vs 57 fps line out; the computer was busy with other apps, so numbers moved between runs). Build passes.
+- Not yet: a screen to browse the fish log, real fish models, real sounds.

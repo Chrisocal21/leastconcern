@@ -24,12 +24,12 @@ import {
 import type { LootCrates } from '../world/lootCrates';
 import { countItem, getHotbarStacks, hasItem } from '../survival/crafting';
 import { CROPS, GROW_DAYS, TRAP_MAX_FISH } from '../core/actions';
-import { PRACTICE_XP, TRADES, biteTime, healFactor, tradeLevel, type TradeId } from '../survival/trades';
+import { PRACTICE_XP, TRADES, healFactor, tradeLevel, type TradeId } from '../survival/trades';
 import type { PlacedObjectType } from '../core/GameState';
-import { SEA_LEVEL } from '../world/terrain';
 import { meleeBonus } from '../survival/quests';
 import { HOT_FOODS } from '../survival/story';
 import type { ArrowSystem } from './archery';
+import type { Fishing, FishPhase } from './fishing';
 import { STRINGS } from '../i18n';
 
 const REACH = 3.6;
@@ -75,8 +75,8 @@ export type InteractionTarget =
   | { kind: 'garden'; id: string; crop: ItemId | null; ready: boolean; canPlant: ItemId | null }
   | { kind: 'trap'; id: string; fish: number }
   | { kind: 'radio'; id: string }
-  /** Water in front of a held fishing rod. */
-  | { kind: 'fish'; casting: boolean }
+  /** Water in front of a held fishing rod, or a line already out. */
+  | { kind: 'fish'; phase: FishPhase }
   /** A supply case; daysLeft > 0 means it is empty until then. */
   | { kind: 'crate'; id: string; daysLeft: number }
   | null;
@@ -91,9 +91,6 @@ const SALVAGE: Array<{ itemId: ItemId; chance: number; min: number; max: number 
 ];
 /** Chance a junk pile holds a readable manual. */
 const MANUAL_CHANCE = 0.16;
-const CATCH_CHANCE = 0.75;
-/** Walk this far from where you cast and the line comes in. */
-const CAST_LEASH = 2.5;
 
 export class InteractionSystem implements System {
   /** What the crosshair is pointing at — read by the HUD for the prompt. */
@@ -107,6 +104,8 @@ export class InteractionSystem implements System {
   onOpenChest: ((chestId: string) => void) | null = null;
   /** Supply cases around the island (set by main). */
   crates: LootCrates | null = null;
+  /** Rod fishing (set by main). */
+  fishing: Fishing | null = null;
   /** A supply case was opened; `found` is empty if it had nothing yet. */
   onCrateOpened: ((found: Array<{ item: ItemId; count: number }>) => void) | null = null;
   /** Fired on every melee hit / bow shot — drives the viewmodel swing. */
@@ -118,9 +117,6 @@ export class InteractionSystem implements System {
 
   private cooldown = 0;
   private bufferedPress = 0;
-  private castTimer = 0;
-  private castX = 0;
-  private castZ = 0;
   private eye = new THREE.Vector3();
   private dir = new THREE.Vector3();
 
@@ -153,7 +149,6 @@ export class InteractionSystem implements System {
     }
 
     this.cooldown = Math.max(0, this.cooldown - dt);
-    this.updateCast(dt);
     this.target = this.findTarget();
 
     const [px, , pz] = this.bus.state.player.pos;
@@ -216,38 +211,20 @@ export class InteractionSystem implements System {
     this.cooldown = HIT_COOLDOWN;
   }
 
-  /** A cast line waits for a bite; walking off or putting the rod away reels it in. */
-  private updateCast(dt: number): void {
-    if (this.castTimer <= 0) return;
-    const s = this.bus.state;
-    const [px, , pz] = s.player.pos;
-    if (s.player.equippedWeapon !== 'fishing_rod' || Math.hypot(px - this.castX, pz - this.castZ) > CAST_LEASH) {
-      this.castTimer = 0;
-      this.onNotify?.(STRINGS.toasts.reeledIn);
-      return;
-    }
-    this.castTimer -= dt;
-    if (this.castTimer > 0) return;
-    this.castTimer = 0;
-    if (Math.random() < CATCH_CHANCE) {
-      this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'fish_raw', count: 1 });
-      this.bus.dispatch({ type: 'GAIN_TRADE_XP', trade: 'fishing', amount: PRACTICE_XP.fish });
-      this.onNotify?.(STRINGS.toasts.caught);
-    } else {
-      this.onNotify?.(STRINGS.toasts.gotAway);
-    }
-  }
-
   private act(target: NonNullable<InteractionTarget>): void {
     switch (target.kind) {
       case 'fish': {
-        if (target.casting) return;
-        const [px, , pz] = this.bus.state.player.pos;
-        this.castX = px;
-        this.castZ = pz;
-        this.castTimer = biteTime(this.bus.state) * (0.7 + Math.random() * 0.6);
-        this.onSwing?.();
-        this.onNotify?.(STRINGS.toasts.cast);
+        const fishing = this.fishing;
+        if (!fishing) return;
+        if (target.phase === 'idle') {
+          const [px, , pz] = this.bus.state.player.pos;
+          if (fishing.cast(px, pz, this.dir)) {
+            this.onSwing?.();
+            this.cooldown = 0.3;
+          }
+        } else {
+          fishing.press();
+        }
         break;
       }
       case 'garden':
@@ -377,6 +354,9 @@ export class InteractionSystem implements System {
       -Math.cos(this.player.yaw) * Math.cos(this.player.pitch),
     );
 
+    // A line in the water owns E: looking around must not lose the strike.
+    if (this.fishing?.busy) return { kind: 'fish', phase: this.fishing.phase };
+
     const ray = new this.rapier.Ray(this.eye, this.dir);
     const hit = this.physicsWorld.castRay(
       ray, REACH, true, undefined, undefined, undefined, this.player.body,
@@ -480,13 +460,8 @@ export class InteractionSystem implements System {
     const [px, , pz] = this.bus.state.player.pos;
     const lakeDist = Math.hypot(px - this.terrain.lakeCenter.x, pz - this.terrain.lakeCenter.y);
     // A held rod fishes the lake or the sea in front of you.
-    if (this.bus.state.player.equippedWeapon === 'fishing_rod' && this.player.pitch > -1.0) {
-      const ax = px + this.dir.x * 4;
-      const az = pz + this.dir.z * 4;
-      const inLake = Math.hypot(ax - this.terrain.lakeCenter.x, az - this.terrain.lakeCenter.y) < this.terrain.lakeRadius;
-      if (inLake || this.terrain.heightAt(ax, az) < SEA_LEVEL - 0.4) {
-        return { kind: 'fish', casting: this.castTimer > 0 };
-      }
+    if (this.bus.state.player.equippedWeapon === 'fishing_rod' && this.player.pitch > -1.0 && this.fishing?.findWater(px, pz, this.dir)) {
+      return { kind: 'fish', phase: 'idle' };
     }
     if (lakeDist < this.terrain.lakeRadius + 2.5 && this.player.pitch < -0.25) {
       // Looking steeply down at the bank: dig clay.

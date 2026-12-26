@@ -769,7 +769,12 @@ export class Hud {
           ? `${STRINGS.prompts.crateEmpty} · ${STRINGS.prompts.crateRefill} ${target.daysLeft} ${target.daysLeft === 1 ? STRINGS.prompts.day : STRINGS.prompts.days}`
           : `E — ${STRINGS.prompts.crate}`;
       case 'fish':
-        return target.casting ? STRINGS.prompts.waitingBite : `E/${STRINGS.keys.click} — ${STRINGS.prompts.cast}`;
+        switch (target.phase) {
+          case 'idle': return `E/${STRINGS.keys.click} — ${STRINGS.prompts.cast}`;
+          case 'bite': return `E — ${STRINGS.fishing.strike}`;
+          case 'catch': return '';
+          default: return STRINGS.prompts.waitingBite;
+        }
       case 'harvest': {
         if (target.missingItem) {
           return target.big ? STRINGS.prompts.bigRock : `${STRINGS.prompts.hold} ${STRINGS.items[target.missingItem]}`;

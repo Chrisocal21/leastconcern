@@ -126,6 +126,8 @@ export interface GameState {
   story: { stage: number; done: string[] };
   /** Tutorial key tips the player has already learned (ui/tutorial.ts). */
   tutorial: string[];
+  /** Fish caught by kind: how many, and the heaviest in kg (player/fishing.ts). */
+  fishLog: Record<string, { n: number; best: number }>;
 }
 
 /** Total bag capacity (materials & everything — shown on the Σακίδιο cloth). */
@@ -164,6 +166,7 @@ export function createInitialState(seed: number): GameState {
     trades: {},
     story: { stage: 0, done: [] },
     tutorial: [],
+    fishLog: {},
   };
 }
 
