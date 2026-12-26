@@ -60,6 +60,15 @@ export function loadSettings(): Settings {
   }
 }
 
+/** False on a player's first visit: nothing has been saved on this browser yet. */
+export function hasSavedSettings(): boolean {
+  try {
+    return localStorage.getItem(KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function saveSettings(settings: Settings): void {
   localStorage.setItem(KEY, JSON.stringify(settings));
 }

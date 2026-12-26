@@ -45,7 +45,8 @@ import { RecipeBook } from './ui/recipebook';
 import { ChestPanel } from './ui/chestPanel';
 import { Hud } from './ui/hud';
 import { Menus } from './ui/menus';
-import { loadSettings, type Settings } from './core/settings';
+import { hasSavedSettings, loadSettings, saveSettings, type Settings } from './core/settings';
+import { autoStartFor, hardwareTier, readHardware, TIER_KEY } from './core/hardware';
 import { AUTO, AUTO_KEY, autoStep, recallAuto, rememberAuto } from './core/quality';
 import { STRINGS, resolveLocale, setLocale } from './i18n';
 import { hasItem, RECIPES } from './survival/crafting';
@@ -75,6 +76,16 @@ async function main(): Promise<void> {
   // Language first: everything below reads STRINGS, and a non-English locale
   // is a lazily fetched chunk that must land before the first label renders.
   const settings = loadSettings();
+  // First visit on this browser: guess from the graphics chip where Auto
+  // starts (see core/hardware.ts). Players who already chose keep their choice.
+  const firstVisit = !hasSavedSettings();
+  if (firstVisit) {
+    const tier = hardwareTier(readHardware());
+    settings.quality = 'auto';
+    saveSettings(settings);
+    localStorage.setItem(TIER_KEY, tier);
+    localStorage.setItem(AUTO_KEY, rememberAuto(autoStartFor(tier)));
+  }
   await setLocale(resolveLocale(settings.language));
 
   setLoading(STRINGS.loading);
@@ -244,8 +255,15 @@ async function main(): Promise<void> {
   if (import.meta.env.DEV) Object.assign(window, { __perf: () => hud.perf, __renderer: renderer, __dayNight: dayNight, __applyGraphics: applyGraphics, __settings: settings });
   const benchmark = new Benchmark(
     terrain, vegetation, player, state,
-    (mult) => renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2) * settings.pixelRatio * mult),
+    // The speed test always measures High (shadows on, full resolution) so
+    // results stay comparable whatever the player picked; after, theirs returns.
+    (mult) => {
+      dayNight.shadowsEnabled = true;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2) * mult);
+    },
     () => backend,
+    () => applyGraphics(settings),
+    () => `${settings.quality}${settings.quality === 'auto' ? ` (first guess for this computer: ${localStorage.getItem(TIER_KEY) ?? 'none'}; now ${Math.round(autoQ.scale * 100)}% resolution, shadows ${autoQ.shadows ? 'on' : 'off'})` : ''}`,
   );
   applySettings(settings);
   const modMenu = new ModMenu(bus, {
@@ -570,7 +588,7 @@ async function main(): Promise<void> {
       // Ambience & fire loops (idempotent per frame) + footsteps + nightfall howl.
       const night = isNight(state);
       const inGame = !menus.cinematic && !loop.paused;
-      if (inGame && settings.quality === 'auto' && !document.hidden) {
+      if (inGame && settings.quality === 'auto' && !document.hidden && !benchmark.running) {
         autoFrames++;
         autoTime += renderDt;
         if (autoTime >= AUTO.window) {

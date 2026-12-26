@@ -513,3 +513,8 @@ Chris's rule for this file: keep the game exactly as it is, borrow only to make 
 - Next: the laptop is now limited by pixel work on the graphics chip. Measure which per-pixel cost is biggest, then fix that.
 - Measured it: plants (most of all far trees) cost the most per pixel. Fix 3: plants, ground and rocks lit with plain diffuse lighting (Lambert) instead of the full physical model. Same look. F9 here: 38 to 54 fps at 125%, 47 to 67 at 100%. Needs Chris's laptop F9.
 - Broke and fixed during testing (not shipped): bark with different settings from the leaves made the shadow pass rebuild every frame, 1 fps.
+- Laptop F9 after Fix 3: 44 to 52 fps at 125%, about 60 at 100%. Still under the limit, close.
+- HUD: always-on fps counter after the level bar, for friends testing.
+- First-visit graphics guess (game/src/core/hardware.ts): reads the graphics chip name and starts new players on Auto at 100%, 85% or 70% resolution. Few cores or little memory move it down a step; phones start low. Auto then adjusts while playing. 24 new automatic tests with real chip names (83 in all).
+- F9 now always measures High and puts the player's own graphics back after, and Auto pauses during it. The report names the graphics setting and the first guess.
+- Next: Chris sends the game to a friend. Ask for their F9 file and where it felt choppy. Then: stutters, edge smoothing at 125%, the Forest.

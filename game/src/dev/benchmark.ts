@@ -53,6 +53,10 @@ export class Benchmark {
     private state: GameState,
     private setScale: (mult: number) => void,
     private backend: () => string,
+    /** Puts the player's own graphics back after the test. */
+    private restore: () => void = () => {},
+    /** The player's graphics setting, for the report. */
+    private graphics: () => string = () => 'unknown',
   ) {
     this.overlay = document.createElement('div');
     this.overlay.style.cssText =
@@ -133,6 +137,7 @@ export class Benchmark {
   private finish(): void {
     this.running = false;
     this.setScale(1);
+    this.restore();
     if (this.saved) {
       this.player.teleport(this.saved.pos);
       this.player.yaw = this.saved.yaw;
@@ -162,6 +167,7 @@ export class Benchmark {
       `- Backend: ${this.backend()}`,
       `- Window: ${window.innerWidth}x${window.innerHeight}, device pixel ratio ${window.devicePixelRatio}`,
       `- Seed: ${this.state.seed}`,
+      `- Graphics setting: ${this.graphics()} (the test itself always runs as High)`,
       '',
       '| Spot | Resolution | fps | ms | 1% low fps | Draw calls | Triangles |',
       '|---|---|---|---|---|---|---|',
