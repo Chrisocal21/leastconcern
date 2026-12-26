@@ -46,6 +46,7 @@ import { ChestPanel } from './ui/chestPanel';
 import { Hud } from './ui/hud';
 import { Menus } from './ui/menus';
 import { loadSettings, type Settings } from './core/settings';
+import { AUTO, AUTO_KEY, autoStep, recallAuto, rememberAuto } from './core/quality';
 import { STRINGS, resolveLocale, setLocale } from './i18n';
 import { hasItem, RECIPES } from './survival/crafting';
 import { BLOCK_ENERGY_COST, isBow } from './survival/items';
@@ -204,14 +205,32 @@ async function main(): Promise<void> {
   let boatWait = 0; // seconds stood on the jetty while the boat is due
   let lastX = state.player.pos[0];
   let lastZ = state.player.pos[2];
+  // Auto graphics: judges fps every couple of seconds of play and eases shadows and resolution.
+  let autoQ = recallAuto(localStorage.getItem(AUTO_KEY));
+  let autoFrames = 0;
+  let autoTime = 0;
+  const applyGraphics = (s: Settings) => {
+    const auto = s.quality === 'auto';
+    dayNight.shadowsEnabled = auto ? autoQ.shadows : s.shadows;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2) * (auto ? autoQ.scale : s.pixelRatio));
+  };
+  const judgeAuto = (fps: number) => {
+    const next = autoStep(autoQ, fps);
+    const changed = next.scale !== autoQ.scale || next.shadows !== autoQ.shadows;
+    autoQ = next;
+    if (changed) {
+      applyGraphics(settings);
+      localStorage.setItem(AUTO_KEY, rememberAuto(autoQ));
+    }
+  };
+  if (import.meta.env.DEV) Object.assign(window, { __autoQuality: { get state() { return autoQ; }, get counted() { return autoTime; }, judge: judgeAuto } });
   const applySettings = (s: Settings) => {
     tutorial.enabled = s.tutorialHints;
     player.sensitivity = s.sensitivity;
     camera.fov = s.fov;
     fovKick = 0;
     camera.updateProjectionMatrix();
-    dayNight.shadowsEnabled = s.shadows;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2) * s.pixelRatio);
+    applyGraphics(s);
     audio.setVolume(s.volume);
     const hudRoot = document.getElementById('hud');
     if (hudRoot) {
@@ -547,6 +566,18 @@ async function main(): Promise<void> {
       // Ambience & fire loops (idempotent per frame) + footsteps + nightfall howl.
       const night = isNight(state);
       const inGame = !menus.cinematic && !loop.paused;
+      if (inGame && settings.quality === 'auto' && !document.hidden) {
+        autoFrames++;
+        autoTime += renderDt;
+        if (autoTime >= AUTO.window) {
+          judgeAuto(autoFrames / autoTime);
+          autoFrames = 0;
+          autoTime = 0;
+        }
+      } else {
+        autoFrames = 0; // menus, pauses and loading hitches are not judged
+        autoTime = 0;
+      }
       weather.update(renderDt, camera.position, nearFire, inGame);
       dayNight.gloom = weather.amount;
       hud.wet = weather.wet;

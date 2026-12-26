@@ -422,6 +422,8 @@
     "respawn": "Try again",
     "sensitivity": "Mouse sensitivity",
     "fov": "Field of view (FOV)",
+    "quality": "Graphics",
+    "qualityNames": { "auto": "Auto (adjusts while you play)", "low": "Low", "medium": "Medium", "high": "High", "custom": "Custom" },
     "shadows": "Shadows",
     "resolution": "Resolution",
     "resolutionLow": "Low (faster)",

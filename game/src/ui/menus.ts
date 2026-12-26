@@ -8,6 +8,7 @@
  * can rebuild it in place; `applyLocale` restores which screens were open.
  */
 import { saveSettings, type Settings } from '../core/settings';
+import { QUALITY, presetFor, type QualityChoice } from '../core/quality';
 import {
   LOCALES, STRINGS, onLocaleChange, resolveLocale, setLocale, type LocaleId, type LocalePreference,
 } from '../i18n';
@@ -178,6 +179,13 @@ export class Menus {
           <label>${STRINGS.menu.fov}
             <input id="set-fov" type="range" min="60" max="90" step="1" value="${settings.fov}">
             <span id="set-fov-v"></span>
+          </label>
+          <label>${STRINGS.menu.quality}
+            <select id="set-quality">
+              ${(['auto', 'low', 'medium', 'high', 'custom'] as const)
+                .map((q) => `<option value="${q}" ${settings.quality === q ? 'selected' : ''}>${STRINGS.menu.qualityNames[q]}</option>`)
+                .join('')}
+            </select>
           </label>
           <label>${STRINGS.menu.shadows}
             <input id="set-shadows" type="checkbox" ${settings.shadows ? 'checked' : ''}>
@@ -401,6 +409,7 @@ export class Menus {
     const sensV = this.settingsEl.querySelector('#set-sens-v') as HTMLElement;
     const fov = this.settingsEl.querySelector('#set-fov') as HTMLInputElement;
     const fovV = this.settingsEl.querySelector('#set-fov-v') as HTMLElement;
+    const quality = this.settingsEl.querySelector('#set-quality') as HTMLSelectElement;
     const shadows = this.settingsEl.querySelector('#set-shadows') as HTMLInputElement;
     const res = this.settingsEl.querySelector('#set-res') as HTMLSelectElement;
     const hudScale = this.settingsEl.querySelector('#set-hudscale') as HTMLInputElement;
@@ -418,6 +427,13 @@ export class Menus {
       volV.textContent = `${Math.round(this.settings.volume * 100)}%`;
       hudScaleV.textContent = `${Math.round(this.settings.hudScale * 100)}%`;
       hudOpV.textContent = `${Math.round(this.settings.hudOpacity * 100)}%`;
+      // The preset owns these two; on Auto they are set while you play, so they rest greyed out.
+      const auto = this.settings.quality === 'auto';
+      quality.value = this.settings.quality;
+      shadows.checked = this.settings.shadows;
+      res.value = String(this.settings.pixelRatio);
+      shadows.disabled = auto;
+      res.disabled = auto;
     };
     const commit = () => {
       saveSettings(this.settings);
@@ -439,8 +455,18 @@ export class Menus {
       this.settings.fov = Number(fov.value);
       commit();
     });
+    quality.addEventListener('change', () => {
+      const q = quality.value as QualityChoice;
+      this.settings.quality = q;
+      if (q === 'low' || q === 'medium' || q === 'high') {
+        this.settings.shadows = QUALITY[q].shadows;
+        this.settings.pixelRatio = QUALITY[q].pixelRatio;
+      }
+      commit();
+    });
     shadows.addEventListener('change', () => {
       this.settings.shadows = shadows.checked;
+      this.settings.quality = presetFor(this.settings.shadows, this.settings.pixelRatio);
       commit();
     });
     hudScale.addEventListener('input', () => {
@@ -465,6 +491,7 @@ export class Menus {
     });
     res.addEventListener('change', () => {
       this.settings.pixelRatio = Number(res.value);
+      this.settings.quality = presetFor(this.settings.shadows, this.settings.pixelRatio);
       commit();
     });
     refresh();

@@ -288,10 +288,18 @@ export class DayNightCycle implements System {
     this.sun.target.position.copy(playerPos);
     this.sun.intensity = 2.6 * daylight;
     this.sun.color.copy(SUN_DAY).lerp(SUN_GOLDEN, golden).lerp(SUN_DUSK, duskBand);
-    // Not switched off at night: toggling it disposes the shadow map while some
-    // materials still point at it, and the next sunrise crashes the render. At
-    // night the sun has no intensity, so its shadows do not show anyway.
-    this.sun.castShadow = this.shadowsEnabled;
+    // Never switched off: toggling castShadow disposes the shadow map while some
+    // materials still point at it (the next sunrise crashed the render), and
+    // rebuilds every material, which froze the game for about 13 s. Instead,
+    // "shadows off" fades them to nothing and stops drawing the shadow map, so
+    // the saving is the same with no rebuild. At night the sun has no
+    // intensity, so its shadows do not show anyway.
+    const shadow = this.sun.shadow;
+    if (shadow.autoUpdate !== this.shadowsEnabled) {
+      shadow.autoUpdate = this.shadowsEnabled;
+      shadow.intensity = this.shadowsEnabled ? 1 : 0;
+      shadow.needsUpdate = this.shadowsEnabled;
+    }
 
     this.moon.position.copy(playerPos).addScaledVector(moonDir, SUN_DISTANCE);
     this.moon.target.position.copy(playerPos);
