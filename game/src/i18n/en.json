@@ -6,6 +6,10 @@
   "clickToPlay": "Click to play",
   "paused": "Paused",
   "resume": "Resume",
+  "holidays": {
+    "halloween": "Halloween night. Stay near the fire.",
+    "dayOfTheDead": "Day of the Dead. Stay near the fire."
+  },
   "pause": {
     "saves": "Save and load",
     "controls": "Controls",

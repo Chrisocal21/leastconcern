@@ -27,10 +27,12 @@ import type { CaveMouths } from '../world/caves';
 import { mulberry32 } from '../world/rng';
 import { HealthBar } from './healthBar';
 import { disposeObject3D } from '../core/three-utils';
+import { activeHoliday, isSpooky, type HolidayId } from '../events/holidays';
 
 /**
- * Off: the story rules the Hollow Ones out (LEAST_CONCERN_STORY.md, "Do not
- * use"). The code stays: its stalking may become the Stillback later.
+ * Off on ordinary nights: the story rules the Hollow Ones out
+ * (LEAST_CONCERN_STORY.md). Chris, Dec 25: they come out at night on spooky
+ * holidays (events/holidays.ts). Their parts may serve story scenes later.
  */
 const HOLLOWS_ENABLED = false;
 
@@ -144,6 +146,10 @@ export class HollowSystem implements System {
   private spawnTimer = 0;
   private stalkNotifiedTonight = false;
   private wasNight = false;
+  /** Set at nightfall from the real calendar: tonight is a spooky holiday. */
+  private spookyTonight = false;
+  /** Called at nightfall on a spooky holiday. */
+  onHolidayNight: ((id: HolidayId) => void) | null = null;
   private tmp = new THREE.Vector3();
 
   constructor(
@@ -162,6 +168,12 @@ export class HollowSystem implements System {
     const night = isNight(this.bus.state);
     if (night && !this.wasNight) {
       this.stalkNotifiedTonight = false;
+      const holiday = activeHoliday();
+      this.spookyTonight = isSpooky(holiday);
+      if (isSpooky(holiday)) {
+        this.spawnTimer = 20; // let the warning land before the first one shows
+        this.onHolidayNight?.(holiday);
+      }
       // Raid nights belong to the raiders now (enemies/raiders.ts); Hollow
       // Ones only stalk. The `raider` path below stays for old callers.
     }
@@ -276,7 +288,7 @@ export class HollowSystem implements System {
   // ---------- AI ----------
 
   private desiredCount(): number {
-    if (!HOLLOWS_ENABLED) return 0;
+    if (!HOLLOWS_ENABLED && !this.spookyTonight) return 0;
     const findings = this.bus.state.lore.collectedFindings.length;
     return Math.min(MAX_ACTIVE, 1 + Math.floor(findings / 2));
   }

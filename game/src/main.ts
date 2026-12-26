@@ -155,6 +155,7 @@ async function main(): Promise<void> {
     terrain, structures, caves, bus, state.seed, rapier, physicsWorld,
   );
   scene.add(hollows.group);
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__hollows = hollows;
   const raiders = new RaiderSystem(terrain, structures, bus, state.seed, rapier, physicsWorld);
   scene.add(raiders.group);
   const guard = new NightGuard(terrain, bus, trails.paths, state.seed);
@@ -395,6 +396,10 @@ async function main(): Promise<void> {
   raiders.onBlocked = () => {
     hud.showToast(STRINGS.toasts.blocked);
     audio.play('shield_block');
+  };
+  hollows.onHolidayNight = (id) => {
+    hud.showToast(STRINGS.holidays[id]);
+    audio.play('hollow_whisper', 0.6);
   };
   hollows.onFirstStalk = () => {
     hud.showToast(STRINGS.toasts.stalked);

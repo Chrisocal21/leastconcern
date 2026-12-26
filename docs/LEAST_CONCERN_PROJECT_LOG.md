@@ -399,3 +399,13 @@ The Forge has not run the game or any of the parts.
 - Nothing removed: every old button and control line is still there, just moved.
 - Tested in the browser: every submenu opens and closes, Esc and the settings Close button work, saving into a slot works, switching to Greek with settings open keeps everything in place. No new errors. Build passes.
 - Next: Chris's new list (holiday Hollow Ones, story scenes, ideas from other repos).
+
+## Dec 25, 2026: Holiday Hollow night
+
+- Chris sorted the idea list. YES, building now in order: holiday Hollow night, loot crates, carrots and potatoes, rain, a bigger level-up moment.
+- New game/src/events/holidays.ts reads the player's own calendar: Oct 31 is Halloween, Nov 1 and 2 are the Day of the Dead. Any later spooky event joins the same list.
+- On those nights the switched-off Hollow Ones wake up. At nightfall a warning shows ("Halloween night. Stay near the fire.") with a whisper, and the first one appears about 20 seconds later. They still fear firelight and fade at dawn. On ordinary nights there are none.
+- The creature code is shared, not copied, so a fix helps both uses. The story-scene version gets built once Chris approves the scene text.
+- Story file note added: the Hollow Ones are allowed as a yearly event, not as story.
+- Test it on any day by adding ?holiday=halloween to the game's web address (or ?holiday=dayOfTheDead).
+- Tested in the browser: forced Halloween shows the warning and one Hollow One; a normal night shows none.

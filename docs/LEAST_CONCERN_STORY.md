@@ -138,4 +138,5 @@ The art file still mentions the reserve, tags and field stations. Ignore those p
 ## Do not use
 
 - From the original game: the Nereis shipwreck, the IRIS station, the underground signal, 1987, the Hollow Ones
+- Exception (Chris, Dec 25, 2026): the Hollow Ones come out at night on Halloween and the Day of the Dead (Oct 31 to Nov 2, the player's own calendar) as a yearly event, not as story.
 - Real conservation groups, their logos, or their names
