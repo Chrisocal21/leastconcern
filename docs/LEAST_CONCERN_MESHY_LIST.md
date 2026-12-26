@@ -126,10 +126,30 @@ The jetty and shed at the boat landing are simple boxes today. They are bigger j
 | To make | lc-jetty.glb | Wooden jetty | 3 m wide, 14 m long | "A weathered wooden jetty on round timber posts, grey boards with gaps, a rope coil and a cleat near the end." | Budget 4,000. Claude matches it to where the walking surface is now. |
 | To make | lc-boat-shed.glb | Small boat shed by the jetty | 4 m wide, 5 m deep, 3 m tall | "A small weathered timber boat shed with a sloped corrugated metal roof, open front, a few crates inside." | Budget 4,000. |
 
+## Priority 7: Hunting and scuba gear (for later)
+
+None of this is in the game yet. Make it last, after priorities 1 to 6. Claude Code adds each one only when Chris says that gear goes in. Budget 1,500 triangles and 512 px textures unless the row says more. No guns.
+
+| Status | File name | Thing | Size | Prompt (after the style line) | Notes |
+|---|---|---|---|---|---|
+| To make | lc-quiver.glb | Arrow quiver (worn on the back) | 0.65 m tall | "A worn brown leather back quiver with a shoulder strap, holding a few wooden arrows with feather fletchings." | |
+| To make | lc-binoculars.glb | Binoculars | 0.15 m wide | "A pair of old field binoculars, dark green rubber armour, scuffed, with a worn neck strap." | No brand marks. |
+| To make | lc-hunting-pack.glb | Hunting backpack | 0.55 m tall | "A practical canvas and leather hunting backpack, olive and brown, side pockets, worn straps." | |
+| To make | lc-game-call.glb | Wooden animal call | 0.12 m | "A small hand-turned wooden animal call whistle on a leather cord." | |
+| To make | lc-skinning-knife.glb | Skinning knife | 0.25 m | "A short curved steel skinning knife with a worn antler handle." | |
+| To make | lc-hunting-blind.glb | Hunting blind (placed piece) | 2 m wide, 1.6 m tall | "A low hunting blind made of a stick frame covered with leafy branches and a weathered camouflage cloth, a gap to look through." | Budget 2,500. |
+| To make | lc-dive-mask.glb | Dive mask | 0.18 m wide | "An old scuba dive mask with a single tempered glass lens, black rubber skirt and strap." | |
+| To make | lc-snorkel.glb | Snorkel | 0.40 m | "A simple J-shaped snorkel with a black mouthpiece, faded yellow tube." | |
+| To make | lc-fins.glb | Pair of swim fins | 0.60 m long | "A pair of worn rubber swim fins, black and faded blue, laid side by side." | |
+| To make | lc-wetsuit.glb | Wetsuit, laid flat | 1.6 m tall | "A full-length black neoprene wetsuit with faded blue panels, laid flat, worn at the knees." | |
+| To make | lc-dive-tank.glb | Air tank with regulator | 0.65 m tall | "A scratched aluminium scuba air tank with a black regulator, hose and pressure gauge attached." | Budget 2,000. |
+| To make | lc-dive-light.glb | Dive torch | 0.20 m | "A chunky waterproof dive torch, yellow body, black rubber grip and wrist loop." | |
+| To make | lc-catch-bag.glb | Mesh catch bag | 0.45 m | "A green mesh dive catch bag with a metal ring opening and a clip." | |
+
 ## Already made (do not make again)
 
 These are in `assets-library/leastconcern/` already, and most are in the game: deer, rabbit, wolf, wild boar, chicken, logs, sticks, bones, cloth, leather, fibre, rope, sharp stone, raw and cooked meat, jerky, stew, coconut bowl, waterskin, carrot, potato, medkit, cloth bandage, batteries, campfire, tent, bedroll, storage box, workbench, drying rack, garden plot, carrot and potato plants, radio, stone and iron axe, knife and pickaxe, wood spear, fishing rod, bows, torch, flashlight, arrival lobby, supply drops.
 
 ## Not on this list yet
 
-Scuba gear, hunting gear and new animals are part of the plan (hunting, fishing, hiking, scuba diving), but they are not in the game yet. Ask Chris before adding them here.
+New animals are part of the plan, but not on this list. Ask Chris before adding them here.
