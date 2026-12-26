@@ -46,7 +46,8 @@ import { Menus } from './ui/menus';
 import { loadSettings, type Settings } from './core/settings';
 import { STRINGS, resolveLocale, setLocale } from './i18n';
 import { hasItem, RECIPES } from './survival/crafting';
-import { BLOCK_ENERGY_COST } from './survival/items';
+import { BLOCK_ENERGY_COST, isBow } from './survival/items';
+import { LootCrates } from './world/lootCrates';
 import { TRADES, tradeLevel } from './survival/trades';
 import { SEA_LEVEL } from './world/terrain';
 import { AudioSystem } from './core/audio';
@@ -117,6 +118,9 @@ async function main(): Promise<void> {
   vegetation.clearTrail((x, z) => terrain.trailAt(x, z) > 0.25, (x, z) => terrain.trailAt(x, z) > 0.45);
   const deadwood = new Deadwood(state.seed, terrain, vegetation.treePositions(), rapier, physicsWorld);
   scene.add(deadwood.group);
+  const crates = new LootCrates(state.seed, terrain, landing, resort, trails, vegetation, bus, rapier, physicsWorld);
+  scene.add(crates.group);
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__crates = crates;
   if (import.meta.env.DEV) {
     console.info(`[world] trails + dead wood built in ${(performance.now() - buildStart).toFixed(0)} ms`);
     (window as unknown as Record<string, unknown>).__trails = trails;
@@ -230,7 +234,7 @@ async function main(): Promise<void> {
   const journal = new Journal();
   interaction.onSwing = () => {
     viewmodel.swing();
-    audio.play(state.player.equippedWeapon === 'bow_wood' ? 'bow_release' : 'swing', 0.6);
+    audio.play(isBow(state.player.equippedWeapon) ? 'bow_release' : 'swing', 0.6);
   };
   animals.onKill = (kind) => {
     bus.dispatch({ type: 'RECORD_KILL', kind });
@@ -309,6 +313,13 @@ async function main(): Promise<void> {
   };
   interaction.onNotify = (msg) => hud.showToast(msg);
   interaction.onPlaceRequest = (kit) => placement.begin(kit);
+  interaction.crates = crates;
+  interaction.onCrateOpened = (found) => {
+    audio.play('chest_open', 0.8);
+    // Factory gear gets its own line, so a rare find does not slip past in the feed.
+    const gear = found.find((f) => f.item === 'bow_recurve' || f.item === 'arrow_sport');
+    if (gear) hud.showToast(`${STRINGS.toasts.found} ${STRINGS.items[gear.item]}`);
+  };
   interaction.onOpenChest = (chestId) => {
     chestPanel.open(chestId);
     audio.play('chest_open');

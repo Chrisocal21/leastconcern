@@ -28,6 +28,8 @@ const MODEL_URLS: Partial<Record<ItemId, string>> = {
   bow_wood: '/assets/models/tools/bow_wood.glb',
   spear_wood: '/assets/models/tools/spear_wood.glb',
   fishing_rod: '/assets/models/tools/fishing_rod.glb',
+  // Found, factory-made.
+  bow_recurve: '/assets/models/tools/bow_recurve.glb',
 };
 const models = new Map<ItemId, THREE.Object3D>();
 let modelVersion = 0;
@@ -620,7 +622,8 @@ export function buildTool(itemId: ItemId): THREE.Group | null {
     if (itemId === 'torch') flame(model, 0.33); // the model is the unlit head
     return model;
   }
-  const make = BUILDERS[itemId];
+  // Until the recurve model loads, the self bow stands in.
+  const make = BUILDERS[itemId === 'bow_recurve' ? 'bow_wood' : itemId];
   return make ? make() : null;
 }
 
@@ -659,6 +662,24 @@ export function buildShield(): THREE.Group {
 }
 
 /** Arrow: a thin shaft, a knapped point and three feathers. Already flat. */
+/** A factory sport arrow: black carbon shaft, steel point, orange and white vanes. */
+export function buildSportArrow(): THREE.Group {
+  const g = new THREE.Group();
+  add(g, rod([v(-0.16, 0.008), v(0.16, 0.008)], () => 0.004, { sides: 6, rings: 2 }), std({ color: 0x1c1d20, roughness: 0.45 }));
+  add(g, rod([v(0.155, 0.008), v(0.19, 0.008)], (t) => 0.0055 * (1 - t), { sides: 6, rings: 2 }), std({ color: 0xb8bcc2, roughness: 0.3, metalness: 0.8 }));
+  for (let i = 0; i < 3; i++) {
+    const vane = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.045, 0.012),
+      std({ color: i === 0 ? 0xe07a2e : 0xeeeae0, roughness: 0.6, side: THREE.DoubleSide }),
+    );
+    vane.position.set(-0.13, 0.008, 0);
+    vane.rotation.x = (i / 3) * Math.PI * 2;
+    vane.translateY(0.006);
+    g.add(vane);
+  }
+  return g;
+}
+
 export function buildArrow(): THREE.Group {
   const g = new THREE.Group();
   add(g, rod([v(-0.15, 0.008), v(0.15, 0.008)], () => 0.0045, { sides: 5, rings: 2 }), wood(ASH, 0.6));

@@ -25,7 +25,7 @@ const TIMES: Array<[string, number]> = [
 
 const KITS: Array<[string, Array<[ItemId, number]>]> = [
   ['Builder kit', [['log', 30], ['stick', 60], ['stone', 60], ['sharp_stone', 20], ['fiber', 60], ['rope', 20]]],
-  ['Hunter kit', [['bow_wood', 1], ['arrow', 30], ['knife_stone', 1], ['club_wood', 1], ['pickaxe_stone', 1], ['spear_wood', 1], ['shield_wood', 1]]],
+  ['Hunter kit', [['bow_wood', 1], ['arrow', 30], ['bow_recurve', 1], ['arrow_sport', 10], ['knife_stone', 1], ['club_wood', 1], ['pickaxe_stone', 1], ['spear_wood', 1], ['shield_wood', 1]]],
   ['Food and water', [['berries', 20], ['meat_cooked', 12], ['container_boiled', 3], ['bandage', 5], ['stew', 5]]],
   ['Pot and sewing', [['clay', 9], ['resin', 5], ['bone', 10], ['clay_pot', 1], ['bone_needle', 1], ['fish_hook', 2]]],
   ['Workspaces', [['workbench_kit', 1], ['drying_rack_kit', 1], ['forge_kit', 1], ['electronics_bench_kit', 1], ['garden_plot_kit', 2], ['fish_trap_kit', 1], ['barricade_kit', 3], ['radio_kit', 1], ['tent_kit', 1], ['cookfire_kit', 1]]],

@@ -409,3 +409,12 @@ The Forge has not run the game or any of the parts.
 - Story file note added: the Hollow Ones are allowed as a yearly event, not as story.
 - Test it on any day by adding ?holiday=halloween to the game's web address (or ?holiday=dayOfTheDead).
 - Tested in the browser: forced Halloween shows the warning and one Hollow One; a normal night shows none.
+
+## Dec 25, 2026: Loot crates (supply cases) and the first found gear
+
+- New: ten orange supply cases around the island (game/src/world/lootCrates.ts): two by the resort lobby, one by the landing, one at the end of each trail, and four out in the wild. Same spots every game on the same island.
+- E opens one. It gives 2 or 3 things: mostly salvage (cloth, rope, nails, scrap metal, batteries, copper wire, bandages, iron ingots, now and then a circuit board or medkit), and rarely found gear. An opened case is empty for 4 days, then fills again. Saved per case.
+- First found gear, factory-made per Chris's rule: the recurve bow (35% more damage than the hand-made bow, only one can be found) and sport arrows (black shaft, steel tip, a little more damage, used before the hand-made arrows). Either bow shoots either arrow. A found piece of gear also shows a "Found:" message.
+- Tested in the browser: all ten cases placed on dry flat ground, opening one gave nails, bandages and scrap metal, the prompt then says "Empty supply case · refills in 4 days", the recurve shows in the hand and fires sport arrows first. No new errors. Build passes.
+- Known: the recurve, like the torch, sits half off the top-left edge of the backpack cloth (an old slot layout problem). An opened case looks the same as a full one; only the prompt tells.
+- Still waiting for loot: turkey-killer arrows, trident spear, modern fishing rod, flashlight (the flashlight needs a held light, which is new work).

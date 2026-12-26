@@ -113,6 +113,8 @@ const BODIES: Record<string, string> = {
   radio_kit: '<rect x="3" y="9" width="18" height="11" rx="1.5"/><circle cx="8" cy="14.5" r="2.5"/><path d="M14 13h4M14 16h4M15 9l4-6"/>',
   tent_kit: '<path d="M3 20L12 4l9 16z"/><path d="M9 20l3-7 3 7"/>',
   cookfire_kit: '<path d="M12 3L5 21M12 3l7 18M12 3v6"/><path d="M8 10h8l-1 5H9z"/>',
+  bow_recurve: '<path d="M8 3c-2 2 3 4 3 9s-5 7-3 9"/><path d="M8 3v18"/><path d="M8 12h12M17 9l3 3-3 3"/>',
+  arrow_sport: '<path d="M4 20L18 6"/><path d="M14 5h5v5"/><path d="M4 20l1-4M4 20l4-1M6 18l1-3M6 18l3-1"/>',
 };
 
 /** Icon markup for a name above (an item id or a vitals/status name). */

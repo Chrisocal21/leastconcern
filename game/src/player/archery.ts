@@ -21,6 +21,7 @@ interface Arrow {
   mesh: THREE.Group;
   life: number;
   stuckTimer: number;
+  damage: number;
 }
 
 // Every arrow is identical, so share one geometry+material set for all of
@@ -30,10 +31,16 @@ const ARROW_SHAFT_GEO = new THREE.CylinderGeometry(0.012, 0.012, 0.6, 4).rotateX
 const ARROW_TIP_GEO = new THREE.ConeGeometry(0.025, 0.08, 4).rotateX(Math.PI / 2).translate(0, 0, 0.34);
 const ARROW_SHAFT_MAT = new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 1 });
 const ARROW_TIP_MAT = new THREE.MeshStandardMaterial({ color: 0x8b8578, roughness: 0.8 });
+// Factory sport arrow: black carbon shaft, steel tip.
+const SPORT_SHAFT_MAT = new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.5 });
+const SPORT_TIP_MAT = new THREE.MeshStandardMaterial({ color: 0xb8bcc2, roughness: 0.35, metalness: 0.8 });
 
-function buildArrowMesh(): THREE.Group {
+function buildArrowMesh(sport: boolean): THREE.Group {
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(ARROW_SHAFT_GEO, ARROW_SHAFT_MAT), new THREE.Mesh(ARROW_TIP_GEO, ARROW_TIP_MAT));
+  g.add(
+    new THREE.Mesh(ARROW_SHAFT_GEO, sport ? SPORT_SHAFT_MAT : ARROW_SHAFT_MAT),
+    new THREE.Mesh(ARROW_TIP_GEO, sport ? SPORT_TIP_MAT : ARROW_TIP_MAT),
+  );
   return g;
 }
 
@@ -49,9 +56,10 @@ export class ArrowSystem implements System {
     private raiders: RaiderSystem,
   ) {}
 
-  shoot(origin: THREE.Vector3, dir: THREE.Vector3): void {
-    const mesh = buildArrowMesh();
+  shoot(origin: THREE.Vector3, dir: THREE.Vector3, damage = BOW_DAMAGE, sport = false): void {
+    const mesh = buildArrowMesh(sport);
     const arrow: Arrow = {
+      damage,
       pos: origin.clone().addScaledVector(dir, 0.5),
       vel: dir.clone().multiplyScalar(ARROW_SPEED),
       mesh,
@@ -81,19 +89,19 @@ export class ArrowSystem implements System {
 
       const raiderHit = this.raiders.hitTest(arrow.pos, 0.8);
       if (raiderHit) {
-        this.raiders.damage(raiderHit, BOW_DAMAGE, arrow.pos.x, arrow.pos.z);
+        this.raiders.damage(raiderHit, arrow.damage, arrow.pos.x, arrow.pos.z);
         this.remove(i);
         continue;
       }
       const hollowHit = this.hollows.hitTest(arrow.pos, 0.8);
       if (hollowHit) {
-        this.hollows.damage(hollowHit, BOW_DAMAGE, arrow.pos.x, arrow.pos.z);
+        this.hollows.damage(hollowHit, arrow.damage, arrow.pos.x, arrow.pos.z);
         this.remove(i);
         continue;
       }
       const animalHit = this.animals.hitTest(arrow.pos, 0.7);
       if (animalHit) {
-        this.animals.damage(animalHit, BOW_DAMAGE);
+        this.animals.damage(animalHit, arrow.damage);
         this.remove(i);
         continue;
       }

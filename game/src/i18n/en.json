@@ -150,7 +150,9 @@
     "electronics_bench_kit": "Electronics bench",
     "radio_kit": "Radio",
     "tent_kit": "Tent",
-    "cookfire_kit": "Cooking fire"
+    "cookfire_kit": "Cooking fire",
+    "bow_recurve": "Recurve bow",
+    "arrow_sport": "Sport arrow"
   },
 
   "trades": {
@@ -251,6 +253,11 @@
     "plant": "Plant",
     "needSeeds": "Plant berry seeds (or herbs at Farming 2)",
     "emptyTrap": "Empty the trap",
+    "crate": "Open the supply case",
+    "crateEmpty": "Empty supply case",
+    "crateRefill": "refills in",
+    "days": "days",
+    "day": "day",
     "trapWaiting": "Fills one fish a day",
     "radio": "Listen",
     "waitingBite": "Waiting for a bite... (walk away to reel in)",
@@ -466,6 +473,7 @@
   },
 
   "toasts": {
+    "found": "Found:",
     "sick": "The water made you sick...",
     "boiled": "The water boiled — clean!",
     "cooked": "The meat is cooked!",

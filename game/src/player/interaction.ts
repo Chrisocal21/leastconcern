@@ -19,7 +19,9 @@ import type { RaiderSystem } from '../enemies/raiders';
 import type { PlayerController } from './controller';
 import {
   BARE_HANDS_DAMAGE, BIG_ROCK, BIG_ROCK_SCALE, HARVEST_RULES, PICKAXES, SICKLE_BUSH, ITEM_DEFS, WEAPON_DAMAGE, isEquippable, toolPower, type ItemId,
+  BOW_DAMAGE, RECURVE_DAMAGE_FACTOR, SPORT_ARROW_BONUS, isBow,
 } from '../survival/items';
+import type { LootCrates } from '../world/lootCrates';
 import { countItem, getHotbarStacks, hasItem } from '../survival/crafting';
 import { CROPS, GROW_DAYS, TRAP_MAX_FISH } from '../core/actions';
 import { PRACTICE_XP, TRADES, biteTime, healFactor, tradeLevel, type TradeId } from '../survival/trades';
@@ -75,6 +77,8 @@ export type InteractionTarget =
   | { kind: 'radio'; id: string }
   /** Water in front of a held fishing rod. */
   | { kind: 'fish'; casting: boolean }
+  /** A supply case; daysLeft > 0 means it is empty until then. */
+  | { kind: 'crate'; id: string; daysLeft: number }
   | null;
 
 /** Odds of each extra find in a junk pile (scrap metal always comes). */
@@ -101,6 +105,10 @@ export class InteractionSystem implements System {
   onSleep: (() => void) | null = null;
   /** E on a chest opens the transfer panel (set by main). */
   onOpenChest: ((chestId: string) => void) | null = null;
+  /** Supply cases around the island (set by main). */
+  crates: LootCrates | null = null;
+  /** A supply case was opened; `found` is empty if it had nothing yet. */
+  onCrateOpened: ((found: Array<{ item: ItemId; count: number }>) => void) | null = null;
   /** Fired on every melee hit / bow shot — drives the viewmodel swing. */
   onSwing: (() => void) | null = null;
   /** Hotbar key on a placeable item starts placement mode (set by main). */
@@ -158,11 +166,19 @@ export class InteractionSystem implements System {
     const keyPressed = this.input.consumeKey('KeyE');
 
     // With the bow equipped, click looses an arrow; E stays melee/interact.
-    const bowEquipped = this.bus.state.player.equippedWeapon === 'bow_wood';
+    const held = this.bus.state.player.equippedWeapon;
+    const bowEquipped = isBow(held);
     if (bowEquipped && clickPressed && this.cooldown === 0) {
-      if (countItem(this.bus.state, 'arrow') > 0) {
-        this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: 'arrow', count: 1 });
-        this.archery.shoot(this.eye.clone(), this.dir.clone());
+      // Sport arrows (found) go first; they hit a little harder.
+      const ammo: ItemId | null = countItem(this.bus.state, 'arrow_sport') > 0 ? 'arrow_sport'
+        : countItem(this.bus.state, 'arrow') > 0 ? 'arrow' : null;
+      if (ammo) {
+        this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: ammo, count: 1 });
+        const sport = ammo === 'arrow_sport';
+        const damage = Math.round(
+          BOW_DAMAGE * (held === 'bow_recurve' ? RECURVE_DAMAGE_FACTOR : 1) + (sport ? SPORT_ARROW_BONUS : 0),
+        );
+        this.archery.shoot(this.eye.clone(), this.dir.clone(), damage, sport);
         this.onSwing?.();
         this.cooldown = 0.75;
       } else {
@@ -330,6 +346,10 @@ export class InteractionSystem implements System {
       case 'chest':
         this.onOpenChest?.(target.id);
         break;
+      case 'crate':
+        if (target.daysLeft > 0 || !this.crates) return;
+        this.onCrateOpened?.(this.crates.open(target.id));
+        break;
       case 'bed': {
         const [px, py, pz] = this.bus.state.player.pos;
         this.bus.dispatch({ type: 'SET_SPAWN', pos: [px, py, pz] });
@@ -362,6 +382,8 @@ export class InteractionSystem implements System {
       ray, REACH, true, undefined, undefined, undefined, this.player.body,
     );
     if (hit) {
+      const crate = this.crates?.byCollider(hit.collider.handle);
+      if (crate) return { kind: 'crate', id: crate.id, daysLeft: this.crates!.daysLeft(crate.id) };
       const obj = this.vegetation.objectByColliderHandle(hit.collider.handle);
       if (obj && !obj.removed) {
         const rule = HARVEST_RULES[obj.kind];

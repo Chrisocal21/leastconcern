@@ -46,6 +46,8 @@ export type Action =
   | { type: 'PLANT'; objectId: string; crop: ItemId }
   | { type: 'HARVEST_PLOT'; objectId: string }
   | { type: 'COLLECT_TRAP'; objectId: string }
+  /** A supply case was emptied (its loot arrives as ADD_ITEM actions). */
+  | { type: 'LOOT_CRATE'; crateId: string }
   /** A player event with no state change of its own (drank, ate something hot): counted for the story. */
   | { type: 'NOTE'; counter: 'drink' | 'eat_hot' | 'boat_wait' }
   /** The corner tutorial key saw the player use a control: stop showing that tip. */
@@ -385,6 +387,10 @@ export function applyAction(state: GameState, action: Action): void {
       gainTradeXp(state, 'farming', PRACTICE_XP.harvestPlot);
       break;
     }
+
+    case 'LOOT_CRATE':
+      state.world.crates[action.crateId] = state.day;
+      break;
 
     case 'COLLECT_TRAP': {
       const last = state.world.traps[action.objectId];

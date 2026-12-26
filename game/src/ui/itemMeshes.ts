@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { ITEM_DEFS, type ItemId } from '../survival/items';
 import { buildCookRig, buildPieceMesh, type PieceType } from '../building/pieces';
-import { buildArrow, buildShield, buildTool, layFlat } from './toolKit';
+import { buildArrow, buildShield, buildSportArrow, buildTool, layFlat } from './toolKit';
 import { buildItemProp, propPileSize, propPlacement } from './propModels';
 
 function mat(color: number, opts: { rough?: number; metal?: number } = {}): THREE.MeshStandardMaterial {
@@ -198,6 +198,7 @@ export function buildItemUnit(itemId: ItemId): THREE.Group {
   if (tool) return layFlat(tool);
   if (itemId === 'shield_wood') return buildShield();
   if (itemId === 'arrow') return buildArrow();
+  if (itemId === 'arrow_sport') return buildSportArrow();
   const prop = buildItemProp(itemId);
   if (prop) return prop;
   const g = new THREE.Group();

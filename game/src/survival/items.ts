@@ -20,7 +20,9 @@ export type ItemId =
   | 'garden_plot_kit' | 'workbench_kit' | 'drying_rack_kit' | 'forge_kit' | 'fish_trap_kit'
   | 'barricade_kit' | 'electronics_bench_kit' | 'radio_kit'
   // Workbench kits (Dec 25, 2026)
-  | 'tent_kit' | 'cookfire_kit';
+  | 'tent_kit' | 'cookfire_kit'
+  // Found in supply cases, factory-made (Dec 25, 2026)
+  | 'bow_recurve' | 'arrow_sport';
 
 /** Placed things a kit item turns into (campfire plus the workspaces). */
 export type KitPlaceable =
@@ -81,6 +83,8 @@ export const ITEM_DEFS: Record<ItemId, ItemDef> = {
   club_wood: { id: 'club_wood', stack: 1 },
   bow_wood: { id: 'bow_wood', stack: 1 },
   arrow: { id: 'arrow', stack: 30 },
+  bow_recurve: { id: 'bow_recurve', stack: 1 },
+  arrow_sport: { id: 'arrow_sport', stack: 30 },
   bandage: { id: 'bandage', stack: 5, consumable: { health: 35 } },
   hide_vest: { id: 'hide_vest', stack: 1, armor: { damageFactor: 0.75 } },
   hide_helmet: { id: 'hide_helmet', stack: 1, armor: { damageFactor: 0.9 } },
@@ -201,6 +205,14 @@ export function armorDamageFactor(inventory: Array<{ itemId: ItemId; count: numb
 
 export const BOW_DAMAGE = 26;
 export const ARROW_SPEED = 30;
+/** Found gear: the factory recurve hits harder and a sport arrow adds a little more. */
+export const RECURVE_DAMAGE_FACTOR = 1.35;
+export const SPORT_ARROW_BONUS = 8;
+
+/** Either bow: the hand-made one or the found recurve. */
+export function isBow(itemId: ItemId | null | undefined): boolean {
+  return itemId === 'bow_wood' || itemId === 'bow_recurve';
+}
 
 /** Melee damage by best weapon in inventory (checked in this order). */
 export const WEAPON_DAMAGE: Array<{ itemId: ItemId; damage: number }> = [
@@ -220,7 +232,7 @@ export const BARE_HANDS_DAMAGE = 8;
 
 /** Equippable weapons: melee list + the bow (ranged, handled separately). */
 export function isWeapon(itemId: ItemId): boolean {
-  return itemId === 'bow_wood' || WEAPON_DAMAGE.some((w) => w.itemId === itemId);
+  return isBow(itemId) || WEAPON_DAMAGE.some((w) => w.itemId === itemId);
 }
 
 /** Held in-hand via the hotbar: weapons, the torch, the fishing rod and the paddle. */

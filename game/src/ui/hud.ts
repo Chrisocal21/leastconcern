@@ -17,7 +17,7 @@ import type { InteractionTarget } from '../player/interaction';
 import type { PlacementHudInfo } from '../building/placement';
 import { BUILD_DEFS, buildDefFor, type BuildType } from '../building/pieces';
 import { canAfford, countItem } from '../survival/crafting';
-import { ITEM_DEFS, armorDamageFactor, WEAPON_DAMAGE, BARE_HANDS_DAMAGE } from '../survival/items';
+import { ITEM_DEFS, armorDamageFactor, WEAPON_DAMAGE, BARE_HANDS_DAMAGE, isBow } from '../survival/items';
 import { AUTOSAVE_SLOT, listSaves } from '../save/persistence';
 import { STRINGS, localeTag, onLocaleChange } from '../i18n';
 import { icon } from './icons';
@@ -594,7 +594,7 @@ export class Hud {
   /** Bottom-right panel: only shows while something is held. */
   private renderEquip(state: GameState): void {
     const eq = state.player.equippedWeapon;
-    const arrows = eq === 'bow_wood' ? countItem(state, 'arrow') : 0;
+    const arrows = isBow(eq) ? countItem(state, 'arrow') + countItem(state, 'arrow_sport') : 0;
     const key = `${eq}|${arrows}`;
     if (key === this.lastEquipKey) return;
     this.lastEquipKey = key;
@@ -603,7 +603,7 @@ export class Hud {
     this.equipIcon.innerHTML = icon(eq);
     this.equipName.textContent = STRINGS.items[eq];
     let sub = '';
-    if (eq === 'bow_wood') sub = `${STRINGS.prompts.arrows} ${arrows}`;
+    if (isBow(eq)) sub = `${STRINGS.prompts.arrows} ${arrows}`;
     else {
       const w = WEAPON_DAMAGE.find((d) => d.itemId === eq);
       if (w) sub = `${STRINGS.hud.damage} ${w.damage}`;
@@ -611,7 +611,7 @@ export class Hud {
       else sub = `${STRINGS.hud.damage} ${BARE_HANDS_DAMAGE}`;
     }
     this.equipSub.textContent = sub;
-    this.equipSub.classList.toggle('warn', eq === 'bow_wood' && arrows === 0);
+    this.equipSub.classList.toggle('warn', isBow(eq) && arrows === 0);
   }
 
   /** The story marker on the compass tape: a small diamond, no distance. */
@@ -709,8 +709,9 @@ export class Hud {
     }
     if (!target) {
       if (canSleep) return STRINGS.prompts.sleep;
-      if (state?.player.equippedWeapon === 'bow_wood') {
-        return `${STRINGS.prompts.arrows} ×${countItem(state, 'arrow')} · ${STRINGS.prompts.shoot}`;
+      if (state && isBow(state.player.equippedWeapon)) {
+        const n = countItem(state, 'arrow') + countItem(state, 'arrow_sport');
+        return `${STRINGS.prompts.arrows} ×${n} · ${STRINGS.prompts.shoot}`;
       }
       return '';
     }
@@ -760,6 +761,10 @@ export class Hud {
           : `${STRINGS.stations.fish_trap} · ${STRINGS.prompts.trapWaiting} · ${STRINGS.prompts.demolish}`;
       case 'radio':
         return `E — ${STRINGS.prompts.radio} · ${STRINGS.prompts.demolish}`;
+      case 'crate':
+        return target.daysLeft > 0
+          ? `${STRINGS.prompts.crateEmpty} · ${STRINGS.prompts.crateRefill} ${target.daysLeft} ${target.daysLeft === 1 ? STRINGS.prompts.day : STRINGS.prompts.days}`
+          : `E — ${STRINGS.prompts.crate}`;
       case 'fish':
         return target.casting ? STRINGS.prompts.waitingBite : `E/${STRINGS.keys.click} — ${STRINGS.prompts.cast}`;
       case 'harvest': {

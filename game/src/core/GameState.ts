@@ -82,6 +82,8 @@ export interface WorldState {
   plots: Record<string, { crop: ItemId; plantedDay: number }>;
   /** Day each fish trap was last emptied (it fills one fish a day, up to 3). */
   traps: Record<string, number>;
+  /** Supply case id → day it was last opened (world/lootCrates.ts). */
+  crates: Record<string, number>;
 }
 
 export interface ProgressState {
@@ -153,6 +155,7 @@ export function createInitialState(seed: number): GameState {
       removedAtDay: {},
       plots: {},
       traps: {},
+      crates: {},
     },
     lore: { collectedFindings: [] },
     progress: { xp: 0, level: 1, counters: { day: 1 }, completedQuests: [] },
