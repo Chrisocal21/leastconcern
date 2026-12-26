@@ -2,6 +2,9 @@
  * Wildlife (PLAN Phase 5α): rabbits & deer (prey — flee), boars (neutral —
  * retaliate when hit), wolves (night pack hunters, afraid of campfires).
  *
+ * Animals notice the player by sight and sound (senses.ts), not at a fixed
+ * distance: sneaking, standing still, rain and darkness all help the hunter.
+ *
  * AI is a small FSM (idle → wander → flee/chase → attack) with cheap
  * steering: animals walk on the analytic terrain surface and turn away from
  * steep slopes and water — no physics bodies, no navmesh (per PLAN).
@@ -21,6 +24,7 @@ import { mulberry32 } from '../world/rng';
 import { isSkinningBlade, type ItemId } from '../survival/items';
 import { HealthBar } from './healthBar';
 import { disposeObject3D } from '../core/three-utils';
+import { HEARING, PREDATOR, SIGHT, TOUCH_RANGE, inView, sightRange, stepNoise, type PlayerSign } from './senses';
 import { animalModelVersion, buildSkin, buildSolid, disposeSkin, disposeSolid, hasAnimalModel, poseSkin, type AnimalSkin } from './animalModels';
 
 export type AnimalKind = 'rabbit' | 'deer' | 'boar' | 'wolf' | 'chicken';
@@ -30,8 +34,6 @@ interface AnimalDef {
   hp: number;
   walkSpeed: number;
   runSpeed: number;
-  /** Prey: distance that triggers fleeing. Wolf: aggro radius. */
-  triggerRadius: number;
   attackDamage: number;
   attackRange: number;
   attackCooldown: number;
@@ -47,32 +49,32 @@ interface AnimalDef {
 
 const DEFS: Record<AnimalKind, AnimalDef> = {
   rabbit: {
-    hp: 12, walkSpeed: 1.3, runSpeed: 5.2, triggerRadius: 9,
+    hp: 12, walkSpeed: 1.3, runSpeed: 5.2,
     attackDamage: 0, attackRange: 0, attackCooldown: 0, giveUpRange: 0,
     loot: [{ itemId: 'meat_raw', count: 1 }, { itemId: 'bone', count: 1 }],
     cap: 10, nightOnly: false, spawnHeight: [1.5, 12], barHeight: 0.75,
   },
   deer: {
-    hp: 35, walkSpeed: 1.7, runSpeed: 6.6, triggerRadius: 13,
+    hp: 35, walkSpeed: 1.7, runSpeed: 6.6,
     attackDamage: 0, attackRange: 0, attackCooldown: 0, giveUpRange: 0,
     loot: [{ itemId: 'meat_raw', count: 2 }, { itemId: 'hide', count: 1 }, { itemId: 'bone', count: 1 }],
     cap: 8, nightOnly: false, spawnHeight: [2.5, 20], barHeight: 2.0,
   },
   boar: {
-    hp: 55, walkSpeed: 1.4, runSpeed: 6.0, triggerRadius: 0,
+    hp: 55, walkSpeed: 1.4, runSpeed: 6.0,
     attackDamage: 12, attackRange: 1.9, attackCooldown: 1.3, giveUpRange: 32,
     loot: [{ itemId: 'meat_raw', count: 2 }, { itemId: 'hide', count: 1 }, { itemId: 'bone', count: 1 }],
     cap: 6, nightOnly: false, spawnHeight: [2.5, 22], barHeight: 1.2,
   },
   // Feral chickens on the low ground near the coast: quick, skittish, easy meat.
   chicken: {
-    hp: 6, walkSpeed: 0.55, runSpeed: 3.4, triggerRadius: 6,
+    hp: 6, walkSpeed: 0.55, runSpeed: 3.4,
     attackDamage: 0, attackRange: 0, attackCooldown: 0, giveUpRange: 0,
     loot: [{ itemId: 'meat_raw', count: 1 }],
     cap: 6, nightOnly: false, spawnHeight: [1.2, 8], barHeight: 0.6,
   },
   wolf: {
-    hp: 40, walkSpeed: 1.9, runSpeed: 6.9, triggerRadius: 26,
+    hp: 40, walkSpeed: 1.9, runSpeed: 6.9,
     attackDamage: 9, attackRange: 1.8, attackCooldown: 1.1, giveUpRange: 45,
     loot: [{ itemId: 'meat_raw', count: 1 }, { itemId: 'hide', count: 1 }, { itemId: 'bone', count: 1 }],
     cap: 3, nightOnly: true, spawnHeight: [2, 24], barHeight: 1.35,
@@ -83,6 +85,12 @@ const DEFS: Record<AnimalKind, AnimalDef> = {
 const FIRE_FEAR_RADIUS = 8;
 const PASSIVE_RESPAWN_INTERVAL = 45; // seconds between top-up attempts
 const DEAD_DESPAWN_TIME = 1.8;
+/** Seconds between an animal's looks and listens (each gets a random part on top). */
+const SENSE_EVERY = 0.25;
+/** How far a hit or a kill is heard by other animals (m): the herd scatters. */
+const HURT_NOISE = 14;
+/** Stops a frightened animal running forever if it cannot get far enough away (s). */
+const FLEE_MAX_OVERTIME = 8;
 
 interface Animal {
   id: string;
@@ -119,6 +127,13 @@ interface Animal {
   seedOffset: number;
   rig: Rig;
   healthBar: HealthBar;
+  /** Seconds until it next looks and listens for the player. */
+  senseTimer: number;
+  /** Seconds left standing alert, head up, watching where a noise came from. */
+  alert: number;
+  /** Where it last noticed the player or a noise: it runs from, or watches, this spot. */
+  lastX: number;
+  lastZ: number;
 }
 
 /**
@@ -284,6 +299,10 @@ export class AnimalSystem implements System {
   /** Shield check: given the attacker's position, is this hit blocked? Set by main. */
   playerBlock: ((x: number, z: number) => boolean) | null = null;
   onBlocked: (() => void) | null = null;
+  /** How the player moves right now. Set by main each frame. */
+  playerSign: PlayerSign = { crouching: false, sprinting: false, moving: false, torchLit: false };
+  /** 0 clear to 1 full rain. Set by main each frame. */
+  rain = 0;
 
   private animals = new Map<string, Animal>();
 
@@ -356,6 +375,12 @@ export class AnimalSystem implements System {
       }
 
       const distToPlayer = Math.hypot(animal.pos.x - px, animal.pos.z - pz);
+      animal.alert = Math.max(0, animal.alert - dt);
+      animal.senseTimer -= dt;
+      if (animal.senseTimer <= 0) {
+        animal.senseTimer = SENSE_EVERY + this.rand() * 0.15;
+        this.sense(animal, distToPlayer, px, pz, night);
+      }
       this.think(animal, def, distToPlayer, px, pz);
       this.move(animal, def, dt, px, pz);
     }
@@ -553,6 +578,7 @@ export class AnimalSystem implements System {
     if (!animal || animal.state === 'dead') return;
     animal.hp -= amount;
     animal.flashTimer = 0.25;
+    this.makeNoise(animal.pos.x, animal.pos.z, HURT_NOISE, animal);
     animal.healthBar.ping(animal.hp / DEFS[animal.kind].hp);
     if (animal.hp <= 0) {
       this.kill(animal, true);
@@ -569,6 +595,82 @@ export class AnimalSystem implements System {
     // Prey bolts; boars and wolves turn on you.
     animal.state = DEFS[animal.kind].attackDamage > 0 ? 'chase' : 'flee';
     animal.stateTimer = 6;
+    animal.lastX = px;
+    animal.lastZ = pz;
+  }
+
+  /**
+   * A sound at (x, z) that carries radius metres: footsteps, an arrow landing,
+   * a hit. Animals that hear it look up, or bolt if it was close. Not `from` itself.
+   */
+  makeNoise(x: number, z: number, radius: number, from?: Animal): void {
+    const r = radius * (1 - 0.3 * this.rain);
+    for (const animal of this.animals.values()) {
+      if (animal === from || animal.state === 'dead') continue;
+      const heard = r * HEARING[animal.kind];
+      const d = Math.hypot(animal.pos.x - x, animal.pos.z - z);
+      if (d < heard) this.hear(animal, x, z, d < heard * 0.4);
+    }
+  }
+
+  /** Look and listen for the player. Line of sight is only checked when everything else says yes. */
+  private sense(animal: Animal, dist: number, px: number, pz: number, night: boolean): void {
+    const kind = animal.kind;
+    if (SIGHT[kind] === 0) return;
+    const sign = this.playerSign;
+    const world = { night, rain: this.rain };
+    const grazing = animal.graze && !animal.moving && animal.state === 'idle';
+    let range = sightRange(kind, sign, world, grazing);
+    if (animal.alert > 0) range *= 1.3; // already looking hard
+    let seen = dist < TOUCH_RANGE;
+    if (!seen && dist < range) {
+      // An alert animal is turning toward the noise: it only sees you once it faces your way.
+      const looking = PREDATOR[kind] || animal.state === 'flee'
+        || inView(animal.yaw, px - animal.pos.x, pz - animal.pos.z, dist);
+      if (looking) {
+        const py = this.bus.state.player.pos[1] + 0.6;
+        seen = PREDATOR[kind] || dist < 3.5 || this.hasLineOfSight(animal.pos, px, py, pz);
+      }
+    }
+    if (seen) {
+      this.notice(animal, px, pz);
+      return;
+    }
+    const heard = stepNoise(sign, world) * HEARING[kind];
+    if (dist < heard) this.hear(animal, px, pz, dist < heard * 0.4);
+  }
+
+  /** It knows where you are: prey runs, a wolf comes for you. */
+  private notice(animal: Animal, x: number, z: number): void {
+    animal.lastX = x;
+    animal.lastZ = z;
+    animal.alert = 0;
+    if (PREDATOR[animal.kind]) {
+      if (animal.state !== 'chase') {
+        animal.state = 'chase';
+        animal.stateTimer = 10;
+      }
+    } else if (animal.state === 'flee') {
+      animal.stateTimer = Math.max(animal.stateTimer, 2); // still seen: keep running
+    } else {
+      animal.state = 'flee';
+      animal.stateTimer = 4;
+    }
+  }
+
+  /** It heard something: close or loud, it bolts; otherwise it stops and stares that way. */
+  private hear(animal: Animal, x: number, z: number, close: boolean): void {
+    if (animal.state === 'dead' || SIGHT[animal.kind] === 0) return;
+    if (close || PREDATOR[animal.kind]) {
+      this.notice(animal, x, z);
+      return;
+    }
+    if (animal.state === 'flee' || animal.state === 'chase') return;
+    animal.lastX = x;
+    animal.lastZ = z;
+    animal.alert = 4 + this.rand() * 2;
+    animal.state = 'idle';
+    animal.graze = false;
   }
 
   private kill(animal: Animal, withLoot: boolean): void {
@@ -593,12 +695,11 @@ export class AnimalSystem implements System {
     switch (animal.state) {
       case 'idle':
       case 'wander':
-        if (def.attackDamage === 0 && distToPlayer < def.triggerRadius) {
-          animal.state = 'flee';
-          animal.stateTimer = 4;
-        } else if (animal.kind === 'wolf' && distToPlayer < def.triggerRadius) {
-          animal.state = 'chase';
-          animal.stateTimer = 10;
+        if (animal.alert > 0) {
+          // Head up, frozen, staring at where the noise came from.
+          animal.state = 'idle';
+          animal.graze = false;
+          animal.desiredYaw = Math.atan2(animal.lastX - animal.pos.x, animal.lastZ - animal.pos.z);
         } else if (animal.stateTimer <= 0) {
           animal.state = animal.state === 'idle' ? 'wander' : 'idle';
           animal.stateTimer = 2 + this.rand() * 4;
@@ -608,14 +709,19 @@ export class AnimalSystem implements System {
         }
         break;
 
-      case 'flee':
-        animal.desiredYaw = Math.atan2(animal.pos.x - px, animal.pos.z - pz);
-        if (distToPlayer > def.triggerRadius * 2.5 && animal.stateTimer <= 0) {
+      case 'flee': {
+        // Away from where it last noticed you, not from where you are now.
+        animal.desiredYaw = Math.atan2(animal.pos.x - animal.lastX, animal.pos.z - animal.lastZ);
+        const fromThreat = Math.hypot(animal.pos.x - animal.lastX, animal.pos.z - animal.lastZ);
+        const safe = fromThreat > SIGHT[animal.kind] * 1.2;
+        if (animal.stateTimer <= 0 && (safe || animal.stateTimer < -FLEE_MAX_OVERTIME)) {
           animal.state = 'idle';
           animal.stateTimer = 1 + this.rand() * 2;
-          animal.graze = false; // stands alert for a moment first
+          animal.graze = false;
+          animal.alert = 2 + this.rand() * 2; // stands looking back for a moment first
         }
         break;
+      }
 
       case 'chase': {
         if (distToPlayer > def.giveUpRange || (animal.stateTimer <= 0 && distToPlayer > 12)) {
@@ -789,6 +895,10 @@ export class AnimalSystem implements System {
         seedOffset: this.rand() * 10,
         rig,
         healthBar,
+        senseTimer: this.rand() * SENSE_EVERY,
+        alert: 0,
+        lastX: x,
+        lastZ: z,
       };
       rig.root.position.copy(animal.pos);
       rig.root.rotation.y = yaw;

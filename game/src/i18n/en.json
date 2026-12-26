@@ -39,7 +39,8 @@
     ["Esc", "Cancel / close — pauses only when nothing else is open"],
     ["F3", "Physics debug (dev)"],
     ["F4", "Speed readout (dev)"],
-    ["` (backtick)", "Mod menu (dev)"]
+    ["` (backtick)", "Mod menu (dev)"],
+    ["C (hold)", "Crouch: sneak up on animals"]
   ],
   "day": "Day",
 

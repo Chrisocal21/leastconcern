@@ -394,7 +394,7 @@ export class Hud {
   /** The controls list, split into small groups with key caps. */
   private controlGroups(): string {
     const groups: Array<[string, number[]]> = [
-      [STRINGS.pause.groups.move, [0, 1, 2, 3]],
+      [STRINGS.pause.groups.move, [0, 1, 2, 17, 3]],
       [STRINGS.pause.groups.act, [4, 5, 8, 9]],
       [STRINGS.pause.groups.menus, [6, 7, 10, 11, 12, 13]],
       [STRINGS.pause.groups.dev, [14, 15, 16]],

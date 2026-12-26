@@ -108,6 +108,7 @@ export class ArrowSystem implements System {
 
       if (arrow.pos.y <= this.terrain.heightAt(arrow.pos.x, arrow.pos.z) + 0.03) {
         arrow.stuckTimer = STUCK_SECONDS; // stays planted in the ground a while
+        this.animals.makeNoise(arrow.pos.x, arrow.pos.z, 6); // a miss thuds: nearby animals look up
         continue;
       }
       if (arrow.life <= 0) this.remove(i);

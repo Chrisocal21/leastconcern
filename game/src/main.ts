@@ -573,6 +573,12 @@ async function main(): Promise<void> {
         input.pointerLocked &&
         (input.isDown('KeyW') || input.isDown('KeyA') || input.isDown('KeyS') || input.isDown('KeyD'));
       footsteps.update(renderDt, moving);
+      const sign = animals.playerSign; // what the animals can see and hear of you
+      sign.crouching = player.crouching;
+      sign.sprinting = player.isSprinting;
+      sign.moving = moving;
+      sign.torchLit = torchFire !== null;
+      animals.rain = weather.amount;
       hud.update(
         renderDt, dayNight.clockText, state, interaction.target,
         interaction.canSleep, placement.hudInfo(), nearFire,

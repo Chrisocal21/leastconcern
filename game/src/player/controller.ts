@@ -1,6 +1,6 @@
 /**
  * First-person player: Rapier kinematic character controller (capsule),
- * WASD + sprint + jump at fixed timestep, mouse look at render rate.
+ * WASD + sprint + crouch + jump at fixed timestep, mouse look at render rate.
  * Visual camera position interpolates between the last two logic ticks.
  */
 import * as THREE from 'three';
@@ -20,6 +20,11 @@ const EYE_HEIGHT = 0.72; // offset from capsule center (center ≈ 0.95m above f
 const CAPSULE_HALF_HEIGHT = 0.6;
 const CAPSULE_RADIUS = 0.35;
 const MOUSE_SENSITIVITY = 0.0022;
+/** Crouching (hold C): slower and quieter, and animals see you from half as far. */
+const CROUCH_FACTOR = 0.5;
+/** How far the eyes drop when crouched (m), and how fast they get there (per second). */
+const CROUCH_DROP = 0.45;
+const CROUCH_RATE = 6;
 const MAX_PITCH = Math.PI / 2 - 0.05;
 
 /** Ground this far below the waterline (m) is too deep to walk into. */
@@ -42,6 +47,8 @@ export class PlayerController implements System {
   floating = false;
   /** True while actually running (moving + Shift + energy left) — drains energy. */
   isSprinting = false;
+  /** True while C is held on foot: slower, quieter, harder for animals to see. */
+  crouching = false;
   /** Mouse-look multiplier from the settings menu. */
   sensitivity = 1;
 
@@ -57,6 +64,9 @@ export class PlayerController implements System {
   }
   private prevPos = new THREE.Vector3();
   private currPos = new THREE.Vector3();
+  /** 0 standing to 1 fully down, at the last two ticks, so the camera dips smoothly. */
+  private prevCrouch = 0;
+  private currCrouch = 0;
 
   constructor(
     rapier: typeof RAPIER,
@@ -115,11 +125,14 @@ export class PlayerController implements System {
     const rafting = hasItem(st, 'raft') && st.player.equippedWeapon === 'paddle';
     this.floating = !flying && groundHere < FLOAT_DEPTH;
     this.onRaft = this.floating && rafting;
+    // Ctrl is left out on purpose: Ctrl+W while walking would close the browser tab.
+    this.crouching = locked && !flying && !this.floating && input.isDown('KeyC');
+    const sprintOk = canSprint && !this.floating && !this.crouching;
     const waterFactor = !this.floating ? 1 : this.onRaft ? (hasItem(st, 'sail') ? SAIL_FACTOR : 1) : SWIM_FACTOR;
-    const speed = (wantSprint && canSprint && !this.floating ? RUN_SPEED : WALK_SPEED)
-      * cheats.speed * (flying ? 1.6 : 1) * waterFactor;
+    const speed = (wantSprint && sprintOk ? RUN_SPEED : WALK_SPEED)
+      * (this.crouching ? CROUCH_FACTOR : 1) * cheats.speed * (flying ? 1.6 : 1) * waterFactor;
     const move = new THREE.Vector3(strafe, 0, -forward);
-    this.isSprinting = wantSprint && canSprint && !this.floating && move.lengthSq() > 0;
+    this.isSprinting = wantSprint && sprintOk && move.lengthSq() > 0;
     if (move.lengthSq() > 0) {
       move.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw).multiplyScalar(speed * dt);
     }
@@ -184,6 +197,9 @@ export class PlayerController implements System {
 
     this.prevPos.copy(this.currPos);
     this.currPos.set(next.x, next.y, next.z);
+    this.prevCrouch = this.currCrouch;
+    const step = CROUCH_RATE * dt;
+    this.currCrouch = this.crouching ? Math.min(1, this.currCrouch + step) : Math.max(0, this.currCrouch - step);
 
     this.bus.dispatch({
       type: 'SET_PLAYER_TRANSFORM',
@@ -204,7 +220,8 @@ export class PlayerController implements System {
   /** Interpolated eye position for the camera (alpha ∈ [0,1] between ticks). */
   getEyePosition(alpha: number, out: THREE.Vector3): THREE.Vector3 {
     out.lerpVectors(this.prevPos, this.currPos, alpha);
-    out.y += EYE_HEIGHT;
+    const crouch = this.prevCrouch + (this.currCrouch - this.prevCrouch) * alpha;
+    out.y += EYE_HEIGHT - CROUCH_DROP * crouch;
     return out;
   }
 

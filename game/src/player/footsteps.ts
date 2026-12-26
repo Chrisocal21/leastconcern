@@ -2,7 +2,7 @@
  * Footsteps that sound like the ground under you: grass, a worn dirt trail,
  * sand, rock, wood, or a splash when wading. Swimming and mid-air make none.
  *
- * - Step timing is the same as before (0.45 s walking, 0.3 s sprinting).
+ * - Step timing is the same as before (0.45 s walking, 0.3 s sprinting); crouched steps are 0.6 s and softer.
  * - What you stand on is checked twice a second, not every frame: a ray
  *   straight down finds what is under you. The terrain is asked for its ground
  *   at that spot; anything else uses its label from world/surfaces.ts.
@@ -62,8 +62,9 @@ export class Footsteps {
     const swimming = this.player.floating && this.player.body.translation().y - 0.95 < SEA_LEVEL + 0.5;
     const onFoot = !swimming && this.air < AIR_GRACE;
     if (moving && onFoot && this.timer <= 0) {
-      this.audio.play(SOUND[this.ground], 0.45);
-      this.timer = this.player.isSprinting ? 0.3 : 0.45;
+      const crouching = this.player.crouching;
+      this.audio.play(SOUND[this.ground], crouching ? 0.2 : 0.45); // crouched steps are soft and slow
+      this.timer = this.player.isSprinting ? 0.3 : crouching ? 0.6 : 0.45;
     }
     if (!moving) this.timer = Math.max(this.timer, 0.12);
   }
