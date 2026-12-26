@@ -550,3 +550,10 @@ M raises a folding guest brochure and pauses play while it is open. The map prin
 - M map: map 75%, directory 25%, eight stops with one short line each, the heron and gulls drawing at the top of the directory. The how-to box hides while the map is open.
 - Speed (this machine, 125%): no difference I could measure at the harbour trail, Lake Fork or the forest (readings swing about 10 fps between runs either way).
 - Next: Chris walks to the three places and checks them against the map.
+
+## Dec 26, 2026 — Coastal resort design reference (documentation only)
+
+- Chris approved the original Pacific Northwest coastal resort visual direction ("100%"). Real-world ranch name and identity are reference/attribution only, not in-world branding. New original PNG and modeling handoff in `docs/`.
+- Source-based architecture research and 81 public photo links added. Third-party source photo copies are not committed or treated as licensed game assets.
+- No actual floor plans, measured game blockout, GLBs, placement, gameplay, code, or CREDITS changes. No phase or progress percentage changed.
+- Next when Phase 6 permits: confirm the fictional resort name, exact site/scale and layout with Chris; produce a consistent site plan and modular 3D blockout before detail modeling.

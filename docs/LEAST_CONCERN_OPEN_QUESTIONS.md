@@ -129,3 +129,8 @@ Built Dec 24 with a default: four rings (health, food, water, energy), number on
 - **Lake Fork is not a fork yet (Dec 26):** on this island the summit and harbour trails leave the lake on one shared path and only part about 20 m below the summit. Lake Fork's post names both ways (same arrow direction), and a second post stands at the real split. Keep it like this, or re-route the harbour trail so it leaves the lake on its own path? Re-routing moves a trail on every save.
 - **Heron size (Dec 26):** the placeholder heron is about 1.9 m tall, a little over life size, so it shows over the lake reeds. Keep, or go life size once there is a real model?
 - **Wildlife drawing (Dec 26):** CREDITS.md lists game/public/assets/resort-wildlife.png as made for the game and supplied by Chris. Who or what made it, to note there?
+
+## Resort design reference — Dec 26, 2026
+
+- **Closed:** resort setting/visual direction — fictional coastal Pacific Northwest resort inspired by, but distinctly different from, the research precedent; Chris approved the original concept image.
+- **Open, needed before Phase 6 construction:** fictional resort name, precise siting and footprint on the existing island, final cabin count, floor-plan/room adjacency, approved blockout and damaged/restored visual states. Concept proportions are design references, not final measurements. The previous one-lodge/one-cabin/one-shed playable scope remains the phase baseline unless Chris explicitly expands it.

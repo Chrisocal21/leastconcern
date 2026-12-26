@@ -279,6 +279,11 @@ Visual states: fresh rough-cut timber; gray rain-weathered timber; repaired timb
 
 ### 6.6 Resort — PRELIMINARY ENVIRONMENT CONCEPT, NOT A BUILD ORDER
 
+**Dec 26, 2026 — APPROVED visual direction:** Chris approved the original Pacific Northwest coastal resort concept. For the current art reference, research, visual and future 3D modeling sequence, use [LEAST_CONCERN_RESORT_MASTER_REFERENCE.md](./LEAST_CONCERN_RESORT_MASTER_REFERENCE.md). Three Forks Ranch is a research precedent only; the fictional resort is unnamed, uses an original distinct design, and must not copy the real property's identity or layout. This newer visual reference supersedes earlier resort art suggestions only where they differ. It does not change build phases, story, verified terrain, or establish exact building counts and dimensions; the site plan/blockout remains unapproved.
+
+![Approved coastal resort concept](./art-reference/least-concern-resort-coastal-concept.png)
+
+
 **Goal:** The former resort feels like a believable coastal retreat that people can restore, not a fortress or skyscraper. Preserve the island's compact footprint. Its placement, building count, layout and interaction systems require approval.
 
 | Candidate building/prop | Visual direction |

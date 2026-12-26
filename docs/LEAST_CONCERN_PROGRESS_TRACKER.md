@@ -182,6 +182,8 @@ Added by Chris, Dec 21. The current HUD and menus are the original's and need to
 
 ## Phase 6: The resort: 0% (0/5)
 
+**Dec 26, 2026 (reference milestone only):** Chris approved the original coastal resort visual direction. See [LEAST_CONCERN_RESORT_MASTER_REFERENCE.md](./LEAST_CONCERN_RESORT_MASTER_REFERENCE.md). The concept is documented; no Phase 6 in-game checklist item is complete or counted yet.
+
 ### Home: 0%
 
 - [ ] Site picked and leveled

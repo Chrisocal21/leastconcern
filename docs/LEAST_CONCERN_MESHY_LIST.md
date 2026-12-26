@@ -12,6 +12,10 @@ Date: Dec 26, 2026. Written for the chat that makes Meshy models and adds them t
 
 Statuses: **To make**, **Made**, **In game**, **Redo** (Notes says why).
 
+## Future resort art reference (not a new queue)
+
+Chris approved the coastal resort concept on Dec 26, 2026. See [LEAST_CONCERN_RESORT_MASTER_REFERENCE.md](./LEAST_CONCERN_RESORT_MASTER_REFERENCE.md). It is a future architectural reference, not a GLB or permission to add resort rows now. Keep existing priorities, file naming, metre scale, +Y up, +Z forward, texture/triangle limits and the individual approval workflow. Build the resort shell from a modular dimensioned blockout rather than a single opaque Meshy mesh; use Meshy for individually approved modular props. Chris downloads/integrates the generated models under the existing workflow. No game code or CREDITS changes here.
+
 ## Rules for every model
 
 - **Style line (put this in front of every prompt):** "Semi-realistic game asset for a grounded survival game on a temperate coastal island. Real-world proportions, weathered natural materials, muted natural colours, clean readable shape. No logos, no text, no cartoon, no low-poly faceting, no neon."

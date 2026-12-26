@@ -15,6 +15,7 @@ A first-person survival game in the browser, by Probably Fine Studios. Built on 
 | What is the story? | `LEAST_CONCERN_STORY.md` |
 | What is the bigger world, for later? | `LEAST_CONCERN_STORY_AND_WORLD_HANDOFF.md` |
 | What should it look like? | `LEAST_CONCERN_MASTER_ART_AND_STORY_HANDOFF.md` |
+| What is the approved coastal resort design? | `LEAST_CONCERN_RESORT_MASTER_REFERENCE.md` (visual direction only; Phase 6 stays gated) |
 | What is in the game? | `LEAST_CONCERN_FEATURE_MAP.md` |
 | What is done? | `LEAST_CONCERN_PROGRESS_TRACKER.md` |
 | What is undecided? | `LEAST_CONCERN_OPEN_QUESTIONS.md` |
