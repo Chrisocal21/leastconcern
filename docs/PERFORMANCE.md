@@ -196,3 +196,20 @@ Run by Chris on the gaming PC (RTX 3070, WebGPU this time, 1920x991, pixel ratio
 | Night (same place) | 125% | 99 | 10.1 | 58 | 290 | 1557534 |
 
 **Reading it:** passes, but no longer at the 165 Hz cap like Dec 22 (that run was WebGL2, so not like for like). The first rows (Beach and Forest at 100%) are slower than the same spots at 125%, which only makes sense as warm-up: the first seconds of the test still build shaders, and streaming shares the machine. Forest at 100% had one big hitch (1% low 11). Night at 125% is the slowest steady row, 99 fps. Not the judge: the laptop is.
+
+### Laptop after Fix 1 (Dec 26, 2026, 15:43): still fails, 2 to 2.5 times faster
+
+| Spot | Resolution | fps | ms | 1% low fps | Draw calls | Triangles |
+|---|---|---|---|---|---|---|
+| Beach | 100% | 41 | 24.3 | 23 | 275 | 1496501 |
+| Forest | 100% | 36 | 27.5 | 19 | 275 | 1536032 |
+| Peak | 100% | 42 | 23.7 | 21 | 186 | 1283639 |
+| Base (where you stood) | 100% | 46 | 21.9 | 24 | 257 | 1463096 |
+| Night (same place) | 100% | 46 | 21.9 | 21 | 277 | 1498726 |
+| Beach | 125% | 31 | 31.9 | 15 | 278 | 1510082 |
+| Forest | 125% | 27 | 37 | 9 | 276 | 1539418 |
+| Peak | 125% | 31 | 31.9 | 16 | 187 | 1287025 |
+| Base (where you stood) | 125% | 34 | 29.2 | 13 | 256 | 1466556 |
+| Night (same place) | 125% | 35 | 28.5 | 14 | 276 | 1490213 |
+
+**Verdict: fails, 27 to 35 fps at 125%** (was 12 to 21). Fix 1 helped the laptop far more than the dev PC. Now 125% is about 25% slower than 100% (it was 12%), so the graphics chip's own work (pixels, triangles, the shadow pass) is now a real part of the cost, not only draw calls. Triangles are 1.5M, five times Dec 22.
