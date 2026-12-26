@@ -130,6 +130,7 @@ Added by Chris, Dec 21. The current HUD and menus are the original's and need to
 - [ ] Lake Fork signpost, second post where the summit and harbour trails part, Lakeside fishing sign (Chris to see)
 - [ ] Old Harbour sign, gulls over the harbour, heron at the lake (Chris to see)
 - [ ] Plastic bottles and tin cans wash up on the beach, two by where you wake up; a tin can boils water like a pot (Chris to see)
+- [ ] Fires burn wood and cook over time: E opens the fire (wood, a pot place, 3 cooking stacks, a ready side); a fire with no wood goes out and stops keeping wolves away (Chris to see)
 
 - [ ] Cloth still works as the main screen
 - [ ] Hotbar the player sets

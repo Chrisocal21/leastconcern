@@ -14,6 +14,7 @@ import { MAX_LEVEL, QUESTS, sprintDrainFactor, xpForNextLevel } from '../surviva
 import { advanceStory } from '../survival/story';
 import { BUILD_DEFS, buildDefFor, STRUCTURE_HP, type BuildType } from '../building/pieces';
 import { BUSH_REGROW_DAYS } from './GameState';
+import { COOKS, COOK_SLOTS, FIRE_MAX_FUEL, FUEL_SECONDS, POTS, bagRoom, fireHasPot, newFire, tickFires } from '../survival/fire';
 import { cheats } from '../dev/cheats';
 
 export type Action =
@@ -52,7 +53,15 @@ export type Action =
   /** A player event with no state change of its own (drank, ate something hot): counted for the story. */
   | { type: 'NOTE'; counter: 'drink' | 'eat_hot' | 'boat_wait' }
   /** The corner tutorial key saw the player use a control: stop showing that tip. */
-  | { type: 'LEARN_TIP'; id: string };
+  | { type: 'LEARN_TIP'; id: string }
+  /** Fire panel: wood from the bag onto the fire (as much as it takes). */
+  | { type: 'FIRE_FUEL'; fireId: string; itemId: ItemId }
+  /** Fire panel: a pot into the stones, or a stack of food or water on to cook. */
+  | { type: 'FIRE_PUT'; fireId: string; itemId: ItemId }
+  /** Fire panel: back to the bag from the cooking stacks, the ready side or the pot place. */
+  | { type: 'FIRE_TAKE'; fireId: string; part: 'cook' | 'done' | 'pot'; itemId: ItemId }
+  /** Fire panel: stew from cooked meat, 2 berries and boiled water, in the fire's pot. */
+  | { type: 'FIRE_STEW'; fireId: string };
 
 /** Days a garden crop takes to grow. */
 export const GROW_DAYS = 2;
@@ -136,6 +145,23 @@ function deleteStructureRecords(state: GameState, objectId: string): void {
   delete state.world.doorOpen[objectId];
   delete state.world.containers[objectId];
   delete state.world.structureDamage[objectId];
+  delete state.world.fires[objectId];
+}
+
+/** Burn the fires and give the cooking XP for every piece that finished. */
+function burnFires(state: GameState, seconds: number): void {
+  for (const raw of tickFires(state, seconds)) {
+    const xp = COOKS[raw]?.xp;
+    if (xp) gainTradeXp(state, 'cooking', PRACTICE_XP[xp]);
+  }
+}
+
+/** Can stew be made at this fire now: lit, a pot, and the three things in the bag. */
+export function canStew(state: GameState, fireId: string): boolean {
+  const fire = state.world.fires[fireId];
+  return !!fire && fire.fuel > 0 && fireHasPot(state, fireId) &&
+    countItem(state, 'meat_cooked') >= 1 && countItem(state, 'berries') >= 2 &&
+    countItem(state, 'container_boiled') >= 1;
 }
 
 /** Remove up to `count` of an item from a slot list. Returns how many were removed. */
@@ -177,6 +203,7 @@ export function applyAction(state: GameState, action: Action): void {
       break;
 
     case 'ADVANCE_TIME': {
+      burnFires(state, action.dt);
       state.timeOfDay += action.dt / DAY_LENGTH_SECONDS;
       while (state.timeOfDay >= 1) {
         state.timeOfDay -= 1;
@@ -273,6 +300,14 @@ export function applyAction(state: GameState, action: Action): void {
       const obj = state.world.placedObjects[idx];
       // A chest must be emptied first — its contents would be lost.
       if (obj.type === 'chest' && (state.world.containers[obj.id]?.length ?? 0) > 0) return;
+      // A fire gives back what sat on it (the wood is burned).
+      const fire = state.world.fires[obj.id];
+      if (fire) {
+        for (const slot of [...fire.cook, ...fire.done]) {
+          addToSlots(state.inventory, slot.itemId, slot.count, INVENTORY_SLOTS);
+        }
+        if (fire.pot) addToSlots(state.inventory, fire.pot, 1, INVENTORY_SLOTS);
+      }
       state.world.placedObjects.splice(idx, 1);
       deleteStructureRecords(state, obj.id);
       // Workspaces fold back into their kit.
@@ -419,6 +454,76 @@ export function applyAction(state: GameState, action: Action): void {
       const id = `${action.objectType}_p${state.world.nextPlacedId++}`;
       state.world.placedObjects.push({ id, type: action.objectType, pos: action.pos, rotY: action.rotY });
       if (action.objectType === 'fish_trap') state.world.traps[id] = state.day;
+      if (FIRE_TYPES.includes(action.objectType)) state.world.fires[id] = newFire();
+      break;
+    }
+
+    case 'FIRE_FUEL': {
+      const fire = state.world.fires[action.fireId];
+      const each = FUEL_SECONDS[action.itemId];
+      if (!fire || !each) break;
+      const n = Math.min(countItem(state, action.itemId), Math.floor((FIRE_MAX_FUEL - fire.fuel) / each));
+      if (n <= 0) break;
+      removeFromSlots(state.inventory, action.itemId, n);
+      fire.fuel += n * each;
+      unequipIfGone(state);
+      break;
+    }
+
+    case 'FIRE_PUT': {
+      const fire = state.world.fires[action.fireId];
+      if (!fire || countItem(state, action.itemId) < 1) break;
+      if (POTS.includes(action.itemId)) {
+        if (fire.pot || fireHasPot(state, action.fireId)) break;
+        removeFromSlots(state.inventory, action.itemId, 1);
+        fire.pot = action.itemId;
+        break;
+      }
+      if (!COOKS[action.itemId]) break;
+      let slot = fire.cook.find((c) => c.itemId === action.itemId);
+      if (!slot) {
+        if (fire.cook.length >= COOK_SLOTS) break;
+        slot = { itemId: action.itemId, count: 0, progress: 0 };
+        fire.cook.push(slot);
+      }
+      const n = Math.min(countItem(state, action.itemId), ITEM_DEFS[action.itemId].stack - slot.count);
+      removeFromSlots(state.inventory, action.itemId, n);
+      slot.count += n;
+      if (slot.count === 0) fire.cook.splice(fire.cook.indexOf(slot), 1);
+      break;
+    }
+
+    case 'FIRE_TAKE': {
+      const fire = state.world.fires[action.fireId];
+      if (!fire) break;
+      if (action.part === 'pot') {
+        if (fire.pot !== action.itemId || bagRoom(state, action.itemId) < 1) break;
+        addToSlots(state.inventory, action.itemId, 1, INVENTORY_SLOTS);
+        fire.pot = null;
+        break;
+      }
+      const slots = action.part === 'cook' ? fire.cook : fire.done;
+      const slot = slots.find((c) => c.itemId === action.itemId);
+      if (!slot) break;
+      const n = Math.min(slot.count, bagRoom(state, action.itemId));
+      if (n <= 0) break;
+      slot.count -= n;
+      if (slot.count === 0) slots.splice(slots.indexOf(slot), 1);
+      // Cooked food arrives like any find (it counts for the cooking goals);
+      // raw food taken back is only moved.
+      if (action.part === 'done') applyAction(state, { type: 'ADD_ITEM', itemId: action.itemId, count: n });
+      else addToSlots(state.inventory, action.itemId, n, INVENTORY_SLOTS);
+      break;
+    }
+
+    case 'FIRE_STEW': {
+      if (!canStew(state, action.fireId)) break;
+      applyAction(state, { type: 'REMOVE_ITEM', itemId: 'meat_cooked', count: 1 });
+      applyAction(state, { type: 'REMOVE_ITEM', itemId: 'berries', count: 2 });
+      applyAction(state, { type: 'REMOVE_ITEM', itemId: 'container_boiled', count: 1 });
+      applyAction(state, { type: 'ADD_ITEM', itemId: 'container_empty', count: 1 });
+      applyAction(state, { type: 'ADD_ITEM', itemId: 'stew', count: 1 });
+      gainTradeXp(state, 'cooking', PRACTICE_XP.stew);
       break;
     }
 
@@ -441,6 +546,8 @@ export function applyAction(state: GameState, action: Action): void {
     case 'SLEEP': {
       // Only valid at night; sleeping always crosses midnight → next morning.
       if (state.timeOfDay < NIGHT_START) break;
+      // The fires burn on through the night while you sleep.
+      burnFires(state, (1 - state.timeOfDay + 0.021) * DAY_LENGTH_SECONDS);
       state.day += 1;
       regrowBushes(state);
       state.timeOfDay = 0.021; // ~06:30

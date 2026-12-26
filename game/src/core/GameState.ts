@@ -5,6 +5,7 @@
  */
 import type { ItemId } from '../survival/items';
 import type { TradeId } from '../survival/trades';
+import type { FireState } from '../survival/fire';
 
 export interface PlayerState {
   pos: [number, number, number];
@@ -84,6 +85,8 @@ export interface WorldState {
   traps: Record<string, number>;
   /** Supply case id → day it was last opened (world/lootCrates.ts). */
   crates: Record<string, number>;
+  /** Each fire's wood, pot, cooking stacks and ready food (survival/fire.ts). */
+  fires: Record<string, FireState>;
 }
 
 export interface ProgressState {
@@ -175,6 +178,7 @@ export function createInitialState(seed: number): GameState {
       plots: {},
       traps: {},
       crates: {},
+      fires: {},
     },
     lore: { collectedFindings: [] },
     progress: { xp: 0, level: 1, counters: { day: 1 }, completedQuests: [] },

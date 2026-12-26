@@ -59,10 +59,8 @@ export type InteractionTarget =
   | { kind: 'drink' }
   | { kind: 'fill' }
   | { kind: 'dig' }
-  | {
-      kind: 'campfire'; id: string; canBoil: boolean; canCook: boolean;
-      canFire: boolean; canStew: boolean; needsPot: boolean;
-    }
+  /** A fire: E opens its panel (wood, pot, cooking). */
+  | { kind: 'campfire'; id: string; lit: boolean }
   | { kind: 'animal'; id: string; animal: AnimalKind }
   | { kind: 'hollow'; id: string }
   | { kind: 'raider'; id: string }
@@ -107,6 +105,8 @@ export class InteractionSystem implements System {
   onSleep: (() => void) | null = null;
   /** E on a chest opens the transfer panel (set by main). */
   onOpenChest: ((chestId: string) => void) | null = null;
+  /** E on a fire opens the fire panel (set by main). */
+  onOpenFire: ((fireId: string) => void) | null = null;
   /** Supply cases around the island (set by main). */
   crates: LootCrates | null = null;
   /** Bottles and cans on the beach (set by main). */
@@ -305,33 +305,8 @@ export class InteractionSystem implements System {
         this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'container_water', count: 1 });
         break;
       case 'campfire':
-        if (target.canBoil) {
-          this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: 'container_water', count: 1 });
-          this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'container_boiled', count: 1 });
-          this.bus.dispatch({ type: 'GAIN_TRADE_XP', trade: 'cooking', amount: PRACTICE_XP.boil });
-          this.onNotify?.(STRINGS.toasts.boiled);
-        } else if (target.canStew) {
-          this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: 'meat_cooked', count: 1 });
-          this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: 'berries', count: 2 });
-          this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: 'container_boiled', count: 1 });
-          this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'container_empty', count: 1 });
-          this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'stew', count: 1 });
-          this.bus.dispatch({ type: 'GAIN_TRADE_XP', trade: 'cooking', amount: PRACTICE_XP.stew });
-          this.onNotify?.(STRINGS.toasts.stewed);
-        } else if (target.canCook) {
-          // Meat first, then fish.
-          const fish = !hasItem(this.bus.state, 'meat_raw');
-          this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: fish ? 'fish_raw' : 'meat_raw', count: 1 });
-          this.bus.dispatch({ type: 'ADD_ITEM', itemId: fish ? 'fish_cooked' : 'meat_cooked', count: 1 });
-          this.bus.dispatch({ type: 'GAIN_TRADE_XP', trade: 'cooking', amount: PRACTICE_XP.cook });
-          this.onNotify?.(fish ? STRINGS.toasts.cookedFish : STRINGS.toasts.cooked);
-        } else if (target.canFire) {
-          this.bus.dispatch({ type: 'REMOVE_ITEM', itemId: 'clay_pot_raw', count: 1 });
-          this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'clay_pot', count: 1 });
-          this.onNotify?.(STRINGS.toasts.fired);
-        } else {
-          return;
-        }
+        // Wood, the pot and the cooking all happen in the fire panel.
+        this.onOpenFire?.(target.id);
         break;
       case 'animal':
         this.animals.damage(target.id, this.weaponDamage());
@@ -426,24 +401,11 @@ export class InteractionSystem implements System {
         const type = this.structures.typeOf(structureId);
         switch (type) {
           case 'campfire':
-          case 'cookfire': {
-            const s = this.bus.state;
-            // Water boils in a fired clay pot or a tin can from the beach (a
-            // bottle or hide skin would burn). The cooking fire has its own
-            // iron pot, so it needs none.
-            const pot = type === 'cookfire' || hasItem(s, 'clay_pot') || hasItem(s, 'tin_can');
+          case 'cookfire':
             return {
-              kind: 'campfire',
-              id: structureId,
-              canBoil: hasItem(s, 'container_water') && pot,
-              needsPot: hasItem(s, 'container_water') && !pot,
-              canCook: hasItem(s, 'meat_raw') || hasItem(s, 'fish_raw'),
-              canFire: hasItem(s, 'clay_pot_raw'),
-              canStew:
-                pot && hasItem(s, 'meat_cooked') &&
-                countItem(s, 'berries') >= 2 && hasItem(s, 'container_boiled'),
+              kind: 'campfire', id: structureId,
+              lit: (this.bus.state.world.fires[structureId]?.fuel ?? 0) > 0,
             };
-          }
           case 'wall_door':
             return { kind: 'door', id: structureId, open: !!this.bus.state.world.doorOpen[structureId] };
           case 'chest':

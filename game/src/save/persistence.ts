@@ -11,7 +11,8 @@
  * slots 2-3 are manual.
  */
 import type { GameState } from '../core/GameState';
-import { createInitialState } from '../core/GameState';
+import { createInitialState, FIRE_TYPES } from '../core/GameState';
+import { newFire } from '../survival/fire';
 
 export const SAVE_VERSION = 1;
 export const SLOT_COUNT = 3;
@@ -63,13 +64,19 @@ export function decodeSave(json: string): { state: GameState; savedAt: string } 
 function withDefaults(data: Record<string, unknown>): GameState {
   const d = data as Partial<GameState>;
   const base = createInitialState(typeof d.seed === 'number' ? d.seed : 1987);
+  const world = { ...base.world, ...d.world };
+  // Saves from before fires burned wood: each fire wakes with a new fire's wood.
+  world.fires = { ...world.fires };
+  for (const o of world.placedObjects) {
+    if (FIRE_TYPES.includes(o.type) && !world.fires[o.id]) world.fires[o.id] = newFire();
+  }
   return {
     ...base,
     ...d,
     version: base.version,
     player: { ...base.player, ...d.player },
     survival: { ...base.survival, ...d.survival },
-    world: { ...base.world, ...d.world },
+    world,
     inventory: d.inventory ?? base.inventory,
   };
 }

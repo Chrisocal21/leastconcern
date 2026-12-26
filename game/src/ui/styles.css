@@ -439,7 +439,7 @@
   opacity: 0.55;
 }
 
-#chest-panel {
+#chest-panel, #fire-panel {
   position: fixed;
   top: 50%;
   left: 50%;
@@ -454,7 +454,7 @@
   z-index: 6;
 }
 
-#chest-panel.hidden {
+#chest-panel.hidden, #fire-panel.hidden {
   display: none;
 }
 
@@ -496,11 +496,46 @@
   padding: 4px 8px;
 }
 
-#chest-panel .menu-hint {
+#chest-panel .menu-hint, #fire-panel .menu-hint {
   margin-top: 10px;
   font-size: 11px;
   opacity: 0.55;
 }
+
+/* Fire panel: the wood bar, the cooking bars and the notes under them. */
+#fire-panel { min-width: 560px; }
+#fire-panel h4 {
+  margin: 10px 0 4px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+#fire-panel h4 small { opacity: 0.6; }
+.fire-status { font-size: 13px; color: #e0894a; margin-bottom: 4px; }
+.fire-status.fire-out { color: #9aa4ae; }
+.fire-bar {
+  width: 100%;
+  height: 4px;
+  background: rgba(223, 230, 238, 0.14);
+  margin-top: 4px;
+}
+.fire-bar i { display: block; height: 100%; background: #e0894a; }
+.fire-fuel { height: 6px; }
+.fire-cook { flex-wrap: wrap; }
+.fire-note { width: 100%; font-size: 11px; opacity: 0.6; margin-top: 2px; }
+.chest-row.fire-off { cursor: default; opacity: 0.45; }
+.fire-button {
+  margin-top: 8px;
+  padding: 6px 8px;
+  font-size: 13px;
+  text-align: center;
+  cursor: pointer;
+  border: 1px solid rgba(224, 137, 74, 0.6);
+  color: #e0894a;
+}
+.fire-button:hover { background: rgba(224, 137, 74, 0.12); }
 
 #pickup-feed {
   position: absolute;
@@ -903,7 +938,7 @@
 }
 
 /* ---- Least Concern: HUD in the dusk look (look only, no gameplay change) ---- */
-#hud, #chest-panel, #build-menu, #help-menu, #quests-menu, #pause-menu, #bp-tooltip, #loading {
+#hud, #chest-panel, #fire-panel, #build-menu, #help-menu, #quests-menu, #pause-menu, #bp-tooltip, #loading {
   font-family: "Segoe UI", system-ui, sans-serif;
   font-weight: 300;
 }
@@ -961,13 +996,13 @@
 .chip { border-radius: 0; background: rgba(10, 14, 20, 0.6); border-color: rgba(223, 230, 238, 0.25); }
 
 /* panels: one shared look */
-#chest-panel, #build-menu, #help-menu, #quests-menu {
+#chest-panel, #fire-panel, #build-menu, #help-menu, #quests-menu {
   border-radius: 0;
   background: rgba(10, 14, 20, 0.92);
   border: 1px solid rgba(223, 230, 238, 0.2);
   color: #dfe6ee;
 }
-#build-menu h2, #help-menu h2, #quests-menu h2, #help-menu h3, #quests-menu h3, #chest-panel .chest-col h3 {
+#build-menu h2, #help-menu h2, #quests-menu h2, #help-menu h3, #quests-menu h3, #chest-panel .chest-col h3, #fire-panel .chest-col h3 {
   font-weight: 300;
   letter-spacing: 0.24em;
   text-transform: uppercase;

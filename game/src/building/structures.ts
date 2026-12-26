@@ -28,7 +28,7 @@ interface StructureInstance {
   group: THREE.Group;
   colliderHandles: number[];
   door?: DoorParts;
-  fire?: { flames: THREE.Mesh[]; light: THREE.PointLight; flickerSeed: number };
+  fire?: { flames: THREE.Mesh[]; light: THREE.PointLight; flickerSeed: number; lit: boolean };
   rotY: number;
   /** Garden plots: the crop shown on top, and which stage it shows. */
   crop?: { group: THREE.Group | null; stage: string };
@@ -179,6 +179,8 @@ export class Structures {
   private handleToId = new Map<number, string>();
   private time = 0;
   private cropDay = -1;
+  /** A fire ran out of wood (main shows a line when you are near it). */
+  onFireOut: ((id: string, pos: THREE.Vector3) => void) | null = null;
 
   constructor(
     private rapier: typeof RAPIER,
@@ -234,13 +236,21 @@ export class Structures {
     return best;
   }
 
-  /** Distance from (x, z) to the nearest structure of the given types. */
+  /**
+   * Distance from (x, z) to the nearest structure of the given types. A fire
+   * counts only while it burns: wolves, sleep, warmth and the crackle all
+   * ask through here.
+   */
   nearestDistance(x: number, z: number, types: PlacedObjectType[]): number {
     let best = Infinity;
+    const fires = this.bus.state.world.fires;
     for (const t of types) {
       const bucket = this.byType.get(t);
       if (!bucket) continue;
-      for (const s of bucket) best = Math.min(best, Math.hypot(x - s.pos.x, z - s.pos.z));
+      for (const s of bucket) {
+        if (s.fire && !((fires[s.id]?.fuel ?? 0) > 0)) continue;
+        best = Math.min(best, Math.hypot(x - s.pos.x, z - s.pos.z));
+      }
     }
     return best;
   }
@@ -325,11 +335,27 @@ export class Structures {
     this.time += dt;
     for (const s of this.structures.values()) {
       if (s.fire) {
-        const flicker =
-          Math.sin(this.time * 9 + s.fire.flickerSeed) * 0.5 +
-          Math.sin(this.time * 23 + s.fire.flickerSeed * 2) * 0.5;
-        s.fire.light.intensity = 7 + flicker * 1.6;
-        for (const flame of s.fire.flames) flame.scale.setScalar(1 + flicker * 0.07);
+        const fuel = this.bus.state.world.fires[s.id]?.fuel ?? 0;
+        const lit = fuel > 0;
+        if (lit !== s.fire.lit) {
+          s.fire.lit = lit;
+          for (const flame of s.fire.flames) flame.visible = lit;
+          if (!lit) {
+            // Light off by intensity, never by removing it: a change in the
+            // number of lights makes every material rebuild (a long stall).
+            s.fire.light.intensity = 0;
+            this.onFireOut?.(s.id, s.pos);
+          }
+        }
+        if (lit) {
+          const flicker =
+            Math.sin(this.time * 9 + s.fire.flickerSeed) * 0.5 +
+            Math.sin(this.time * 23 + s.fire.flickerSeed * 2) * 0.5;
+          // The last minute of wood (about an hour of game time) burns low.
+          const strength = 0.45 + 0.55 * Math.min(1, fuel / 60);
+          s.fire.light.intensity = (7 + flicker * 1.6) * strength;
+          for (const flame of s.fire.flames) flame.scale.setScalar((1 + flicker * 0.07) * (0.5 + 0.5 * strength));
+        }
       }
       if (s.door) {
         const diff = s.door.targetAngle - s.door.leaf.rotation.y;
@@ -411,8 +437,15 @@ export class Structures {
         flames: mesh.children.filter((c): c is THREE.Mesh => c.name === 'flame'),
         light,
         flickerSeed: this.structures.size * 2.7,
+        lit: true,
       },
     };
+    // A save can hold a cold fire: show it cold from the start, with no "went out" line.
+    if (!((this.bus.state.world.fires[obj.id]?.fuel ?? 0) > 0)) {
+      inst.fire!.lit = false;
+      light.intensity = 0;
+      for (const flame of inst.fire!.flames) flame.visible = false;
+    }
     this.index(inst);
     inst.colliderHandles.push(
       this.createCollider(

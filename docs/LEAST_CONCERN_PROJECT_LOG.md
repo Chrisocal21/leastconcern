@@ -567,3 +567,15 @@ M raises a folding guest brochure and pauses play while it is open. The map prin
 - Test: both by the wake-up spot picked up, boiled water at a fire with only the can, both back after 3 days. Speed: 95 fps with the finds, 94.5 without (first version cost 6 fps, fixed by merging each into one piece).
 - Seen in the test browser: the first look at a new fire stalls the game about 3 s there (shader compile). Worth checking on the laptop.
 - Next: step 2, the campfire gets its own slots (wood that burns down, food and water that cook over time; a fire goes out without wood, a new one comes with some). Then step 3, Chris plays it through.
+
+## Dec 26, 2026 (night): fires burn wood and cook over time
+
+- Chris: cooking and boiling should be more than instant; the fire should have its own inventory, wood to burn and food cooking in stacks. Went with Claude's suggestion: a fire goes out when the wood runs out, a new fire comes with some wood, more wood lights it again.
+- Changed (said before building): E at a fire no longer cooks or boils at once. It opens the fire panel (game/src/ui/firePanel.ts). Rules in game/src/survival/fire.ts, saved per fire in world.fires.
+- The panel: wood left (as game time), a pot place (a tin can or clay pot; the cooking fire has its own), 3 cooking stacks that all cook at once, one piece at a time, and a ready side to take from. Stew is a button there when you have the pot, cooked meat, 2 berries and boiled water.
+- Times: a stick burns about 48 game minutes, a log 3 hours, a new fire has 3 hours, the most a fire holds is 12 hours (a night). Meat 36 game minutes a piece, fish 24, potato 30, water 30 (needs the pot), a raw clay pot 72.
+- A fire that is out: no flames, no light, no warmth, wolves and Hollow Ones stop keeping away, you cannot sleep by it, and recipes that need a fire do not work there. The fire burns on while you sleep. A line shows when your fire goes out near you. Taking a fire down gives back the food and pot on it.
+- Baked potato moved from an instant recipe to the fire. Old saves: every fire starts with a new fire's wood.
+- Fixed on the way: E did not always close the chest panel (the game step that reads keys threw the press away first). E and Esc now close the chest and fire panels every time.
+- Checks: 10 new rule tests (93 in all), types, build. Test browser: put meat, water and potatoes on, water waited for the pot, took cooked meat, boiled water and stew out, let the fire burn out at night (went dark, no sleep), relit with sticks. Speed: same as before the change (the first 2 s after placing a new fire stall in the test browser before and after, from building the fire's look).
+- Next: step 3, Chris plays from waking up to the end of the written goals.

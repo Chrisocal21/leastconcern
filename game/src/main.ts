@@ -48,6 +48,7 @@ import { CaveMouths } from './world/caves';
 import { BackpackView } from './ui/backpack';
 import { RecipeBook } from './ui/recipebook';
 import { ChestPanel } from './ui/chestPanel';
+import { FirePanel } from './ui/firePanel';
 import { Hud } from './ui/hud';
 import { Menus } from './ui/menus';
 import { hasSavedSettings, loadSettings, saveSettings, type Settings } from './core/settings';
@@ -224,6 +225,15 @@ async function main(): Promise<void> {
     input.requestPointerLock();
     audio.play('chest_close');
   };
+  const firePanel = new FirePanel(bus);
+  firePanel.onClose = () => input.requestPointerLock();
+  firePanel.onRelight = () => audio.play('fire_light');
+  if (import.meta.env.DEV) Object.assign(window, { __firePanel: firePanel });
+  // A fire ran out of wood near you: say so (far away, you find it cold).
+  structures.onFireOut = (_id, pos) => {
+    const p = state.player.pos;
+    if (Math.hypot(p[0] - pos.x, p[2] - pos.z) < 25) hud.showToast(STRINGS.fire.wentOut);
+  };
 
   // ---- Game shell: settings + title/intro/death screens ----
   const audio = new AudioSystem(settings.volume);
@@ -381,6 +391,7 @@ async function main(): Promise<void> {
     // Any open modal dies with you.
     backpack.close(false);
     chestPanel.close();
+    firePanel.close();
     placement.cancel();
     player.teleport(new THREE.Vector3(...state.spawn));
     document.exitPointerLock();
@@ -412,6 +423,7 @@ async function main(): Promise<void> {
     chestPanel.open(chestId);
     audio.play('chest_open');
   };
+  interaction.onOpenFire = (fireId) => firePanel.open(fireId);
   animals.onPlayerHit = () => hud.damageFlash();
   hollows.onPlayerHit = () => hud.damageFlash();
   raiders.onPlayerHit = () => hud.damageFlash();
@@ -421,7 +433,11 @@ async function main(): Promise<void> {
     switch (action.type) {
       case 'ADD_ITEM': audio.play('pickup', 0.7); break;
       case 'TAKE_ITEM':
-      case 'STORE_ITEM': audio.play('pickup', 0.4); break;
+      case 'STORE_ITEM':
+      case 'FIRE_FUEL':
+      case 'FIRE_PUT':
+      case 'FIRE_TAKE':
+      case 'FIRE_STEW': audio.play('pickup', 0.4); break;
       case 'CRAFT': {
         audio.play('craft_done');
         const rid = action.recipeId;
@@ -759,9 +775,6 @@ async function main(): Promise<void> {
         backpack.close(true);
         audio.play('backpack_close', 0.7);
       }
-      if (chestPanel.isOpen && (input.consumeKey('Escape') || input.consumeKey('KeyE'))) {
-        chestPanel.close();
-      }
       // The chest might be destroyed (raid) while its panel is open.
       if (
         chestPanel.isOpen &&
@@ -770,6 +783,11 @@ async function main(): Promise<void> {
       ) {
         chestPanel.close();
       }
+      // The fire might be taken down or destroyed (raid) while its panel is open.
+      if (firePanel.isOpen && !state.world.placedObjects.some((o) => o.id === firePanel.currentFireId)) {
+        firePanel.close();
+      }
+      firePanel.update(renderDt);
       backpack.update(renderDt, camera);
 
       // Small FOV kick while sprinting, a small zoom at full bow pull (look
@@ -810,6 +828,15 @@ async function main(): Promise<void> {
       }
     },
   );
+  // E/Esc closes the chest and fire panels. A game step, and the first one:
+  // the interaction step drops stray E presses while the cursor is free, so
+  // a check after it (in the frame) only caught the press now and then.
+  loop.addSystem({
+    update: () => {
+      if (chestPanel.isOpen && (input.consumeKey('Escape') || input.consumeKey('KeyE'))) chestPanel.close();
+      if (firePanel.isOpen && (input.consumeKey('Escape') || input.consumeKey('KeyE'))) firePanel.close();
+    },
+  });
   loop.addSystem(player);
   loop.addSystem({ update: () => physicsWorld.step() });
   loop.addSystem(placement); // before interaction: owns E/click while placing
@@ -835,7 +862,7 @@ async function main(): Promise<void> {
     if (brochure.isOpen) {
       stowBrochure();
     } else if (!player.sitting && !loop.paused && !menus.anyOpen && !modMenu.isOpen && !backpack.isOpen &&
-        !chestPanel.isOpen && !journal.isOpen && !hud.helpOpen && !placement.isBusy) {
+        !chestPanel.isOpen && !firePanel.isOpen && !journal.isOpen && !hud.helpOpen && !placement.isBusy) {
       brochure.open();
       tutorial.learn('map');
       input.clearPending();
@@ -856,7 +883,7 @@ async function main(): Promise<void> {
       if (placement.isBusy) placement.cancel();
       hud.closeHelp();
       journal.close();
-      if (hadActivity || backpack.isOpen || chestPanel.isOpen || menus.anyOpen || modMenu.isOpen) return;
+      if (hadActivity || backpack.isOpen || chestPanel.isOpen || firePanel.isOpen || menus.anyOpen || modMenu.isOpen) return;
     }
     loop.paused = !locked;
     hud.setPaused(!locked);
@@ -885,7 +912,7 @@ async function main(): Promise<void> {
     startPlay();
   };
   renderer.domElement.addEventListener('click', () => {
-    if (!input.pointerLocked && !backpack.isOpen && !chestPanel.isOpen && !menus.anyOpen && !modMenu.isOpen) {
+    if (!input.pointerLocked && !backpack.isOpen && !chestPanel.isOpen && !firePanel.isOpen && !menus.anyOpen && !modMenu.isOpen) {
       input.requestPointerLock();
     }
   });
