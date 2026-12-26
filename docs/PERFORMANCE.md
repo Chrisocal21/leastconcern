@@ -177,3 +177,22 @@ Tiles of 240 m for rocks, bushes, junk and trees. Same look (screenshots under 1
 Draw calls 536 to 275 at the beach. Triangles went up a little (1.28M to 1.48M), because bigger tiles skip less of what is behind you. 1000 m tiles were tried too: 246 calls but 1.53M triangles and no better at 125%.
 
 Still to do: the laptop needs about 4 times more speed to pass. Next candidates: draw the sun's shadow less often, find the 1.6 to 2 ms "Object" system in the game rules, and fewer triangles for far trees. Chris runs F9 on the laptop again after each.
+
+### Gaming PC after Fix 1 (Dec 26, 2026)
+
+Run by Chris on the gaming PC (RTX 3070, WebGPU this time, 1920x991, pixel ratio 1) with streaming running at the same time. Fix 1 is live: draw calls 165 to 290, was about 540.
+
+| Spot | Resolution | fps | ms | 1% low fps | Draw calls | Triangles |
+|---|---|---|---|---|---|---|
+| Beach | 100% | 81 | 12.3 | 54 | 274 | 1477689 |
+| Forest | 100% | 100 | 10 | 11 | 198 | 1280808 |
+| Peak | 100% | 134 | 7.5 | 67 | 183 | 1297931 |
+| Base (where you stood) | 100% | 109 | 9.2 | 55 | 281 | 1485342 |
+| Night (same place) | 100% | 107 | 9.3 | 55 | 253 | 1434938 |
+| Beach | 125% | 137 | 7.3 | 77 | 231 | 1400585 |
+| Forest | 125% | 141 | 7.1 | 70 | 165 | 1113001 |
+| Peak | 125% | 141 | 7.1 | 77 | 178 | 1262523 |
+| Base (where you stood) | 125% | 106 | 9.4 | 64 | 202 | 1195019 |
+| Night (same place) | 125% | 99 | 10.1 | 58 | 290 | 1557534 |
+
+**Reading it:** passes, but no longer at the 165 Hz cap like Dec 22 (that run was WebGL2, so not like for like). The first rows (Beach and Forest at 100%) are slower than the same spots at 125%, which only makes sense as warm-up: the first seconds of the test still build shaders, and streaming shares the machine. Forest at 100% had one big hitch (1% low 11). Night at 125% is the slowest steady row, 99 fps. Not the judge: the laptop is.
