@@ -332,3 +332,13 @@ The Forge has not run the game or any of the parts.
 - Result: fade-in after the last click went from 8.6 s to 2.9 s when the story was read normally, and 4.2 s when skipped fast.
 - Not changed: Continue from the title still goes straight to play with no loading screen (it benefits from the warm-up if you wait on the title a while).
 - Next: Chris to try it on the laptop.
+
+## Dec 25, 2026: New Meshy models, set 1 of 3 (backpack items and boar)
+
+- Chris added about 41 new Meshy models (two files each; the "2" file is the real-size one). They go in three sets: backpack items and the boar, then buildings, then tools in the hand.
+- Backpack cloth (game/src/ui/propModels.ts): raw meat, cooked meat, jerky, cloth bandage, medical kit, batteries, the waterskin (a gourd flask, used for empty, water and boiled) and stew (the stew model sat inside the coconut bowl) now use the new models. Bulky items sit side by side instead of in a heap.
+- Wild boar (game/src/enemies/animalModels.ts): the animated Meshy boar replaces the built boar. Same skeleton as the wolf. Checked in game: it grazes, walks and faces the way it moves.
+- Dev only: window.__animals hook added in game/src/main.ts for testing.
+- Speed: each item is 400-1,600 triangles at 512 px; the boar is 8,500 triangles (like the other animals). Open cloth with these items: about 28k triangles.
+- Not used yet (no matching thing in the game): tent, supply drop, flashlight, carrot, potato and both growing plants, cast iron pan, BBQ grill, hook and pot, white bowl, metal bottle, medical bandage pack, recurve bow, trident spear, modern fishing rod, second arrow type.
+- Next: set 2, buildings (workbench, electronics bench, drying rack, garden plot, chest, bed, campfire, radio).

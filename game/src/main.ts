@@ -145,6 +145,7 @@ async function main(): Promise<void> {
   scene.add(structures.group);
 
   const animals = new AnimalSystem(terrain, structures, bus, state.seed, rapier, physicsWorld);
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__animals = animals;
   scene.add(animals.group);
 
   const caves = new CaveMouths(terrain, rapier, physicsWorld, state.seed);

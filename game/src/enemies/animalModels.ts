@@ -27,6 +27,8 @@ export const SKIN_DEFS: Partial<Record<AnimalKind, SkinDef>> = {
   deer: { url: '/assets/models/animals/deer.glb', length: 1.7, walkRef: 1.7, runRef: 6.5, neck: 'neck_01' },
   rabbit: { url: '/assets/models/animals/rabbit.glb', length: 0.45, walkRef: 0.7, runRef: 3.2, neck: 'head' },
   wolf: { url: '/assets/models/animals/wolf.glb', length: 1.5, walkRef: 1.5, runRef: 6.0, neck: 'neck1' },
+  // Same rig as the wolf. Stride refs first guesses from the wolf's, scaled to the shorter body.
+  boar: { url: '/assets/models/animals/boar.glb', length: 1.3, walkRef: 1.3, runRef: 5.2, neck: 'neck1' },
 };
 
 interface SolidDef {
