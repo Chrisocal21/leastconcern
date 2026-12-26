@@ -9,7 +9,7 @@
     "close": "Fold away",
     "control": "Resort trail map",
     "places": {
-      "landing": ["Boat landing", "Dock and cabins. All trails start here."],
+      "landing": ["Boat landing", "Dock, fish market and cabins. All trails start here."],
       "lobby": ["Arrival lobby", "Guest reception, just inland of the jetty."],
       "fork": ["Lake Fork", "Signpost to the summit, harbour and landing."],
       "lakeFishing": ["Lakeside fishing", "Cast from the bank for trout and bass."],

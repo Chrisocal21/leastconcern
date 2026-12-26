@@ -134,8 +134,8 @@ Added by Chris, Dec 21. The current HUD and menus are the original's and need to
 - [ ] A few more small rocks (60) and shrubs (70) across the island (Chris to see, and check speed on the laptop)
 - [ ] Caught bluegill, flounder and northern pike are held up with real models (Chris to see)
 - [ ] Boat landing uses real models: the dock and the grey cabin replace the box jetty and shed (radio table inside) (Chris to see)
-- [ ] The landing becomes a small group: the green cabin and the open cabana stand beside the grey cabin (Chris to see)
-- [ ] The fisherman is active: fishes at the end of the dock (rod and bucket), walks to the cabin door or the beach and back, sometimes jogs, turns and talks with his hands when you walk up, stops for you in his way (Chris to see)
+- [ ] The landing becomes a dock village: one boardwalk at cabin-floor height from bank to bank, four cabins side by side against it (green, grey with the radio, the fisherman's house, green), the main dock out to the fisherman's office, a fish market deck with two cabanas (stall, cooking corner, table, drying rack), ramps to the beach both sides; you can walk into the grey cabin now (Chris to see)
+- [ ] The fisherman is active: fishes by his office at the end of the dock under a cabana, walks or jogs to cook at the market, mind the stall, or go home to his bench, turns and talks with his hands when you walk up, stops for you in his way (Chris to see)
 
 - [ ] Cloth still works as the main screen
 - [ ] Hotbar the player sets

@@ -3,8 +3,9 @@
  * be active, maybe fishing on the end of the dock"). Made with Meshy, see
  * CREDITS.md. He has no words and no story yet (that is an open question).
  *
- * His day is a loop: he fishes at the end of the dock, now and then walks (or
- * jogs) into the cabin or down to the beach, then goes back to his rod. If you
+ * His day is a loop: he fishes by his office at the end of the dock, now and
+ * then walks (or jogs) to the market to cook or mind the stall, or home to his
+ * house on the boardwalk, then goes back to his rod. If you
  * walk up to him he turns to you and talks with his hands; if you stand in his
  * way he stops for you.
  *
