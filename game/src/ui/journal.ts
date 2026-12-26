@@ -10,6 +10,11 @@
 import type { GameState } from '../core/GameState';
 import { STAGES, beatDone, currentStage, nextBeat, type MomentId } from '../survival/story';
 import { STRINGS } from '../i18n';
+import { SPECIES } from '../player/fishing';
+
+/** Journal pages, turned with the arrow keys while it is open. */
+const PAGES = ['story', 'fish'] as const;
+type Page = (typeof PAGES)[number];
 
 const INTENTION_SHOW = 7;
 
@@ -35,6 +40,7 @@ export class Journal {
   private intentTimer = 0;
   private momentT = 0;
   private momentOn = false;
+  private page: Page = 'story';
 
   constructor() {
     this.panel = document.createElement('div');
@@ -71,6 +77,13 @@ export class Journal {
     }
     this.render(state);
     this.panel.classList.remove('hidden');
+  }
+
+  /** Turn to the next (+1) or previous (-1) page. */
+  turnPage(dir: number, state: GameState): void {
+    const i = PAGES.indexOf(this.page);
+    this.page = PAGES[(i + dir + PAGES.length) % PAGES.length];
+    this.render(state);
   }
 
   /** A beat was just finished: re-show the HUD line with a small note. */
@@ -121,6 +134,58 @@ export class Journal {
   private lastHtml = '';
 
   private render(state: GameState): void {
+    const body = this.page === 'fish' ? this.fishPage(state) : this.storyPage(state);
+    const j = STRINGS.journal;
+    const tabs = PAGES.map((p) => `<span class="${p === this.page ? 'on' : ''}">${j.pages[p]}</span>`).join('');
+    const html = `
+      <h2>${j.title}</h2>
+      <div class="j-tabs">${tabs}</div>
+      ${body}
+      <div class="j-hint">${j.turnHint} · ${j.closeHint}</div>`;
+    if (html !== this.lastHtml) {
+      this.lastHtml = html;
+      this.panel.innerHTML = html;
+    }
+  }
+
+  /** What you caught, your best of each kind, and what you used. */
+  private fishPage(state: GameState): string {
+    const f = STRINGS.fishing;
+    const j = STRINGS.journal;
+    const total = Object.values(state.fishLog).reduce((a, e) => a + e.n, 0);
+    const kinds = SPECIES.filter((sp) => state.fishLog[sp.id]).length;
+    const summary = j.fishSummary
+      .replace('{n}', String(total))
+      .replace('{kinds}', String(kinds))
+      .replace('{all}', String(SPECIES.length));
+    const list = (water: 'lake' | 'sea') =>
+      SPECIES.filter((sp) => sp.water === water)
+        .map((sp) => {
+          const e = state.fishLog[sp.id];
+          if (!e) return `<li class="unknown"><span>${j.notYet}</span><em></em></li>`;
+          return `<li><span>${f.names[sp.id as keyof typeof f.names]}${sp.rare ? ` <b>${j.rare}</b>` : ''}</span>`
+            + `<em>${j.caughtTimes.replace('{n}', String(e.n))} · ${f.best} ${e.best.toFixed(1)} kg</em></li>`;
+        })
+        .join('');
+    const recent = state.fishCatches
+      .map((c) => {
+        const when = j.when.replace('{day}', String(c.day)).replace('{time}', c.night ? j.night : j.dayTime);
+        const used = `${STRINGS.items[c.rod] ?? c.rod}, ${c.bait ? STRINGS.items[c.bait] ?? c.bait : j.noBait}`;
+        return `<li><span>${f.names[c.species as keyof typeof f.names] ?? c.species} · ${c.kg.toFixed(1)} kg</span>`
+          + `<em>${when} · ${j.waters[c.water]} · ${j.used} ${used}</em></li>`;
+      })
+      .join('');
+    return `
+      <section class="j-page j-fish">
+        <h3>${j.pages.fish}</h3>
+        <p class="j-entry">${total ? summary : j.fishEmpty}</p>
+        <h4>${j.waters.lake}</h4><ul class="j-fishlist">${list('lake')}</ul>
+        <h4>${j.waters.sea}</h4><ul class="j-fishlist">${list('sea')}</ul>
+        ${recent ? `<h4>${j.recent}</h4><ul class="j-fishlist recent">${recent}</ul>` : ''}
+      </section>`;
+  }
+
+  private storyPage(state: GameState): string {
     const pages: string[] = [];
     const last = Math.min(state.story.stage, STAGES.length - 1);
     for (let i = last; i >= 0; i--) {
@@ -149,13 +214,6 @@ export class Journal {
     if (pages.length > 1 && state.story.stage < STAGES.length) {
       pages.splice(1, 0, `<h4 class="j-earlier">${STRINGS.journal.earlier}</h4>`);
     }
-    const html = `
-      <h2>${STRINGS.journal.title}</h2>
-      ${pages.join('')}
-      <div class="j-hint">${STRINGS.journal.closeHint}</div>`;
-    if (html !== this.lastHtml) {
-      this.lastHtml = html;
-      this.panel.innerHTML = html;
-    }
+    return pages.join('');
   }
 }

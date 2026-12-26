@@ -285,7 +285,18 @@ export class Fishing {
 
     this.bus.dispatch({ type: 'ADD_ITEM', itemId: 'fish_raw', count: Math.min(4, 1 + Math.floor(kg / 2.5)) });
     this.bus.dispatch({ type: 'GAIN_TRADE_XP', trade: 'fishing', amount: PRACTICE_XP.fish + (species.rare ? 6 : 0) });
-    this.bus.dispatch({ type: 'RECORD_FISH', species: species.id, kg });
+    this.bus.dispatch({
+      type: 'RECORD_FISH',
+      catch: {
+        species: species.id,
+        kg,
+        water: this.water,
+        day: s.day,
+        night,
+        rod: s.player.equippedWeapon ?? 'fishing_rod',
+        bait: null,
+      },
+    });
 
     this.bobber.visible = false;
     this.line.visible = false;

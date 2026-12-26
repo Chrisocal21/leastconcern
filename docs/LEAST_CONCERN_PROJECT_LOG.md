@@ -463,3 +463,13 @@ The Forge has not run the game or any of the parts.
 - Fixed: very quick key taps could be missed between game updates. The game now remembers a tap for a quarter second. This mattered for the strike, and helps every E press on slower computers.
 - Tested in the browser: 3 lake catches and 4 sea catches, all strikes landed, early press spooks, raw fish added. No frame rate cost with a line out (same run: 59 fps idle vs 57 fps line out; the computer was busy with other apps, so numbers moved between runs). Build passes.
 - Not yet: a screen to browse the fish log, real fish models, real sounds.
+
+## Dec 25, 2026: Fish log page in the journal
+
+- Chris asked for a fish log of what you caught and what you used.
+- The journal (J) now has pages. Left and right arrow keys turn between Story and Fish log. The story page is unchanged.
+- The fish log shows how many fish you caught and how many of the 10 kinds you found. Every kind is listed under Lake or Sea, with times caught and best weight. Kinds you have not caught show as "Not caught yet". Rare kinds are marked.
+- Latest catches: the last 12, newest first, each with weight, day, day or night, lake or sea, and what you used (rod and bait). There is only one rod and no bait yet, so it says "Fishing rod, no bait" for now. The record is ready for more rods and baits later.
+- Saves with the game. Older saves start with an empty catch list.
+- Tested in the browser: 3 lake catches, the page shows all three with gear, arrows turn pages both ways. Build passes.
+- Next: baits or rods that change which fish bite would fill in the "used" part.

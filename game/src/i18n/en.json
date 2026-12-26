@@ -298,7 +298,21 @@
     "sideNotes": "Side notes",
     "earlier": "Earlier",
     "updated": "Journal updated",
-    "closeHint": "J — close"
+    "closeHint": "J — close",
+    "turnHint": "← → turn page",
+    "pages": { "story": "Story", "fish": "Fish log" },
+    "fishEmpty": "Nothing caught yet. Hold the rod, face the water, and wait for the bobber to go under.",
+    "fishSummary": "{n} fish caught. {kinds} of {all} kinds found.",
+    "notYet": "Not caught yet",
+    "rare": "Rare",
+    "caughtTimes": "Caught {n}",
+    "recent": "Latest catches",
+    "when": "Day {day}, {time}",
+    "night": "night",
+    "dayTime": "day",
+    "waters": { "lake": "Lake", "sea": "Sea" },
+    "used": "Used:",
+    "noBait": "no bait"
   },
   "tutorial": {
     "label": "How to",

@@ -618,6 +618,10 @@ async function main(): Promise<void> {
         journal.toggle(state);
         tutorial.learn('journal');
       }
+      if (journal.isOpen) {
+        if (input.consumeKey('ArrowRight')) journal.turnPage(1, state);
+        if (input.consumeKey('ArrowLeft')) journal.turnPage(-1, state);
+      }
       if (placement.menuOpen) tutorial.learn('build');
 
       viewmodel.setItem(state.player.equippedWeapon);

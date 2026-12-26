@@ -128,7 +128,24 @@ export interface GameState {
   tutorial: string[];
   /** Fish caught by kind: how many, and the heaviest in kg (player/fishing.ts). */
   fishLog: Record<string, { n: number; best: number }>;
+  /** The latest catches, newest first, with what was used (ui/journal.ts fish log). */
+  fishCatches: FishCatch[];
 }
+
+/** One catch in the fish log: what, where, when, and the gear used. */
+export interface FishCatch {
+  species: string;
+  kg: number;
+  water: 'lake' | 'sea';
+  day: number;
+  night: boolean;
+  rod: ItemId;
+  /** Bait item used, or null for a bare hook (no bait exists yet). */
+  bait: ItemId | null;
+}
+
+/** How many catches the fish log keeps. */
+export const FISH_CATCHES_KEPT = 12;
 
 /** Total bag capacity (materials & everything — shown on the Σακίδιο cloth). */
 export const INVENTORY_SLOTS = 32;
@@ -167,6 +184,7 @@ export function createInitialState(seed: number): GameState {
     story: { stage: 0, done: [] },
     tutorial: [],
     fishLog: {},
+    fishCatches: [],
   };
 }
 

@@ -4,8 +4,8 @@
  * directly. This is the seam where a future co-op server plugs in (PLAN.md
  * Phase 8): the same actions get serialized over the network unchanged.
  */
-import type { GameState, InventorySlot, PlacedObjectType } from './GameState';
-import { CONTAINER_SLOTS, FIRE_TYPES, INVENTORY_SLOTS, NIGHT_START } from './GameState';
+import type { FishCatch, GameState, InventorySlot, PlacedObjectType } from './GameState';
+import { CONTAINER_SLOTS, FIRE_TYPES, FISH_CATCHES_KEPT, INVENTORY_SLOTS, NIGHT_START } from './GameState';
 import { ITEM_DEFS, KIT_FOR, armorDamageFactor, type ItemId, type KitPlaceable } from '../survival/items';
 import { RECIPES, canAfford, countItem, craftBlocker, recipeXp } from '../survival/crafting';
 import { MANUAL_XP, PRACTICE_XP, harvestBonus, tradeLevel, type TradeId } from '../survival/trades';
@@ -42,7 +42,7 @@ export type Action =
   | { type: 'RECORD_KILL'; kind: string }
   | { type: 'RESPAWN' }
   | { type: 'GAIN_TRADE_XP'; trade: TradeId; amount: number }
-  | { type: 'RECORD_FISH'; species: string; kg: number }
+  | { type: 'RECORD_FISH'; catch: FishCatch }
   | { type: 'READ_MANUAL'; trade: TradeId }
   | { type: 'PLANT'; objectId: string; crop: ItemId }
   | { type: 'HARVEST_PLOT'; objectId: string }
@@ -360,8 +360,10 @@ export function applyAction(state: GameState, action: Action): void {
       break;
 
     case 'RECORD_FISH': {
-      const e = state.fishLog[action.species] ?? { n: 0, best: 0 };
-      state.fishLog[action.species] = { n: e.n + 1, best: Math.max(e.best, action.kg) };
+      const c = action.catch;
+      const e = state.fishLog[c.species] ?? { n: 0, best: 0 };
+      state.fishLog[c.species] = { n: e.n + 1, best: Math.max(e.best, c.kg) };
+      state.fishCatches = [c, ...state.fishCatches].slice(0, FISH_CATCHES_KEPT);
       break;
     }
 
