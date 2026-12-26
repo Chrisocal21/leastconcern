@@ -9,7 +9,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import type { ActionBus } from '../core/actions';
 import { FIRE_TYPES, type PlacedObject, type PlacedObjectType } from '../core/GameState';
 import { buildCookRig, buildPieceMesh, PIECE_COLLIDERS, PIECE_SHARED_MATERIALS, type PieceType } from './pieces';
-import { COOK_RIG_KEYS, hasPieceModel, onPieceModel, pieceModel, PLOT_SOIL_Y, type PieceModelKey } from './pieceModels';
+import { COOK_RIG_KEYS, CROP_MODEL_KEYS, hasPieceModel, onPieceModel, pieceModel, PLOT_SOIL_Y, type PieceModelKey } from './pieceModels';
 import { GROW_DAYS } from '../core/actions';
 import { disposeObject3D } from '../core/three-utils';
 
@@ -37,6 +37,20 @@ interface StructureInstance {
 /** Young shoots, or a full crop with fruit (red berries / pale herb leaves). */
 function buildCropMesh(ready: boolean, crop: string): THREE.Group {
   const g = new THREE.Group();
+  // Carrots and potatoes: four real plants, small while young.
+  const key = CROP_MODEL_KEYS[crop];
+  const first = key ? pieceModel(key) : null;
+  if (key && first) {
+    const s = ready ? 0.95 : 0.45;
+    for (let i = 0; i < 4; i++) {
+      const plant = i === 0 ? first : pieceModel(key)!;
+      plant.scale.multiplyScalar(s);
+      plant.position.set(((i % 2) - 0.5) * 0.5, CROP_BASE_Y, (Math.floor(i / 2) - 0.5) * 0.5);
+      plant.rotation.y = i * 1.7;
+      g.add(plant);
+    }
+    return g;
+  }
   const leaf = new THREE.MeshStandardMaterial({ color: 0x4f7a32, roughness: 1, flatShading: true });
   const fruit = new THREE.MeshStandardMaterial({
     color: crop === 'herbs' ? 0xa9c97a : 0x9b2d4f, roughness: 0.7, flatShading: true,
@@ -273,6 +287,12 @@ export class Structures {
           inst.group.add(key === 'campfire' ? buildCampfireBody(false) : buildRig());
         }
       }
+      return;
+    }
+    if (Object.values(CROP_MODEL_KEYS).includes(key)) {
+      // A crop plant model arrived: rebuild every planted crop on the next sync.
+      for (const inst of this.byType.get('garden_plot') ?? []) if (inst.crop) inst.crop.stage = '';
+      this.syncCrops();
       return;
     }
     const type = key as PieceType;

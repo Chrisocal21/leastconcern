@@ -18,7 +18,7 @@ const BASE = '/assets/models/pieces/';
 
 export type PieceModelKey =
   | 'chest' | 'bed' | 'garden_plot' | 'workbench' | 'drying_rack'
-  | 'electronics_bench' | 'radio' | 'campfire' | 'tent'
+  | 'electronics_bench' | 'radio' | 'campfire' | 'tent' | 'carrot_plant' | 'potato_plant'
   // The cooking fire's iron rig: three parts set over a campfire (pieces.ts).
   | 'cook_tripod' | 'cook_pot' | 'cook_grate';
 
@@ -41,6 +41,14 @@ const DEFS: Record<PieceModelKey, ModelDef> = {
   cook_tripod: { file: 'lc-cook-tripod.glb', scale: 1 },
   cook_pot: { file: 'lc-cook-pot.glb', scale: 1 },
   cook_grate: { file: 'lc-cook-grate.glb', scale: 1 },
+  carrot_plant: { file: 'lc-carrot-plant.glb', scale: 1 },
+  potato_plant: { file: 'lc-potato-plant.glb', scale: 1 },
+};
+
+/** Garden crops drawn with a plant model instead of built leaves. */
+export const CROP_MODEL_KEYS: Partial<Record<string, PieceModelKey>> = {
+  carrot: 'carrot_plant',
+  potato: 'potato_plant',
 };
 
 /** The cooking fire's rig parts. */

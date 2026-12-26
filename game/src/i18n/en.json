@@ -152,7 +152,10 @@
     "tent_kit": "Tent",
     "cookfire_kit": "Cooking fire",
     "bow_recurve": "Recurve bow",
-    "arrow_sport": "Sport arrow"
+    "arrow_sport": "Sport arrow",
+    "carrot": "Carrot",
+    "potato": "Potato",
+    "potato_baked": "Baked potato"
   },
 
   "trades": {
@@ -561,6 +564,7 @@
       "dried_fish": "Raw fish split and hung on the drying rack. Makes two.",
       "fish_stew": "Cooked fish, herbs and boiled water simmered in a clay pot over a fire. The pot is kept.",
       "hearty_meal": "Cooked meat with herbs and berries, warmed over a fire. Fills you up and gives energy.",
+      "potato_baked": "A potato baked in the coals. Warm and filling.",
       "herbal_salve": "Herbs crushed into sticky resin. Spread on a wound to mend it.",
       "herbal_tea": "Herbs steeped in boiled water by a fire. Quenches thirst and soothes a little.",
       "cloth_bandage": "Strips of clean cloth sealed with resin. Mends far more than a fiber bandage.",

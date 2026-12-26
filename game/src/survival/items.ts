@@ -22,7 +22,9 @@ export type ItemId =
   // Workbench kits (Dec 25, 2026)
   | 'tent_kit' | 'cookfire_kit'
   // Found in supply cases, factory-made (Dec 25, 2026)
-  | 'bow_recurve' | 'arrow_sport';
+  | 'bow_recurve' | 'arrow_sport'
+  // Garden crops (Dec 25, 2026)
+  | 'carrot' | 'potato' | 'potato_baked';
 
 /** Placed things a kit item turns into (campfire plus the workspaces). */
 export type KitPlaceable =
@@ -85,6 +87,9 @@ export const ITEM_DEFS: Record<ItemId, ItemDef> = {
   arrow: { id: 'arrow', stack: 30 },
   bow_recurve: { id: 'bow_recurve', stack: 1 },
   arrow_sport: { id: 'arrow_sport', stack: 30 },
+  carrot: { id: 'carrot', stack: 20, consumable: { hunger: 12, thirst: 3 } },
+  potato: { id: 'potato', stack: 20, consumable: { hunger: 6 } },
+  potato_baked: { id: 'potato_baked', stack: 12, consumable: { hunger: 30, energy: 4 } },
   bandage: { id: 'bandage', stack: 5, consumable: { health: 35 } },
   hide_vest: { id: 'hide_vest', stack: 1, armor: { damageFactor: 0.75 } },
   hide_helmet: { id: 'hide_helmet', stack: 1, armor: { damageFactor: 0.9 } },

@@ -85,7 +85,7 @@ export function navGoal(state: GameState): NavGoal {
 }
 
 /** Foods that count as "something hot" for the first-night beat. */
-export const HOT_FOODS = new Set(['meat_cooked', 'fish_cooked', 'stew', 'hearty_meal']);
+export const HOT_FOODS = new Set(['meat_cooked', 'fish_cooked', 'stew', 'hearty_meal', 'potato_baked']);
 
 /** The stage the player is on, or null once every written stage is done. */
 export function currentStage(state: GameState): StageDef | null {

@@ -80,6 +80,7 @@ export const RECIPES: Recipe[] = [
   r('dried_fish', [n('fish_raw', 2)], 'dried_fish', 2, 'cooking', 2, 'drying_rack'),
   r('fish_stew', [n('fish_cooked'), n('herbs'), n('container_boiled'), tool('clay_pot')], 'stew', 1, 'cooking', 2, 'fire'),
   r('hearty_meal', [n('meat_cooked'), n('herbs'), n('berries', 2)], 'hearty_meal', 1, 'cooking', 3, 'fire'),
+  r('potato_baked', [n('potato')], 'potato_baked', 1, 'cooking', 1, 'fire'),
   // A campfire kit with two iron ingots: the tripod, pot and grate come with it.
   r('cookfire_kit', [n('stick', 3), n('stone', 3), n('iron_ingot', 2)], 'cookfire_kit', 1, 'cooking', 2, 'workbench'),
 

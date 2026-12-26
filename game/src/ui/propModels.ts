@@ -46,6 +46,9 @@ const ITEM_PROPS: Partial<Record<ItemId, PropDef>> = {
   container_water: { file: 'lc-waterskin.glb', perModel: 1, max: 2, spread: 0.15 },
   container_boiled: { file: 'lc-waterskin.glb', perModel: 1, max: 2, spread: 0.15 },
   stew: { file: 'lc-coconut-bowl.glb', perModel: 1, max: 2, spread: 0.21 },
+  carrot: { file: 'lc-carrot.glb', perModel: 1, max: 5, spread: 0.06 },
+  potato: { file: 'lc-potato.glb', perModel: 1, max: 5, spread: 0.08 },
+  potato_baked: { file: 'lc-potato.glb', perModel: 1, max: 4, spread: 0.08 },
 };
 
 /** Extra files a model is built from (stew = bowl + stew). */

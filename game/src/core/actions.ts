@@ -61,6 +61,9 @@ export const TRAP_MAX_FISH = 3;
 export const CROPS: Partial<Record<ItemId, { yields: ItemId; base: number; level: number }>> = {
   berry_seeds: { yields: 'berries', base: 4, level: 1 },
   herbs: { yields: 'herbs', base: 2, level: 2 },
+  // Plant one to grow more (found in supply cases first).
+  carrot: { yields: 'carrot', base: 3, level: 1 },
+  potato: { yields: 'potato', base: 4, level: 1 },
 };
 
 /** Placed things that are workspaces: repaired with a repair kit, refunded as their kit. */

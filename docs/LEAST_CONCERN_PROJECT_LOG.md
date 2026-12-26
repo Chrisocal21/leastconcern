@@ -418,3 +418,10 @@ The Forge has not run the game or any of the parts.
 - Tested in the browser: all ten cases placed on dry flat ground, opening one gave nails, bandages and scrap metal, the prompt then says "Empty supply case · refills in 4 days", the recurve shows in the hand and fires sport arrows first. No new errors. Build passes.
 - Known: the recurve, like the torch, sits half off the top-left edge of the backpack cloth (an old slot layout problem). An opened case looks the same as a full one; only the prompt tells.
 - Still waiting for loot: turkey-killer arrows, trident spear, modern fishing rod, flashlight (the flashlight needs a held light, which is new work).
+
+## Dec 25, 2026: Carrots and potatoes
+
+- New items: carrot (eat raw, a little food and water), potato (eat raw for very little, or bake it) and baked potato (good food, counts as a hot meal). Baked potato: one potato at a fire, Cooking 1.
+- First ones come from supply cases (seed stock from the resort kitchen). Plant one in a garden plot to grow more: a carrot gives 3, a potato gives 4, plus the farming bonus, after the usual 2 days.
+- Growing plots show the real plant models, four per plot, small while young and full-size when ready.
+- Tested in the browser: planting, the young and ready looks, harvesting (1 planted carrot gave 3) and baking all work. No new errors. Build passes.

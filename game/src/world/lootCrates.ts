@@ -43,6 +43,9 @@ const LOOT: LootEntry[] = [
   { item: 'battery', min: 1, max: 1, weight: 5 },
   { item: 'copper_wire', min: 1, max: 2, weight: 5 },
   { item: 'cloth_bandage', min: 1, max: 2, weight: 6 },
+  // Seed stock from the resort kitchen: plant one to grow more.
+  { item: 'carrot', min: 2, max: 3, weight: 6 },
+  { item: 'potato', min: 2, max: 4, weight: 6 },
   { item: 'iron_ingot', min: 1, max: 2, weight: 4 },
   { item: 'circuit_board', min: 1, max: 1, weight: 2 },
   { item: 'medkit', min: 1, max: 1, weight: 2 },

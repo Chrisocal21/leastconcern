@@ -113,6 +113,9 @@ const BODIES: Record<string, string> = {
   radio_kit: '<rect x="3" y="9" width="18" height="11" rx="1.5"/><circle cx="8" cy="14.5" r="2.5"/><path d="M14 13h4M14 16h4M15 9l4-6"/>',
   tent_kit: '<path d="M3 20L12 4l9 16z"/><path d="M9 20l3-7 3 7"/>',
   cookfire_kit: '<path d="M12 3L5 21M12 3l7 18M12 3v6"/><path d="M8 10h8l-1 5H9z"/>',
+  carrot: '<path d="M14 10L5 20c-1 1 0 2 1 1l9-9"/><path d="M14 10c1-1 3-1 4 0s1 3 0 4"/><path d="M16 8l2-4M17 9l4-2M15 7V3"/>',
+  potato: '<path d="M6 9c2-5 10-5 12 0s0 10-6 10S4 14 6 9z"/><circle cx="10" cy="11" r=".6"/><circle cx="14" cy="14" r=".6"/>',
+  potato_baked: '<path d="M6 10c2-5 10-5 12 0s0 9-6 9S4 15 6 10z"/><path d="M9 4c1 1 0 2 1 3M12 3c1 1 0 2 1 3M15 4c1 1 0 2 1 3"/>',
   bow_recurve: '<path d="M8 3c-2 2 3 4 3 9s-5 7-3 9"/><path d="M8 3v18"/><path d="M8 12h12M17 9l3 3-3 3"/>',
   arrow_sport: '<path d="M4 20L18 6"/><path d="M14 5h5v5"/><path d="M4 20l1-4M4 20l4-1M6 18l1-3M6 18l3-1"/>',
 };
